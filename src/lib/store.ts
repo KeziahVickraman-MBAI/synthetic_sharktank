@@ -5,11 +5,19 @@ import crypto from "crypto";
 import type { Session, PathId } from "./schemas";
 import { activeModules, TECHNIQUE } from "../../config/modules";
 
-const DATA_DIR = path.join(process.cwd(), "data");
+// Locally: ./data. On Vercel the project folder is read-only, so we fall back to
+// /tmp, which is writable but TEMPORARY (wiped when the server instance recycles,
+// and not shared between instances). Override with DATA_DIR if needed.
+const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? "/tmp/shark-tank-data" : path.join(process.cwd(), "data"));
 const SESSIONS_DIR = path.join(DATA_DIR, "sessions");
 export const RUNLOG_FILE = path.join(DATA_DIR, "runlog.jsonl");
+export const EPHEMERAL_STORAGE = !process.env.DATA_DIR && !!process.env.VERCEL;
 
-fs.mkdirSync(SESSIONS_DIR, { recursive: true });
+// Created on first use (not at import time), so a storage problem becomes a
+// readable error message instead of crashing the whole route.
+function ensureDirs() {
+  fs.mkdirSync(SESSIONS_DIR, { recursive: true });
+}
 
 export const newId = (prefix: string) =>
   `${prefix}_${new Date().toISOString().slice(0, 10).replace(/-/g, "")}_${crypto
@@ -22,6 +30,7 @@ const sessionFile = (id: string) => {
 };
 
 export function createSession(pathId: PathId): Session {
+  ensureDirs();
   const s: Session = {
     id: newId("s"),
     created_at: new Date().toISOString(),
@@ -55,6 +64,7 @@ export function getSession(id: string): Session {
 }
 
 export function saveSession(s: Session) {
+  ensureDirs();
   fs.writeFileSync(sessionFile(s.id), JSON.stringify(s, null, 2));
 }
 
@@ -66,6 +76,7 @@ export function listSessions(): {
   mock: boolean;
   modules: string[] | null;
 }[] {
+  ensureDirs();
   return fs
     .readdirSync(SESSIONS_DIR)
     .filter((f) => f.endsWith(".json"))
@@ -77,6 +88,7 @@ export function listSessions(): {
 }
 
 export function appendRunLog(entry: object) {
+  ensureDirs();
   fs.appendFileSync(RUNLOG_FILE, JSON.stringify(entry) + "\n");
 }
 

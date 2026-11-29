@@ -21,6 +21,12 @@ from any analysis.
 `ANTHROPIC_MODEL` in `.env.local` picks the model (default `claude-opus-5-5`). Restart the dev
 server after changing `.env.local`.
 
+**On Vercel:** the project folder is read-only there, so sessions and the run log are written to
+`/tmp`. That storage is **temporary**: it is wiped when the server instance recycles and is not
+shared between instances, so a session can disappear. Use the deployed app for demos; run real
+experiments locally (or add a hosted store) so the data for the report is kept. Set
+`ANTHROPIC_API_KEY` in the Vercel project's environment variables, or it runs in demo mode.
+
 ## What is built
 
 The flow follows the **double diamond** (shown at the top of every session screen):
