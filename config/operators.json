@@ -1,0 +1,9 @@
+[
+  { "id": "SEGMENT", "label": "Segment", "definition": "Split the offer or customer base into a narrower, sharper slice and serve that slice exceptionally well." },
+  { "id": "INVERT_WHO_PAYS", "label": "Invert who pays", "definition": "Change the paying party: an employer, platform, supplier, insurer, government or advertiser pays instead of the end user." },
+  { "id": "DISTANT_ANALOGY", "label": "Distant analogy", "definition": "Borrow a business model mechanism from an unrelated industry (name the source industry and the mechanism borrowed)." },
+  { "id": "BUNDLE_UNBUNDLE", "label": "Bundle / unbundle", "definition": "Combine the offer with other products or services, or strip it down to one valuable component sold on its own." },
+  { "id": "BLESSING_IN_DISGUISE", "label": "Blessing in disguise", "definition": "Take a weakness, constraint or annoyance and turn it into the selling point." },
+  { "id": "SERVITISE", "label": "Servitise", "definition": "Turn a product or one-off sale into a subscription, service, rental or outcome-based contract." },
+  { "id": "SHIFT_CUSTOMER", "label": "Shift customer", "definition": "Move from B2C to B2B, B2B to B2C, or to a different customer type entirely (e.g. B2G, B2B2C)." }
+]

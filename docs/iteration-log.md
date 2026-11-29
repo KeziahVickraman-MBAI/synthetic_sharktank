@@ -1,0 +1,83 @@
+# Iteration log
+
+Our shared process log (spec: ideation_part1c.md, section 5). One entry per test or
+change. Each entry should be short enough to paste into the report.
+
+Template:
+
+```
+## YYYY-MM-DD: <short title>
+- Version: prompt / app version (e.g. mutate_generate v1.0 -> v1.1)
+- Tester: who ran it
+- Input: which path and intake inputs (same inputs every round, so results compare)
+- Active modules: e.g. M1-M4, technique mutation (shown on the session and in the run log)
+- Sample outputs: one good and one bad, with session id / run log id
+- What we noticed:
+- What we changed and why:
+- Linked concept: e.g. M3 story probing (design thinking slides)
+```
+
+---
+
+## 2026-11-30: Version 2, the double diamond backbone (part 1c, Phase 1)
+
+- **Version:** app v2. New prompts `observations_insights` v1.0, `hmw_draft` v1.0,
+  `mode_play` / `mode_discipline` v1.0, `rule_story_probing` v1.0,
+  `rule_desirability_only` v1.0. Updated `intake_next_pathA/B` v1.0 -> v1.1,
+  `mutate_generate` v1.0 -> v1.1, `idea_push_further` v1.0 -> v1.1.
+- **Active modules:** M1 to M4 (Round 1 in the spec), technique `mutation`.
+- **What we changed and why:**
+  - The **double diamond is now the base of the flow**. Every step belongs to a
+    phase, and the phase decides the AI's tone (Play vs Discipline), so the tone is
+    not left to each prompt author.
+  - **New flow:** Intake -> Summary -> Insights (M2) -> How might we (M1) ->
+    Mutation. Generation now has to answer the chosen problem statement, and only
+    insights the person accepted or edited reach it.
+  - **Module rules are separate, versioned prompt snippets** inserted only when the
+    module is on. Turning a module off removes its text completely, so we can compare
+    runs with and without it.
+  - **Follow-up questions moved out of the base intake prompt.** v1.0 already told
+    the model to "follow up on vague answers", which would have made M3 impossible to
+    switch off. In v1.1 the base prompt moves on after each answer, and probing lives
+    only in the M3 rule. Probes have their own budget and do not count as main questions.
+  - **M4 is enforced in three places:** the generation prompts get the desirability
+    rule, "make more practical" is locked until Deliver, and every generation call
+    logs any feasibility words it finds (a flag, not a rejection, to avoid pointless
+    retries).
+  - **Sessions remember their module set**, so changing the config never relabels
+    old runs. Sessions from before this change show as "v1 flow".
+- **Linked concepts:** double diamond; Csikszentmihalyi (playfulness and discipline);
+  M1 to M4 (see [concepts.md](concepts.md)).
+
+## 2026-11-29: Version 1 (part 1 Phase 1 build)
+
+Design decisions in the first build, and the reasons for them:
+
+- **Business Model Mutation is two AI calls, not one.** Call 1 (`baseline_blocks`) writes the
+  baseline business model as 7 building blocks; call 2 (`mutate_generate`) mutates those
+  blocks. Splitting it makes the baseline visible and editable before mutation, and each step
+  shows up separately in the run log.
+- **Path B baseline is "the most obvious business"**, deliberately unclever, so the mutations
+  have a conventional starting point to move away from.
+- **The NEAR / STRETCH / FAR mix is enforced by code.** If the model returns the wrong mix
+  (default 3 / 3 / 2) or the wrong count, the call is retried once with the error message.
+  Retries show up in the run log as attempt 2.
+- **Each idea records `operators`, `blocks_mutated` and a `mutation_note`**, so we can later
+  analyse which operators produce the most original or winning ideas.
+- **The user's own idea is NOT given to the summary or the generator.** This keeps AI ideas
+  from being anchored on it, so the human vs AI comparison stays clean. It enters the pool as
+  a separate card with `source = human`.
+- **"Do you already have an idea?" is a fixed question**, not chosen by the AI, so every
+  session asks it.
+- **Path B confidentiality**: a visible note on the intake screen, and the Path B intake prompt
+  tells the model never to ask for employer, client or incident details.
+- **Blind by construction**: `ideaText()` sends only the idea's content to the model, never its
+  source, star or edit flags. The tournament in Phase 2 will reuse it.
+- **Provenance tracking**: AI ideas changed by a person are flagged `edited_by_user`; human
+  ideas later transformed by the AI become `source = hybrid`. Without this we couldn't
+  honestly label "human" vs "AI" ideas in the blind rating study.
+- **Push further / make more practical create a new linked version** (v2, `parent_id`)
+  instead of overwriting, so the before/after is preserved. "Make more practical" must keep
+  the core twist.
+- **Effort levels**: intake questions and summary at `low` (fast), baseline and card actions
+  at `medium`, the main mutation call at `high`.

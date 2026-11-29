@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+/* Shark Tank look: deep-water navy, a single gold spotlight accent, bold display type. */
+@theme {
+  --color-ocean: #07131f;
+  --color-surface: #0d1f30;
+  --color-surface-2: #12283c;
+  --color-line: #1e3a52;
+  --color-ink: #e8eef3;
+  --color-muted: #8ba3b8;
+  --color-gold: #e8b54a;
+  --color-gold-soft: #f3d48b;
+  --color-near: #4fd1c5;
+  --color-stretch: #a78bfa;
+  --color-far: #f87171;
+  --font-display: var(--font-bebas), Impact, sans-serif;
+  --font-sans: var(--font-inter), Arial, sans-serif;
+}
+
+body {
+  background-color: var(--color-ocean);
+  background-image:
+    radial-gradient(ellipse 60% 40% at 50% -5%, rgb(232 181 74 / 0.13), transparent 70%),
+    radial-gradient(ellipse 80% 50% at 50% 110%, rgb(30 90 140 / 0.25), transparent 70%);
+  background-attachment: fixed;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-gold);
+  color: var(--color-ocean);
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center gap-1 rounded-md border border-line bg-surface-2 px-3 py-1.5 text-sm text-ink transition hover:border-gold/60 hover:text-gold-soft disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-selected {
+    @apply border-gold bg-gold/15 text-gold-soft;
+  }
+  .btn-primary {
+    @apply inline-flex items-center gap-2 rounded-md bg-gold px-4 py-2 text-sm font-semibold text-ocean shadow-[0_0_24px_-6px_rgb(232_181_74/0.6)] transition hover:bg-gold-soft disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none;
+  }
+  .card {
+    @apply rounded-xl border border-line bg-surface/80 p-5 backdrop-blur-sm;
+  }
+  .input {
+    @apply w-full rounded-md border border-line bg-ocean/60 px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-gold focus:outline-none;
+  }
+  .kicker {
+    @apply text-xs font-semibold uppercase tracking-[0.2em] text-gold;
+  }
+  .display {
+    @apply font-display uppercase tracking-wide leading-none;
+  }
+  .chip {
+    @apply rounded-full border border-line px-2 py-0.5 text-xs text-muted;
+  }
+}
