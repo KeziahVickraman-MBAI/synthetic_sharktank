@@ -20,7 +20,8 @@ async function create(body: object) {
 }
 
 /** Home: one clear start button; condition from the URL. */
-export function StartButton() {
+export function StartButton({ enterDirectly = false }: { enterDirectly?: boolean }) {
+  const params = useSearchParams();
   const router = useRouter();
   const condition = useUrlCondition("our_tool");
   const [busy, setBusy] = useState(false);
@@ -28,6 +29,13 @@ export function StartButton() {
   const kind = condition === "our_tool" ? "flow" : "score";
 
   async function start(demo = false) {
+    if (!enterDirectly) {
+      const next = new URLSearchParams(params.toString());
+      if (demo) next.set("demo", "true");
+      router.push(`/welcome?${next.toString()}`);
+      return;
+    }
+    demo = demo || params.get("demo") === "true";
     setBusy(true);
     setError("");
     try {
@@ -43,10 +51,10 @@ export function StartButton() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <button className="btn-primary text-base px-6" disabled={busy} onClick={() => start()}>
-          {kind === "flow" ? "Start your pitch" : "Score your ideas"}
+          {busy ? "Opening your session…" : kind === "flow" ? (enterDirectly ? "Prepare my pitch" : "Start your pitch") : "Score your ideas"}
           <ArrowRight className="h-4 w-4" aria-hidden />
         </button>
-        {kind === "flow" && (
+        {kind === "flow" && !enterDirectly && (
           <button className="link" disabled={busy} onClick={() => start(true)}>
             <Play className="h-4 w-4" aria-hidden />
             Try an example pitch

@@ -24,10 +24,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Fin className="h-6 w-6" />
               <span className="heading text-xl">Synthetic Shark Tank</span>
             </Link>
-            <nav className="flex gap-5 text-sm text-white/75">
+            <nav className="flex flex-wrap gap-x-5 text-sm text-white/75">
               <Link href="/" className="flex min-h-11 items-center hover:text-white">
                 Home
               </Link>
+              <Link href="/welcome" className="flex min-h-11 items-center hover:text-white">How it works</Link>
               <Link href="/score" className="flex min-h-11 items-center hover:text-white">
                 Score an idea
               </Link>

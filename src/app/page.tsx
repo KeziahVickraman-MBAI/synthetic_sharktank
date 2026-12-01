@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { StartButton } from "@/components/StartSession";
 import { SharkBadge } from "@/components/SharkAvatar";
@@ -28,9 +29,9 @@ export default function Home() {
         </aside>
       </section>
       <section className="border-t border-rule pt-8">
-        <h2 className="heading text-2xl">From a brief to a decision</h2>
-        <ol className="mt-6 grid gap-7 md:grid-cols-3">
-          {[["Prepare your pitch", "Tell us about your store and confirm the customer problem."], ["Choose your contenders", "Review three product ideas and choose which meet the panel."], ["Hear the verdict", "Compare the Sharks’ feedback and make your final choice."]].map(([title, text], i) => (
+        <h2 className="heading text-2xl">The Double Diamond: from a brief to a decision</h2>
+        <ol className="mt-6 grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
+          {[["Discover", "Explore your store, customers and constraints."], ["Define", "Confirm the customer problem worth solving."], ["Develop", "Explore product ideas and choose your contenders."], ["Deliver", "Hear the panel and choose what to test next."]].map(([title, text], i) => (
             <li key={title} className="border-t border-rule pt-4"><span className="label">0{i + 1}</span><h3 className="mt-2 font-semibold text-lg">{title}</h3><p className="mt-2 text-slate">{text}</p></li>
           ))}
         </ol>
@@ -38,6 +39,7 @@ export default function Home() {
       <section className="border-t border-rule pt-8 pb-6">
         <div className="mb-6"><h2 className="heading text-2xl">Meet your Sharks</h2><p className="mt-2 text-sm text-slate">A simulated panel with three different business perspectives.</p></div>
         <div className="grid gap-6 md:grid-cols-3">{SHARKS.map(s => <SharkBadge key={s.id} id={s.id} />)}</div>
+        <Link href="/welcome" className="link mt-5">Meet the panel & explore how it works</Link>
       </section>
     </div>
   );
