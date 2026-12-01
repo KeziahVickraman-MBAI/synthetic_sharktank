@@ -144,6 +144,8 @@ button:disabled { cursor: not-allowed; }
 .shark-ripple { position: absolute; inset: 55px; border: 1px solid #bce3e54d; border-radius: 50%; animation: shark-ripple 3s ease-out infinite; }
 .shark-ripple-delayed { animation-delay: -1.5s; }
 .verdict-reveal { animation: verdict-arrive 650ms ease-out both; }
+/* Programmatic reading target, not an interactive control. */
+.verdict-reveal[tabindex="-1"]:focus { outline: none; }
 @keyframes shark-circle { to { transform: rotate(360deg); } }
 @keyframes shark-ripple { from { transform: scale(0.6); opacity: 0.7; } to { transform: scale(1.8); opacity: 0; } }
 @keyframes verdict-arrive { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
