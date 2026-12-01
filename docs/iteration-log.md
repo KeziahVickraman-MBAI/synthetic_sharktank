@@ -19,6 +19,15 @@ Template:
 
 ---
 
+## 2026-12-01: Version 3.4, Shark Panel readability polish
+
+- **Shark Panel, progressive disclosure:** verdict first ("Start with …", a smaller 32.3 / 45, the first sentence of the rationale, the main risk = the tough question from the Shark who scored the pick lowest), plus a data-driven "Close call" line when the top two are within 3 points. Then one D/V/F comparison with bars (cards on phones), "Where the Sharks disagree" (only 2+ point splits, max 3 per idea), verdicts in keyboard-operable tabs (default = the Panel's pick) with the full scorecard behind a "Show full scorecard" toggle, the Continue to Gate 3 action, and "Meet the Sharks" / "How we score" as collapsed reference at the bottom. "Placeholder rubric" wording removed from the UI.
+- **Scorecard:** no filled cells or amber row fills; plain tabular numbers coloured only for 4–5 and 1–2; split rows get a 3px amber left edge plus the Split tag; heavier subtotal rows; total row on the table background with a thick top rule; one-line legend.
+- **Gate 1:** answers as plain text with muted question labels, "Edit answers" link back to Questions (new `edit_answers` action, only before Gate 1 is confirmed; logged as `answers_reopened`); labels now "Customer: who exactly is it for?" etc.
+- **Questions:** no card per question; Q2 single-line; Q4 chips plus "Details (optional)" (still stored as one string, e.g. "OEM: two Shenzhen manufacturers…"); column centred at 720px.
+- **Home:** headline and example scorecard top-aligned; headline wraps to three lines at 1440px.
+- **Why:** team review found the Panel screen too long and too dense; the decision (and how close it was) was buried under personas, rubric and three stacked full scorecards.
+
 ## 2026-12-01: Version 3.3, dark "tank at night" theme and soft buttons
 
 - **What changed:** palette moved from light cool grey + indigo to deep navy (#0D1B26) with navy panels and an aqua action colour (#3FD0C9). Score colours re-tuned for dark (strong #5FD39A, weak #FF8AA0, split amber #4A3A12 / #F5CF6B). Buttons are now soft-rounded (10px) and filled: aqua primary with dark text, raised navy secondary with no border, ring for selected.

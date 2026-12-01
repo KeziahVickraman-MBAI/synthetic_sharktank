@@ -1,6 +1,7 @@
 "use client";
 // The judges' scorecard: one column per Shark, nine criteria rows, D/V/F subtotal bands,
-// and the total. Rows where the Sharks are 2+ points apart are highlighted.
+// and the total. Rows where the Sharks are 2+ points apart get an amber left border and a "Split" tag.
+// Scores are plain numbers; only 4–5 (strong) and 1–2 (weak) are coloured.
 // On small screens it scrolls horizontally inside its own container.
 import { GitCompareArrows } from "lucide-react";
 import type { Session } from "@/lib/schemas";
@@ -9,7 +10,7 @@ import { GROUPS, RUBRIC } from "../../config/rubric";
 import { Criterion } from "./Rubric";
 import { SharkAvatar } from "./SharkAvatar";
 
-const tone = (v: number) => (v >= 4 ? "bg-strong-soft text-strong" : v <= 2 ? "bg-weak-soft text-weak" : "text-ink");
+const tone = (v: number) => (v >= 4 ? "text-strong" : v <= 2 && v > 0 ? "text-weak" : "text-ink");
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 export default function Scorecard({ session, ideaId }: { session: Session; ideaId: string }) {
@@ -53,63 +54,58 @@ export default function Scorecard({ session, ideaId }: { session: Session; ideaI
                   const split = Math.max(...vals) - Math.min(...vals) >= 2;
                   return (
                     <tr key={c.id} className="border-t border-rule/70">
-                      <th scope="row" className={`sticky left-0 z-10 w-[11rem] min-w-[11rem] p-3 text-left font-normal sm:w-auto ${split ? "bg-split text-split-ink" : "bg-sheet"}`}>
+                      <th
+                        scope="row"
+                        className={`sticky left-0 z-10 w-[11rem] min-w-[11rem] bg-sheet p-3 text-left font-normal sm:w-auto ${split ? "border-l-[3px] border-l-split-ink pl-[9px]" : ""}`}
+                      >
                         <span className="flex flex-wrap items-center gap-x-2">
                           <Criterion id={c.id} />
                           {split && (
-                            <span className="inline-flex items-center gap-1 text-[13px] font-semibold">
+                            <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-split-ink">
                               <GitCompareArrows className="h-3.5 w-3.5" aria-hidden /> Split
                             </span>
                           )}
                         </span>
                       </th>
                       {vals.map((v, i) => (
-                        <td key={i} className="p-1.5 text-center">
-                          <span className={`num inline-grid h-11 w-11 place-items-center rounded text-[26px] font-semibold ${tone(v)}`}>{v || "–"}</span>
+                        <td key={i} className={`p-3 text-center num text-[22px] font-semibold ${tone(v)}`}>
+                          {v || "–"}
                         </td>
                       ))}
-                      <td className={`p-3 text-center num text-xl ${split ? "bg-split text-split-ink" : "text-slate"}`}>{fmt(avg(vals))}</td>
+                      <td className="p-3 text-center num text-xl text-slate">{fmt(avg(vals))}</td>
                     </tr>
                   );
                 }),
-                <tr key={g} className="bg-paper border-t-2 border-ink/80">
-                  <th scope="row" className="sticky left-0 z-10 bg-paper p-3 text-left font-semibold">
+                <tr key={g} className="border-t-2 border-slate/60">
+                  <th scope="row" className="sticky left-0 z-10 bg-sheet p-3 text-left text-[17px] font-semibold">
                     {g} <span className="font-normal text-slate">/ 15</span>
                   </th>
                   {sums.map((v, i) => (
-                    <td key={i} className="p-3 text-center num text-[22px] font-semibold">
+                    <td key={i} className="p-3 text-center num text-[24px] font-semibold">
                       {v}
                     </td>
                   ))}
-                  <td className="p-3 text-center num text-[22px] font-semibold">{fmt(Math.round(avg(sums) * 10) / 10)}</td>
+                  <td className="p-3 text-center num text-[24px] font-semibold">{fmt(Math.round(avg(sums) * 10) / 10)}</td>
                 </tr>,
               ];
             })}
-            <tr className="bg-ink text-paper">
-              <th scope="row" className="sticky left-0 z-10 bg-ink p-3 text-left font-semibold">
-                Total <span className="font-normal text-paper/80">/ 45</span>
+            <tr className="border-t-4 border-ink">
+              <th scope="row" className="sticky left-0 z-10 bg-sheet p-3 text-left text-[17px] font-semibold">
+                Total <span className="font-normal text-slate">/ 45</span>
               </th>
               {totals.map((v, i) => (
-                <td key={i} className="p-3 text-center num text-[26px] font-bold">
+                <td key={i} className="p-3 text-center num text-[26px] font-semibold">
                   {v}
                 </td>
               ))}
-              <td className="p-3 text-center num text-[26px] font-bold">{fmt(Math.round(avg(totals) * 10) / 10)}</td>
+              <td className="p-3 text-center num text-[26px] font-semibold">{fmt(Math.round(avg(totals) * 10) / 10)}</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p className="border-t border-rule px-3 py-2 label flex flex-wrap gap-x-4 gap-y-1">
-        <span>
-          <span className="inline-block h-3 w-3 rounded-sm bg-strong-soft border border-strong align-middle" /> 4–5 strong
-        </span>
-        <span>
-          <span className="inline-block h-3 w-3 rounded-sm bg-weak-soft border border-weak align-middle" /> 1–2 weak
-        </span>
-        <span>
-          <span className="inline-block h-3 w-3 rounded-sm bg-split border border-split-ink align-middle" /> Split: Sharks 2+ points apart
-        </span>
-        <span>Hover or focus a criterion for its 1 / 3 / 5 anchors.</span>
+      <p className="border-t border-rule px-3 py-2 label">
+        <span className="font-semibold text-strong">Green</span> = 4–5 strong · <span className="font-semibold text-weak">pink</span> = 1–2 weak ·{" "}
+        <span className="inline-block h-3 w-[3px] bg-split-ink align-middle" aria-hidden /> amber edge = split (Sharks 2+ points apart). Hover a criterion for its anchors.
       </p>
     </div>
   );

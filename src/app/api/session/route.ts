@@ -103,6 +103,12 @@ export async function PATCH(req: NextRequest) {
         logEvent(s, "answers_confirmed", { answers: s.answers, demo_case_loaded: s.demo_case_loaded });
         break;
 
+      case "edit_answers": // "Edit answers" link on Gate 1: back to Questions (only before Gate 1 is confirmed)
+        if (s.problem.confirmed) throw new Error("The problem is already confirmed; answers can no longer be changed.");
+        s.answers_confirmed = false;
+        logEvent(s, "answers_reopened");
+        break;
+
       // ---------- Gate 1 ----------
       case "set_problem":
         s.problem.parts = Parts.parse(body.parts);

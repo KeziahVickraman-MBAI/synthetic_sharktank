@@ -22,10 +22,10 @@ Questions → **Gate 1** → Three Ideas → **Gate 2** → Shark Panel → **Ga
 |---|---|
 | Home | One start button (plus "Or watch the built-in demo"). The test condition comes from the link: `?condition=tool` (default), `?condition=human` or `?condition=chatgpt`; human and ChatGPT go to Score an idea. |
 | Questions | 6 questions on one screen. **Load demo case** fills in the example seller. |
-| Gate 1 | Answers become an editable "How might we create a new product for … that … so that …?". Must be confirmed. |
+| Gate 1 | Answers become an editable "How might we create a new product for … that … so that …?". Must be confirmed. "Edit answers" goes back to Questions. |
 | Three Ideas | "Generating…", then exactly three cards (name, pitch, target customer, problem, differentiation, price, ideation method). |
 | Gate 2 | Keep / edit / discard / regenerate any card; select 1–3 for the panel. |
-| Shark Panel | Three Sharks score every idea on the 9-criterion DVF rubric, with verdicts and tough questions. Results table, ranked list, "Focus on this first". "How we score" panel with hover anchors. |
+| Shark Panel | Three Sharks score every idea on the 9-criterion DVF rubric. Shown verdict first: the Panel's pick, main risk and a "Close call" note; a D/V/F comparison; where the Sharks disagree; verdicts and tough questions in tabs per idea, with the full scorecard behind a toggle. "Meet the Sharks" and "How we score" (hover anchors) sit below as reference. |
 | Gate 3 | Accept the recommendation or override it with a reason. |
 | Recommendation | Final choice, Wizard-of-Oz debrief note (when an operator produced outputs), export JSON / CSV. |
 | Score an idea (`/score`) | Enter any 1–3 ideas and run them through the same panel and rubric. |

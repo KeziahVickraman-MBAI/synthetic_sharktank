@@ -35,11 +35,11 @@ export function Criterion({ id, children }: { id: CriterionId; children?: React.
 export default function RubricPanel({ defaultOpen = false }: { defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <section className="rounded-md border border-rule bg-sheet">
+    <section className="rounded-xl border border-rule bg-sheet">
       <button aria-expanded={open} className="flex min-h-11 w-full items-center justify-between gap-3 px-5 py-3 text-left" onClick={() => setOpen(!open)}>
         <span>
           <span className="font-semibold">How we score</span>
-          <span className="ml-2 text-sm text-slate">Nine criteria, 1–5 each (placeholder rubric). Hover a criterion for its anchors.</span>
+          <span className="ml-2 text-sm text-slate">Nine criteria, 1–5 each. Hover a criterion for its anchors.</span>
         </span>
         <ChevronDown className={`h-5 w-5 shrink-0 text-slate transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>

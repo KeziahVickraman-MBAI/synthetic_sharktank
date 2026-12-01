@@ -4,6 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { QUESTIONS, type Answers } from "../../../config/questions";
 import { patch, type StepProps } from "./common";
 
+// Question 4 is stored as one string: "<chip>" or "<chip>: <details>".
+function splitChoice(value: string, options: readonly string[]) {
+  const option = options.find((o) => value.startsWith(o)) ?? "";
+  const details = option ? value.slice(option.length).replace(/^[\s:–-]+/, "") : value;
+  return { option, details };
+}
+const joinChoice = (option: string, details: string) => (option ? (details ? `${option}: ${details}` : option) : details);
+
 export default function QuestionsStep({ session, onUpdate }: StepProps) {
   const [a, setA] = useState<Answers>(session.answers);
   const [busy, setBusy] = useState(false);
@@ -39,7 +47,7 @@ export default function QuestionsStep({ session, onUpdate }: StepProps) {
   const complete = QUESTIONS.every((q) => a[q.id].trim());
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="mx-auto max-w-[720px] space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="label">{score ? "Seller context" : "Six quick questions"}</div>
@@ -55,37 +63,71 @@ export default function QuestionsStep({ session, onUpdate }: StepProps) {
         </button>
       </div>
 
-      <ol className="space-y-4">
-        {QUESTIONS.map((q, i) => (
-          <li key={q.id} className="card p-4! space-y-2">
-            <label htmlFor={q.id} className="flex gap-3">
-              <span className="num text-2xl font-semibold text-slate">{i + 1}</span>
-              <span className="pt-1">{q.label}</span>
-            </label>
-            {"options" in q && (
-              <div className="flex flex-wrap gap-2 pl-8">
-                {q.options.map((o) => (
-                  <button
-                    key={o}
-                    type="button"
-                    className={`btn ${a[q.id].startsWith(o) ? "btn-selected" : ""}`}
-                    onClick={() => setA({ ...a, [q.id]: a[q.id].startsWith(o) ? a[q.id] : o })}
-                  >
-                    {o}
-                  </button>
-                ))}
-              </div>
-            )}
-            <textarea
-              id={q.id}
-              className="input"
-              rows={2}
-              placeholder={q.placeholder}
-              value={a[q.id]}
-              onChange={(e) => setA({ ...a, [q.id]: e.target.value })}
-            />
-          </li>
-        ))}
+      <ol className="space-y-7">
+        {QUESTIONS.map((q, i) => {
+          const label = (
+            <span className="flex gap-3">
+              <span className="num w-5 shrink-0 text-xl font-semibold text-slate">{i + 1}</span>
+              <span className="pt-0.5 font-medium">{q.label}</span>
+            </span>
+          );
+          const body =
+            "options" in q ? (
+              (() => {
+                const { option, details } = splitChoice(a[q.id], q.options);
+                return (
+                  <fieldset>
+                    <legend className="mb-2">{label}</legend>
+                    <div className="space-y-3 pl-8">
+                      <div className="flex flex-wrap gap-2">
+                        {q.options.map((o) => (
+                          <button
+                            key={o}
+                            type="button"
+                            aria-pressed={option === o}
+                            className={`btn ${option === o ? "btn-selected" : ""}`}
+                            onClick={() => setA({ ...a, [q.id]: joinChoice(o, details) })}
+                          >
+                            {o}
+                          </button>
+                        ))}
+                      </div>
+                      <label className="block">
+                        <span className="label">Details (optional)</span>
+                        <input
+                          className="input mt-1"
+                          placeholder="e.g. two Shenzhen manufacturers who can customise existing hardware"
+                          value={details}
+                          onChange={(e) => setA({ ...a, [q.id]: joinChoice(option, e.target.value) })}
+                        />
+                      </label>
+                    </div>
+                  </fieldset>
+                );
+              })()
+            ) : (
+              <>
+                <label htmlFor={q.id} className="mb-2 block">
+                  {label}
+                </label>
+                <div className="pl-8">
+                  {q.id === "q2" ? (
+                    <input id={q.id} className="input" placeholder={q.placeholder} value={a[q.id]} onChange={(e) => setA({ ...a, [q.id]: e.target.value })} />
+                  ) : (
+                    <textarea
+                      id={q.id}
+                      className="input"
+                      rows={q.id === "q1" || q.id === "q3" ? 3 : 2}
+                      placeholder={q.placeholder}
+                      value={a[q.id]}
+                      onChange={(e) => setA({ ...a, [q.id]: e.target.value })}
+                    />
+                  )}
+                </div>
+              </>
+            );
+          return <li key={q.id}>{body}</li>;
+        })}
       </ol>
 
       <div className="flex items-center gap-3">

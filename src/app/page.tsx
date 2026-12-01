@@ -15,10 +15,10 @@ const FLOW: { title: string; text: string; gate?: boolean }[] = [
 export default function Home() {
   return (
     <div className="space-y-16">
-      <section className="grid gap-10 pt-4 lg:grid-cols-[3fr_2fr] lg:items-end">
+      <section className="grid gap-10 pt-4 lg:grid-cols-[3fr_2fr] lg:items-start">
         <div className="space-y-6">
           <p className="label">For e-commerce sellers</p>
-          <h1 className="heading text-[2rem] sm:text-5xl max-w-[18ch]">Pitch three product ideas to a panel of Sharks and leave with one to build</h1>
+          <h1 className="heading text-[2rem] sm:text-5xl max-w-[26ch]">Pitch three product ideas to a panel of Sharks and leave with one to build</h1>
           <p className="prose-width text-[17px] leading-relaxed text-slate">
             Six questions about your store. Three new physical products. A scorecard from three judges who look at desirability,
             viability and feasibility. You make every final decision.
@@ -101,8 +101,8 @@ function ScorecardTeaser() {
             {rows.map(([label, s]) => {
               const split = Math.max(...s) - Math.min(...s) >= 2;
               return (
-                <tr key={label} className={split ? "bg-split" : ""}>
-                  <td className={`py-1.5 pl-1 ${split ? "text-split-ink" : ""}`}>{label}</td>
+                <tr key={label}>
+                  <td className={`py-1.5 pl-2 ${split ? "border-l-[3px] border-split-ink" : "border-l-[3px] border-transparent"}`}>{label}</td>
                   {s.map((v, i) => (
                     <td key={i} className={`num text-center text-lg font-semibold ${v >= 4 ? "text-strong" : v <= 2 ? "text-weak" : ""}`}>
                       {v}
@@ -113,7 +113,7 @@ function ScorecardTeaser() {
             })}
           </tbody>
         </table>
-        <p className="label">Amber rows: the Sharks disagree by 2 points or more.</p>
+        <p className="label">Amber edge: the Sharks disagree by 2 points or more.</p>
       </div>
     </figure>
   );

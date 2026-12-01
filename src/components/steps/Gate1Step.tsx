@@ -1,7 +1,7 @@
 "use client";
 // GATE 1: the answers become an editable "How might we" problem statement.
 // Ideas are only generated after the participant confirms it.
-import { ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { composeProblem } from "@/lib/flow";
 import type { ProblemParts } from "@/lib/schemas";
@@ -9,9 +9,9 @@ import { QUESTIONS } from "../../../config/questions";
 import { patch, type StepProps } from "./common";
 
 const PARTS: { k: keyof ProblemParts; label: string; hint: string }[] = [
-  { k: "customer", label: "for [customer]", hint: "Who exactly is it for?" },
-  { k: "need", label: "that [need]", hint: "What need or problem does it answer?" },
-  { k: "goal", label: "so that [goal]", hint: "What makes it a win for your store?" },
+  { k: "customer", label: "Customer", hint: "who exactly is it for?" },
+  { k: "need", label: "Need", hint: "what need or problem does it answer?" },
+  { k: "goal", label: "Goal", hint: "what makes it a win for your store?" },
 ];
 
 export default function Gate1Step({ session, onUpdate }: StepProps) {
@@ -49,17 +49,28 @@ export default function Gate1Step({ session, onUpdate }: StepProps) {
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[2fr_3fr]">
-        <aside className="space-y-2 text-sm">
-          <div className="label">Your answers</div>
-          {QUESTIONS.map((q, i) => (
-            <div key={q.id} className="rounded-md border border-rule bg-ink/40 p-3">
-              <div className="text-xs text-slate">
-                {i + 1}. {q.label}
+      <div className="grid gap-10 lg:grid-cols-[2fr_3fr]">
+        <aside className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="font-semibold">Your answers</h3>
+            <button
+              className="link text-sm"
+              disabled={busy}
+              onClick={() => patch(session, { action: "edit_answers" }).then(onUpdate).catch((e) => setError(e.message))}
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden /> Edit answers
+            </button>
+          </div>
+          <dl className="space-y-4">
+            {QUESTIONS.map((q, i) => (
+              <div key={q.id}>
+                <dt className="label">
+                  {i + 1}. {q.label}
+                </dt>
+                <dd className="mt-0.5 text-[15px] leading-relaxed text-ink">{session.answers[q.id]}</dd>
               </div>
-              <div className="text-ink">{session.answers[q.id]}</div>
-            </div>
-          ))}
+            ))}
+          </dl>
         </aside>
 
         <div className="space-y-4">
@@ -69,8 +80,8 @@ export default function Gate1Step({ session, onUpdate }: StepProps) {
           </div>
           {PARTS.map(({ k, label, hint }) => (
             <label key={k} className="block">
-              <span className="text-sm">
-                <b className="text-ink">{label}</b> <span className="text-slate">· {hint}</span>
+              <span className="text-[15px]">
+                <b className="font-semibold text-ink">{label}:</b> <span className="text-slate">{hint}</span>
                 {p[k] !== session.problem.draft[k] && <span className="chip ml-2">edited</span>}
               </span>
               <textarea className="input mt-1" rows={2} value={p[k]} onChange={(e) => setP({ ...p, [k]: e.target.value })} />
