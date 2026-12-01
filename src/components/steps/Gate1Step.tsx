@@ -9,9 +9,9 @@ import { QUESTIONS } from "../../../config/questions";
 import { patch, type StepProps } from "./common";
 
 const PARTS: { k: keyof ProblemParts; label: string; hint: string }[] = [
-  { k: "customer", label: "Customer", hint: "who exactly is it for?" },
-  { k: "need", label: "Need", hint: "what need or problem does it answer?" },
-  { k: "goal", label: "Goal", hint: "what makes it a win for your store?" },
+  { k: "customer", label: "Who is it for?", hint: "Your target customer" },
+  { k: "need", label: "What should it solve?", hint: "The customer need" },
+  { k: "goal", label: "What would success look like?", hint: "The outcome for your store" },
 ];
 
 export default function Gate1Step({ session, onUpdate }: StepProps) {
@@ -31,7 +31,7 @@ export default function Gate1Step({ session, onUpdate }: StepProps) {
     setBusy(true);
     setError("");
     try {
-      onUpdate(await patch(session, { action: "confirm_problem", parts: p })); // the next screen starts generation
+      onUpdate(await patch(session, { action: "confirm_problem", parts: p }));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -40,59 +40,69 @@ export default function Gate1Step({ session, onUpdate }: StepProps) {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="max-w-3xl">
-        <div className="label">Your pitch brief</div>
-        <h2 className="heading text-[2rem] sm:text-[40px] mt-1">Is this the right problem?</h2>
-        <p className="text-sm text-slate mt-2">
-          We turned your answers into a problem statement. Edit any part until it is right. Ideas are only generated once you confirm.
+    <div className="mx-auto max-w-[760px] space-y-6">
+      <header>
+        <p className="label">Your pitch brief</p>
+        <h2 className="heading mt-2 text-3xl">Check the brief before we pitch</h2>
+        <p className="mt-3 text-base text-slate">
+          Review these three points. Edit anything that doesn’t match what you have in mind.
         </p>
-      </div>
+      </header>
 
-      <div className="grid gap-10 lg:grid-cols-[2fr_3fr]">
-        <aside className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="font-semibold">Your answers</h3>
-            <button
-              className="link text-sm"
-              disabled={busy}
-              onClick={() => patch(session, { action: "edit_answers" }).then(onUpdate).catch((e) => setError(e.message))}
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden /> Edit answers
-            </button>
-          </div>
-          <dl className="space-y-4">
+      <section aria-label="Edit your pitch brief" className="rounded-lg border border-rule bg-sheet p-5 sm:p-7">
+        <div className="space-y-6">
+          {PARTS.map(({ k, label, hint }) => (
+            <div key={k}>
+              <label htmlFor={`brief-${k}`} className="block text-base font-semibold text-ink">
+                {label}
+                {p[k] !== session.problem.draft[k] && <span className="ml-2 text-xs font-normal text-slate">Edited</span>}
+              </label>
+              <p id={`brief-${k}-hint`} className="mt-0.5 text-sm text-slate">{hint}</p>
+              <textarea
+                id={`brief-${k}`}
+                aria-describedby={`brief-${k}-hint`}
+                className="input mt-2 min-h-24 resize-y border-slate/50 bg-sheet text-base! leading-relaxed"
+                rows={3}
+                disabled={busy}
+                value={p[k]}
+                onChange={(e) => setP({ ...p, [k]: e.target.value })}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="mt-6 border-t border-rule pt-5">
+          <button className="btn-primary w-full sm:w-auto" disabled={busy || PARTS.some(({ k }) => !p[k].trim())} onClick={confirm}>
+            {busy ? "Confirming…" : "Confirm brief & generate ideas"}
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </button>
+          <p className="mt-2 text-sm text-slate">Next: three product ideas based on this brief.</p>
+          {error && <p role="alert" className="mt-3 text-sm text-weak">{error}</p>}
+        </div>
+      </section>
+
+      <div className="divide-y divide-rule border-y border-rule">
+        <details className="py-1">
+          <summary className="min-h-11 py-3 text-sm font-medium">Read the full problem statement</summary>
+          <p className="pb-4 text-base leading-relaxed text-ink">{composeProblem(p)}</p>
+        </details>
+        <details className="py-1">
+          <summary className="min-h-11 py-3 text-sm font-medium">Refer to your original answers</summary>
+          <dl className="space-y-4 py-3">
             {QUESTIONS.map((q, i) => (
               <div key={q.id}>
-                <dt className="label">
-                  {i + 1}. {q.label}
-                </dt>
-                <dd className="mt-0.5 text-[15px] leading-relaxed text-ink">{session.answers[q.id]}</dd>
+                <dt className="text-sm font-medium text-slate">{i + 1}. {q.label}</dt>
+                <dd className="mt-1 text-base leading-relaxed text-ink">{session.answers[q.id]}</dd>
               </div>
             ))}
           </dl>
-        </aside>
-
-        <div className="space-y-4">
-          <div className="border-l-4 border-ink bg-sheet p-5">
-            <div className="label">Problem statement</div>
-            <p className="heading text-2xl mt-2   leading-tight text-ink">{composeProblem(p)}</p>
-          </div>
-          {PARTS.map(({ k, label, hint }) => (
-            <label key={k} className="block">
-              <span className="text-[15px]">
-                <b className="font-semibold text-ink">{label}:</b> <span className="text-slate">{hint}</span>
-                {p[k] !== session.problem.draft[k] && <span className="chip ml-2">edited</span>}
-              </span>
-              <textarea className="input mt-1" rows={2} value={p[k]} onChange={(e) => setP({ ...p, [k]: e.target.value })} />
-            </label>
-          ))}
-          <button className="btn-primary" disabled={busy || PARTS.some(({ k }) => !p[k].trim())} onClick={confirm}>
-            Confirm and generate three ideas
-            <ArrowRight className="h-4 w-4" aria-hidden />
+          <button
+            className="link mb-2 text-sm"
+            disabled={busy}
+            onClick={() => patch(session, { action: "edit_answers" }).then(onUpdate).catch((e) => setError(e.message))}
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden /> Edit original answers
           </button>
-          {error && <p className="text-sm text-weak">{error}</p>}
-        </div>
+        </details>
       </div>
     </div>
   );
