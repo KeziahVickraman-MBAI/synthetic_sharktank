@@ -83,7 +83,8 @@ export default function TankIntroduction() {
           {SHARKS.map((shark, i) => {
             const voice = VOICES[shark.id];
             return <article key={shark.id} className={theatrical ? "border-t border-white/25 pt-5" : "border-t border-rule pt-5"}>
-              <div className="flex items-center gap-3">{theatrical ? <span className="grid h-12 w-12 place-items-center rounded-full border border-white/40 text-lg font-semibold">{shark.name.split(" ").map(n => n[0]).join("")}</span> : <SharkAvatar id={shark.id} />}<div><p className={theatrical ? "text-xs text-white/60" : "label"}>SHARK 0{i + 1}</p><h3 className="text-lg font-semibold">{shark.name}</h3></div></div>
+              <div className="mb-5 flex justify-center"><SharkAvatar id={shark.id} size="lg" /></div>
+              <div className="flex items-center gap-3"><div><p className={theatrical ? "text-xs text-white/60" : "label"}>SHARK 0{i + 1}</p><h3 className="text-lg font-semibold">{shark.name}</h3></div></div>
               <p className={`mt-4 text-sm font-medium ${theatrical ? "text-white/70" : "text-action"}`}>{theatrical ? voice.title : shark.role}</p>
               <blockquote className="mt-3 text-xl leading-snug">“{theatrical ? voice.tv : voice.mentor}”</blockquote>
               <details className="mt-4"><summary className={`min-h-11 py-2 text-sm ${theatrical ? "text-white/75" : "text-slate"}`}>What {shark.name.split(" ")[0]} looks for</summary><p className={`mt-2 text-sm ${theatrical ? "text-white/75" : "text-slate"}`}>{voice.bio}</p></details>

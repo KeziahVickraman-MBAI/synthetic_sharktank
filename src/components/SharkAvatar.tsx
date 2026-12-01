@@ -1,15 +1,17 @@
-import { Megaphone, Package, ShoppingCart } from "lucide-react";
+import Image from "next/image";
 import { SHARKS } from "../../config/sharks";
 
-const ICON = { ecommerce: ShoppingCart, opsfin: Package, market: Megaphone } as const;
+const AVATARS = {
+  ecommerce: { src: "/sharks/mei-lin-v1.png", alt: "Mei Lin, a cute blue shark holding a shopping bag" },
+  opsfin: { src: "/sharks/arjun-v1.png", alt: "Arjun, a cute teal shark with glasses holding a gold dollar coin" },
+  market: { src: "/sharks/sofia-v1.png", alt: "Sofia, a cute lavender shark holding a heart speech bubble" },
+} as const;
+const SIZES = { sm: 48, md: 80, lg: 160 } as const;
 
-export function SharkAvatar({ id, size = "md" }: { id: string; size?: "sm" | "md" }) {
-  const Icon = ICON[id as keyof typeof ICON] ?? ShoppingCart;
-  return (
-    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-ink text-paper ${size === "sm" ? "h-8 w-8" : "h-10 w-10"}`}>
-      <Icon className={size === "sm" ? "h-4 w-4" : "h-5 w-5"} />
-    </span>
-  );
+export function SharkAvatar({ id, size = "md" }: { id: string; size?: keyof typeof SIZES }) {
+  const avatar = AVATARS[id as keyof typeof AVATARS] ?? AVATARS.ecommerce;
+  const dimension = SIZES[size];
+  return <Image src={avatar.src} alt={avatar.alt} width={dimension} height={dimension} sizes={`${dimension}px`} className="shrink-0 object-contain" style={{ width: dimension, height: dimension }} />;
 }
 
 export function SharkBadge({ id, compact }: { id: string; compact?: boolean }) {
