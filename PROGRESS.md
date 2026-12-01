@@ -11,3 +11,9 @@ Verification: ESLint and production build pass. Browser visual and interactive c
 ## Before the tank introduction
 
 Added `/welcome` with an adapted, attributed Double Diamond diagram, expandable judge introductions, and URL-based mentor/TV presentation toggle. Home start and example actions route through the introduction, preserving condition/demo parameters. Full-flow navigation now follows the four diamond stages; scoring-only navigation stays separate. Production build and lint verified; browser visual/interactivity QA remains unavailable in this session.
+
+## Consolidated journey
+
+Implemented one landing page, Discover → Define → combined Develop review/selection → combined Deliver verdict/choice → finished product brief. Existing welcome URLs preserve query parameters through a redirect. Existing session schema and research events retained; extra review events now accompany actual confirmations. Research navigation and data exports live in the operator area. Added printable, escaped HTML product brief; Claude/helper-skill workflows remain optional disclosures. Updated README.
+
+Verification: 8 journey/export regression tests pass; ESLint and production build pass. Browser visual/interaction verification remains unavailable.

@@ -46,6 +46,12 @@ export default function OperatorHome() {
         </p>
       </div>
 
+      <nav aria-label="Research tools" className="flex flex-wrap gap-5">
+        <Link className="link" href="/score">Score external ideas / test conditions</Link>
+        <Link className="link" href="/history">Process history</Link>
+        <Link className="link" href="/?style=mentor">Preview mentor style</Link>
+        <Link className="link" href="/?style=tv">Preview TV style</Link>
+      </nav>
       {settings && (
         <div className="card space-y-3">
           <div className="label">Settings</div>
@@ -103,7 +109,8 @@ export default function OperatorHome() {
                   </Link>{" "}
                   <a className="btn" href={`/api/export?id=${s.id}&format=json`}>
                     JSON
-                  </a>
+                  </a>{" "}
+                  <a className="btn" href={`/api/export?id=${s.id}&format=csv`}>Scores CSV</a>
                 </td>
               </tr>
             ))}

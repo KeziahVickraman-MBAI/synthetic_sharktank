@@ -293,6 +293,9 @@ export default function PanelResults({ session }: { session: Session }) {
       {/* b) Comparison */}
       <Comparison ranked={ranked} recId={rec.id} />
 
+      <details className="border-t border-rule pt-4">
+        <summary className="min-h-11 py-2 font-medium">Explore the Sharks’ feedback and detailed scores</summary>
+        <div className="mt-5 space-y-8">
       {/* c) Where the Sharks disagree */}
       <section className="space-y-3" aria-labelledby="disagree">
         <h3 id="disagree" className="heading text-2xl">
@@ -320,6 +323,8 @@ export default function PanelResults({ session }: { session: Session }) {
 
       {/* d + e) Verdicts and full scorecards, one idea at a time */}
       <IdeaTabs session={session} ranked={ranked} recId={rec.id} />
+        </div>
+      </details>
     </div>
   );
 }

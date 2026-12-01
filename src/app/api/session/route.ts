@@ -162,6 +162,10 @@ export async function PATCH(req: NextRequest) {
       }
       case "confirm_gate2": {
         if (s.selected.length < 1 || s.selected.length > 3) throw new Error("Select 1 to 3 ideas for the Shark Panel.");
+        if (!s.ideas_reviewed) {
+          s.ideas_reviewed = true;
+          logEvent(s, "ideas_reviewed");
+        }
         s.gate2_confirmed = true;
         logEvent(s, "gate2_confirmed", {
           selected: s.selected.map((id) => s.ideas.find((i) => i.id === id)?.name),
@@ -202,6 +206,10 @@ export async function PATCH(req: NextRequest) {
         const reason = String(body.reason ?? "").trim();
         if (override && chosen === rec) throw new Error("Pick a different idea to override, or accept the recommendation.");
         if (override && !reason) throw new Error("Please say why you are choosing differently.");
+        if (!s.panel_reviewed) {
+          s.panel_reviewed = true;
+          logEvent(s, "panel_reviewed");
+        }
         s.gate3 = { decision: override ? "override" : "accepted", chosen_id: chosen, reason };
         logEvent(s, "gate3", {
           decision: s.gate3.decision,

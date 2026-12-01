@@ -14,43 +14,24 @@ cp .env.local.example .env.local   # optional: add ANTHROPIC_API_KEY
 npm run dev                         # http://localhost:3000
 ```
 
-## The flow
+## The participant journey
 
-Questions → **Gate 1** → Three Ideas → **Gate 2** → Shark Panel → **Gate 3** → Recommendation
+One entrance → **Discover → Define → Develop → Deliver** → Product brief.
 
-| Screen | What happens |
-|---|---|
-| Home | One start button (plus "Or watch the built-in demo"). The test condition comes from the link: `?condition=tool` (default), `?condition=human` or `?condition=chatgpt`; human and ChatGPT go to Score an idea. |
-| Questions | 6 questions on one screen. **Load demo case** fills in the example seller. |
-| Gate 1 | Answers become an editable "How might we create a new product for … that … so that …?". Must be confirmed. "Edit answers" goes back to Questions. |
-| Three Ideas | "Generating…", then exactly three cards (name, pitch, target customer, problem, differentiation, price, ideation method). |
-| Gate 2 | Keep / edit / discard / regenerate any card; select 1–3 for the panel. |
-| Shark Panel | Three Sharks score every idea on the 9-criterion DVF rubric. Shown verdict first: the Panel's pick, main risk and a "Close call" note; a D/V/F comparison; where the Sharks disagree; verdicts and tough questions in tabs per idea, with the full scorecard behind a toggle. "Meet the Sharks" and "How we score" (hover anchors) sit below as reference. |
-| Gate 3 | Accept the recommendation or override it with a reason. |
-| Recommendation | Final choice, Wizard-of-Oz debrief note (when an operator produced outputs), export JSON / CSV. |
-| Score an idea (`/score`) | Enter any 1–3 ideas and run them through the same panel and rubric. |
-| Process history (`/history`) | Sketches, whiteboard photos and earlier prompts in date order. |
+- **Home:** the Double Diamond explainer, cute Shark introductions, Start my pitch and Try an example. Mentor/TV presentation options live in a collapsed team-preview section. Old `/welcome` links redirect here with their query parameters preserved.
+- **Discover:** six questions about the seller, customers and constraints. Build my brief advances to Define.
+- **Define:** confirm or edit the customer, problem and desired outcome. Original answers and the full statement are expandable.
+- **Develop:** generate three pitches directly into the selection screen. Edit, replace, set aside or select 1–3 pitches, then send them to the Sharks.
+- **Deliver:** the swirling-shark intro reveals the recommendation, risk and compact comparison. Detailed critiques and scores are expandable. Accept the pick or choose another with a reason, directly on this screen.
+- **Product brief:** chosen product, customer, problem, selection rationale and questions to validate. Download a readable, printable HTML document. Optional Claude skill export and helper-skill discovery are under Continue building.
 
-## After the Recommendation: build-skill export and Skill Sweeper
+Research tools (external-idea scoring, conditions, process history, JSON and CSV exports) are available from `/operator`, outside participant navigation. The condition query (`?condition=tool|human|chatgpt`) still works; the latter two use seller context → entered ideas → panel and decision → brief.
 
-Packages the chosen product (the Panel's pick or the Gate 3 override) as a Claude skill the seller can upload.
+The existing session schema remains compatible. Review events are logged together with the selection/decision confirmations instead of requiring extra participant screens.
 
-| Screen | What happens |
-|---|---|
-| Recommendation | New buttons next to JSON/CSV: **Find helper skills** and **Export without helper skills**. |
-| Gate 4a · Needs review | Build needs derived from the session: 7 default needs (one per build stage), one per Shark open question, plus trait needs (hardware/electronics, subscription, safety). Remove, rename or add. Optional **Live sweep (beta)** toggle. |
-| Gate 4b · Skill Map | Up to 3 public skills per need with badges (stars, date, licence, Official, Verified by team, scripts). Filters, third-party warning, nothing pre-selected; **Confirm skill map** unlocks only when every need has a decision. |
-| Gate 5 · Export preview | Tabs for every file plus the folder tree; editable name and description (validated live); **Download skill (.zip)**, **Download SKILL.md only**, **Copy SKILL.md**. |
+## Optional build tools
 
-- **Deterministic, no AI:** needs, ranking and all exported files are built with fixed rules and templates
-  (`src/lib/skills/`). Works offline and in Wizard-of-Oz mode.
-- **Cached index:** `config/skills-index.json`, 49 real skills from anthropics/skills, anthropics/knowledge-work-plugins
-  and three community product-management packs. **Every entry is `verified_by_team: false`: check each one by hand before the demo** (see the `_TODO` field).
-- **Live sweep (optional):** set `GITHUB_TOKEN` in `.env.local` (server only). Max 8 code searches, frontmatter only,
-  15 s budget, cached 24 h, falls back to the cached index on any error. `SKILL_SWEEP_FORCE_ERROR=true` demonstrates the fallback.
-- **Safety:** third-party names and descriptions are shown as plain text and sanitised before going into the export;
-  skills are linked and attributed, never copied, installed or run.
-- The session records `sweep` and `export` blocks (included in Export session JSON; the scores CSV is unchanged).
+Continue building on the finished brief opens the existing needs review, skill map and Claude skill export. Cached skills come from `config/skills-index.json`; optional live search uses `GITHUB_TOKEN`. These are optional extensions, not required stages in the core journey.
 
 ## Wizard-of-Oz mode (hidden)
 
@@ -82,7 +63,7 @@ Locally, everything is stored in `data/` and works without setup.
 Each session stores: condition, source, questionnaire answers (and whether the demo case was used),
 the Gate 1 draft vs final statement, every card with who produced it, every keep / edit / discard /
 regenerate action, the Gate 2 selection, all scores and verdicts, the final choice and any override
-reason, as a timestamped event log. Export from the Recommendation screen or `/operator`:
+reason, as a timestamped event log. Export research data from `/operator`:
 JSON (everything, plus the AI calls) or CSV (one row per score, for spreadsheets).
 Every AI call is also logged with its full prompt and output at `/log`.
 
@@ -110,3 +91,7 @@ header, edit, and add an entry to `docs/iteration-log.md`. The newest version is
 ## Working as a team
 
 One git branch per experiment, with commit messages that say what changed and why.
+
+## Checks
+
+`npm test` covers journey transitions, legacy session flags, and safe product-brief export. Run `npm run lint` and `npm run build` before shipping.

@@ -26,26 +26,28 @@ export default function TankIntroduction() {
   function chooseStyle(style: string) {
     const next = new URLSearchParams(params.toString());
     next.set("style", style);
-    router.replace(`/welcome?${next.toString()}`, { scroll: false });
+    router.replace(`/?${next.toString()}`, { scroll: false });
   }
 
   return (
     <div className="space-y-12">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">Meet the Sharks · compare presentation styles</legend>
-          <div className="flex gap-2">
+      <details className="border-b border-rule pb-3 text-sm">
+        <summary className="min-h-11 py-2 text-slate">Team preview · presentation options</summary>
+        <fieldset className="py-3">
+          <legend className="mb-2 font-medium">Compare the Shark introductions</legend>
+          <div className="flex flex-wrap gap-2">
             <button className={`btn ${!theatrical ? "btn-selected" : ""}`} aria-pressed={!theatrical} onClick={() => chooseStyle("mentor")}>Business mentors</button>
             <button className={`btn ${theatrical ? "btn-selected" : ""}`} aria-pressed={theatrical} onClick={() => chooseStyle("tv")}>TV-style Sharks</button>
           </div>
+          <p className="mt-2 text-slate">Share this page’s URL to compare styles with your team. Scoring stays the same.</p>
         </fieldset>
-        <a href="#enter-tank" className="link text-sm">Skip to the start</a>
-      </div>
+      </details>
 
       <header className={theatrical ? "pitch-frame rounded-xl p-7 sm:p-12" : "border-b border-rule pb-8"}>
-        <div className="flex items-center gap-3"><Fin className="h-7 w-7" /><p className="text-sm font-medium tracking-widest">BEFORE YOU ENTER THE TANK</p></div>
+        <div className="flex items-center gap-3"><Fin className="h-7 w-7" /><p className="text-sm font-medium tracking-widest">WELCOME TO THE TANK</p></div>
         <h1 className="heading mt-5 max-w-3xl text-4xl sm:text-5xl">{theatrical ? "Three Sharks. Tough questions. Your final call." : "A clearer problem. A stronger pitch. An informed choice."}</h1>
-        <p className={`mt-5 max-w-2xl text-lg ${theatrical ? "text-white/75" : "text-slate"}`}>Explore widely. Choose deliberately. First find the right problem, then explore products that could solve it.</p>
+        <p className={`mt-5 max-w-2xl text-lg ${theatrical ? "text-white/75" : "text-slate"}`}>Explore widely. Choose deliberately. Leave with a chosen product, the reasons behind your choice and a brief of what to validate next.</p>
+      <a href="#enter-tank" className={`mt-5 inline-flex min-h-11 items-center underline underline-offset-4 ${theatrical ? "text-white" : "text-action"}`}>Already know the process? Skip to the start</a>
       </header>
 
       <section aria-labelledby="journey-title">
@@ -91,13 +93,13 @@ export default function TankIntroduction() {
             </article>;
           })}
         </div>
-        <p className={`mt-6 border-t pt-4 text-sm ${theatrical ? "border-white/20 text-white/65" : "border-rule text-slate"}`}>Both styles use the same judges and scoring criteria. This toggle changes their introduction, not their evaluations. Share this page’s URL to show your team the selected style.</p>
+
       </section>
 
       <section id="enter-tank" className="scroll-mt-6 border-t border-rule py-8">
         <h2 className="heading text-3xl">You have the final say.</h2>
         <p className="mb-6 mt-3 max-w-2xl text-slate">Confirm the brief, choose the pitches, and accept or challenge the panel’s recommendation. The Sharks advise. You decide.</p>
-        <StartButton enterDirectly />
+        <StartButton />
       </section>
     </div>
   );

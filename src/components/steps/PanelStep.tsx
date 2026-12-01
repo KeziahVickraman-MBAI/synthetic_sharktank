@@ -2,14 +2,15 @@
 // SHARK PANEL: asks for the panel slot on arrival, shows the swirling sharks until it is
 // filled (AI or operator), then the results (verdict first), the Gate 3 action, and the
 // personas and rubric as reference at the bottom.
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { panelIdeas } from "@/lib/flow";
+import Gate3Step from "./Gate3Step";
 import SharksSwirling from "../SharksSwirling";
 import PanelResults, { SharkBadge } from "../PanelResults";
 import RubricPanel from "../Rubric";
 import { SHARKS } from "../../../config/sharks";
-import { generate, patch, type StepProps } from "./common";
+import { generate, type StepProps } from "./common";
 
 export default function PanelStep({ session, onUpdate }: StepProps) {
   const [error, setError] = useState("");
@@ -60,14 +61,9 @@ export default function PanelStep({ session, onUpdate }: StepProps) {
             <p className="mb-5 text-sm font-semibold uppercase tracking-widest text-action">The Sharks have spoken.</p>
             <PanelResults session={session} />
           </div>
-          <div className="space-y-2 border-t border-rule pt-6">
-            <button className="btn-primary" onClick={() => patch(session, { action: "panel_reviewed" }).then(onUpdate).catch((e) => setError(e.message))}>
-              Choose your product
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </button>
-            <p className="text-sm text-slate">The panel has weighed in. Accept its pick or choose another product.</p>
-            {error && <p className="text-sm text-weak">{error}</p>}
-          </div>
+          <section className="border-t border-rule pt-8" aria-label="Choose your product">
+            <Gate3Step session={session} onUpdate={onUpdate} />
+          </section>
         </>
       ) : (
         <div className="space-y-6">

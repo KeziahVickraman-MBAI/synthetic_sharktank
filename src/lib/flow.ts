@@ -8,21 +8,18 @@ export type StepId = "questions" | "gate1" | "ideas" | "gate2" | "entry" | "pane
 
 // Progress bar. Phase 1 = ideation, Phase 2 = Shark Panel evaluation.
 export const FLOW_STEPS: { id: StepId; label: string; gate?: boolean; phase: 1 | 2 }[] = [
-  { id: "questions", label: "Questions", phase: 1 },
-  { id: "gate1", label: "Gate 1", gate: true, phase: 1 },
-  { id: "ideas", label: "Three Ideas", phase: 1 },
-  { id: "gate2", label: "Gate 2", gate: true, phase: 1 },
-  { id: "panel", label: "Shark Panel", phase: 2 },
-  { id: "gate3", label: "Gate 3", gate: true, phase: 2 },
-  { id: "final", label: "Recommendation", phase: 2 },
+  { id: "questions", label: "Discover", phase: 1 },
+  { id: "gate1", label: "Define", gate: true, phase: 1 },
+  { id: "ideas", label: "Develop", phase: 1 },
+  { id: "panel", label: "Deliver", phase: 2 },
+  { id: "final", label: "Product brief", phase: 2 },
 ];
 // "Score an idea": the same panel and rubric for ideas made outside the tool.
 export const SCORE_STEPS: typeof FLOW_STEPS = [
   { id: "questions", label: "Seller context", phase: 1 },
   { id: "entry", label: "Your ideas", phase: 1 },
-  { id: "panel", label: "Shark Panel", phase: 2 },
-  { id: "gate3", label: "Gate 3", gate: true, phase: 2 },
-  { id: "final", label: "Recommendation", phase: 2 },
+  { id: "panel", label: "Deliver", phase: 2 },
+  { id: "final", label: "Product brief", phase: 2 },
 ];
 export const stepsFor = (s: Session) => (s.kind === "score" ? SCORE_STEPS : FLOW_STEPS);
 
@@ -30,11 +27,9 @@ export function currentStep(s: Session): StepId {
   if (!s.answers_confirmed) return "questions";
   if (s.kind === "flow") {
     if (!s.problem.confirmed) return "gate1";
-    if (!s.ideas_reviewed) return "ideas";
-    if (!s.gate2_confirmed) return "gate2";
+    if (!s.gate2_confirmed) return "ideas";
   } else if (!s.gate2_confirmed) return "entry";
-  if (!s.panel_reviewed) return "panel";
-  if (!s.gate3) return "gate3";
+  if (!s.gate3) return "panel";
   return "final";
 }
 

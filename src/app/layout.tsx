@@ -28,13 +28,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/" className="flex min-h-11 items-center hover:text-white">
                 Home
               </Link>
-              <Link href="/welcome" className="flex min-h-11 items-center hover:text-white">How it works</Link>
-              <Link href="/score" className="flex min-h-11 items-center hover:text-white">
-                Score an idea
-              </Link>
-              <Link href="/history" className="flex min-h-11 items-center hover:text-white">
-                Behind the project
-              </Link>
             </nav>
           </div>
         </header>

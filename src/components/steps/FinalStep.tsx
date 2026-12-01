@@ -6,10 +6,9 @@ import Link from "next/link";
 import { needsDebrief, results } from "@/lib/flow";
 import { api } from "@/lib/client";
 import { MessageCircleQuestion, PackageOpen, Search } from "lucide-react";
-import IdeaCard from "../IdeaCard";
 import Scorecard from "../Scorecard";
 import { SHARKS } from "../../../config/sharks";
-import { download, scoresCSV, sessionJSON } from "@/lib/exporter";
+import { download, productBriefHTML } from "@/lib/exporter";
 import { deriveNeeds } from "@/lib/skills/needs";
 import { INDEX, INDEX_VERSION } from "@/lib/skills/catalog";
 import { isGap, rankNeed, SHOW_TOP } from "@/lib/skills/rank";
@@ -156,8 +155,8 @@ function Recommendation({
       {/* 1. Decision + total score */}
       <section className="grid gap-6 lg:grid-cols-[2fr_1fr] lg:items-end">
         <div className="space-y-3">
-          <p className="label">Your decision</p>
-          <h2 className="heading text-[2rem] sm:text-5xl">Start with {chosen.name}</h2>
+          <p className="label">Complete · Your product brief</p>
+          <h2 className="heading text-[2rem] sm:text-5xl">{chosen.name}</h2>
           <p className="prose-width text-[17px] text-slate">
             {g.decision === "accepted" ? "You accepted the Shark Panel's pick." : `You overruled the Panel, which preferred ${rec.name}.`}
           </p>
@@ -180,7 +179,14 @@ function Recommendation({
 
       {/* 3. Idea card + 4. rationale and main risk */}
       <section className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <IdeaCard idea={chosen} />
+        <div className="space-y-4">
+          <p className="text-lg">{chosen.pitch}</p>
+          <dl className="space-y-3">
+            <div className="pitch-detail pitch-detail-customer"><dt className="pitch-detail-label">Target customer</dt><dd>{chosen.target_customer || "To validate"}</dd></div>
+            <div className="pitch-detail pitch-detail-problem"><dt className="pitch-detail-label">Problem to solve</dt><dd>{chosen.problem_solved || "To validate"}</dd></div>
+            <div><dt className="label">Proposed price</dt><dd>{chosen.price_point || "To validate"}</dd></div>
+          </dl>
+        </div>
         <div className="space-y-6">
           {g.decision === "override" ? (
             <div className="space-y-2">
@@ -198,7 +204,7 @@ function Recommendation({
           )}
           {questions.length > 0 && (
             <div className="space-y-2">
-              <h3 className="heading text-2xl">Main risks to resolve first</h3>
+              <h3 className="heading text-2xl">What to validate next</h3>
               <ul className="prose-width space-y-2">
                 {questions.map((q) => (
                   <li key={q} className="flex gap-2 border-l-4 border-ink pl-3">
@@ -228,33 +234,23 @@ function Recommendation({
         </aside>
       )}
 
-      {/* 5. Actions */}
-      <section className="space-y-3 border-t border-rule pt-6">
-        <h3 className="heading text-2xl">Take your pitch forward</h3>
-        <p className="text-sm text-slate max-w-xl">Export a build brief as a Claude skill, or optionally find helper skills for the next stage. Session data and scores are available below.</p>
-        <div className="flex flex-wrap gap-3">
-          <button className="btn-primary" disabled={busy} onClick={swept ? onExportSwept : onExportWithout}>
-            <PackageOpen className="h-4 w-4" aria-hidden />
-            Export your build brief
-          </button>
-          <button className="btn" disabled={busy} onClick={onFind}>
-            <Search className="h-4 w-4" aria-hidden />
-            Find helper skills
-          </button>
-        </div>
-        {swept && <p className="label">Your confirmed skill map will be included.</p>}
-        <div className="flex flex-wrap gap-x-6">
-          <button className="link" onClick={() => download(`${session.id}.json`, sessionJSON(session), "application/json")}>
-            Download session (JSON)
-          </button>
-          <button className="link" onClick={() => download(`${session.id}_scores.csv`, scoresCSV(session), "text/csv")}>
-            Download scores (CSV)
-          </button>
-          <Link className="link" href="/">
-            Start a new session
-          </Link>
-        </div>
-        {error && <p className="text-sm text-weak">{error}</p>}
+      <section className="space-y-5 border-t border-rule pt-6">
+        <p className="text-slate">Your next step is to test the assumptions with customers and suppliers. The panel’s recommendation is a starting point.</p>
+        <button className="btn-primary" onClick={() => download(`${session.id}-product-brief.html`, productBriefHTML(session), "text/html;charset=utf-8")}>
+          <PackageOpen className="h-4 w-4" aria-hidden /> Download product brief
+        </button>
+        <p className="text-sm text-slate">A readable document you can open in your browser or print.</p>
+        <details className="border-t border-rule pt-3">
+          <summary className="min-h-11 py-2 font-medium">Continue building · optional</summary>
+          <p className="my-3 text-sm text-slate">Package your brief as a Claude skill, with optional helper skills for the next stage.</p>
+          <div className="flex flex-wrap gap-3">
+            <button className="btn" disabled={busy} onClick={swept ? onExportSwept : onExportWithout}>Export Claude skill</button>
+            <button className="btn" disabled={busy} onClick={onFind}><Search className="h-4 w-4" aria-hidden /> Find helper skills</button>
+          </div>
+          {swept && <p className="label mt-2">Your confirmed skill map will be included.</p>}
+        </details>
+        <Link className="link" href="/">Start a new pitch</Link>
+        {error && <p role="alert" className="text-sm text-weak">{error}</p>}
       </section>
       {exportModal}
     </div>

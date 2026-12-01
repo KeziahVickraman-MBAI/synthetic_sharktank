@@ -141,7 +141,7 @@ export default function QuestionsStep({ session, onUpdate }: StepProps) {
             })
           }
         >
-          {score ? "Continue to your ideas" : "Review your brief"}
+          {score ? "Continue to your ideas" : "Build my brief"}
           <ArrowRight className="h-4 w-4" aria-hidden />
         </button>
         {!complete && <span className="text-xs text-slate">Answer all six to continue.</span>}

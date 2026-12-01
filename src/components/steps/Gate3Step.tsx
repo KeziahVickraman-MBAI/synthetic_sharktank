@@ -61,7 +61,7 @@ export default function Gate3Step({ session, onUpdate }: StepProps) {
         </label>
       )}
       <button className="btn-primary" disabled={busy || (override && !reason.trim())} onClick={submit}>
-        {override ? "Choose this product" : "Accept recommendation"}
+        {busy ? "Confirming…" : "Confirm my product"}
         <ArrowRight className="h-4 w-4" aria-hidden />
       </button>
       {error && <p className="text-sm text-weak">{error}</p>}

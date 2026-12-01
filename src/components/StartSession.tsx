@@ -20,7 +20,7 @@ async function create(body: object) {
 }
 
 /** Home: one clear start button; condition from the URL. */
-export function StartButton({ enterDirectly = false }: { enterDirectly?: boolean }) {
+export function StartButton() {
   const params = useSearchParams();
   const router = useRouter();
   const condition = useUrlCondition("our_tool");
@@ -29,12 +29,6 @@ export function StartButton({ enterDirectly = false }: { enterDirectly?: boolean
   const kind = condition === "our_tool" ? "flow" : "score";
 
   async function start(demo = false) {
-    if (!enterDirectly) {
-      const next = new URLSearchParams(params.toString());
-      if (demo) next.set("demo", "true");
-      router.push(`/welcome?${next.toString()}`);
-      return;
-    }
     demo = demo || params.get("demo") === "true";
     setBusy(true);
     setError("");
@@ -51,19 +45,16 @@ export function StartButton({ enterDirectly = false }: { enterDirectly?: boolean
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <button className="btn-primary text-base px-6" disabled={busy} onClick={() => start()}>
-          {busy ? "Opening your session…" : kind === "flow" ? (enterDirectly ? "Prepare my pitch" : "Start your pitch") : "Score your ideas"}
+          {busy ? "Opening your session…" : kind === "flow" ? "Start my pitch" : "Score your ideas"}
           <ArrowRight className="h-4 w-4" aria-hidden />
         </button>
-        {kind === "flow" && !enterDirectly && (
+        {kind === "flow" && (
           <button className="link" disabled={busy} onClick={() => start(true)}>
             <Play className="h-4 w-4" aria-hidden />
             Try an example pitch
           </button>
         )}
       </div>
-      {condition !== "our_tool" && (
-        <p className="label">Test condition: {CONDITIONS.find((c) => c.id === condition)?.label} (set by link)</p>
-      )}
       {error && <p className="text-sm text-weak">{error}</p>}
     </div>
   );
