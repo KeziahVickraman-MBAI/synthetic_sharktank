@@ -159,6 +159,16 @@ export async function deleteHistory(id: string) {
   await removeId("history", id);
 }
 
+// ---------- small time-limited cache (live skill sweep) ----------
+
+export async function getCached<T>(key: string, maxAgeMs: number): Promise<T | null> {
+  const hit = await getJSON<{ at: number; data: T }>(`cache:${key}`).catch(() => null);
+  return hit && Date.now() - hit.at < maxAgeMs ? hit.data : null;
+}
+export async function setCached(key: string, data: unknown) {
+  await setJSON(`cache:${key}`, { at: Date.now(), data }).catch(() => {});
+}
+
 // ---------- AI run log ----------
 
 const RUNLOG_FILE = path.join(DATA_DIR, "runlog.jsonl");

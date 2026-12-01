@@ -9,6 +9,13 @@ import { composeProblem, draftProblem } from "@/lib/flow";
 import { logEvent } from "@/lib/slots";
 import { MOCK } from "@/lib/llm";
 import { DEMO_CASE, EMPTY_ANSWERS, QUESTIONS } from "../../../../config/questions";
+import type { ExportBlock, SweepBlock } from "@/lib/skills/types";
+
+const emptySweep = (index_version: string): SweepBlock => ({
+  mode: "cached", index_version, needs_generated: [], needs_edits: [], results: [], decisions: [],
+  confirmed_at: null, needs: [], candidates: {}, searched_at: null,
+});
+const MAX_BLOCK = 400_000; // characters; keeps a session small enough to store
 
 const Parts = z.object({ customer: z.string(), need: z.string(), goal: z.string() });
 // Participants may leave method fields empty when typing their own idea.
@@ -196,6 +203,51 @@ export async function PATCH(req: NextRequest) {
           chosen: s.ideas.find((i) => i.id === chosen)?.name,
           reason,
         });
+        break;
+      }
+      // ---------- After the Recommendation: Skill Sweeper and build-skill export ----------
+      case "sweep_open": // Gate 4a opened for the first time: record the generated needs
+        if (!s.gate3) throw new Error("Finish Gate 3 first.");
+        s.sweep = { ...emptySweep(String(body.index_version)), needs_generated: body.needs_generated, needs: body.needs };
+        logEvent(s, "sweep_opened", { needs: body.needs?.length });
+        break;
+      case "sweep_run": { // search done (cached or live): the edited needs and the results
+        if (!s.sweep) throw new Error("Open the needs review first.");
+        if (JSON.stringify(body).length > MAX_BLOCK) throw new Error("Sweep results too large.");
+        Object.assign(s.sweep, {
+          mode: body.mode,
+          index_version: String(body.index_version),
+          needs: body.needs,
+          needs_edits: body.needs_edits,
+          results: body.results,
+          candidates: body.candidates,
+          searched_at: new Date().toISOString(),
+          confirmed_at: null,
+        });
+        // Keep decisions only for needs that still exist.
+        s.sweep.decisions = s.sweep.decisions.filter((d) => s.sweep!.needs.some((n) => n.id === d.need_id));
+        logEvent(s, "sweep_run", { mode: body.mode, needs: body.needs?.length, gaps: body.results?.filter((r: { gap: boolean }) => r.gap).length });
+        break;
+      }
+      case "sweep_confirm": {
+        if (!s.sweep) throw new Error("Run the sweep first.");
+        const decisions = body.decisions as SweepBlock["decisions"];
+        const missing = s.sweep.needs.filter((n) => !decisions.some((d) => d.need_id === n.id));
+        if (missing.length) throw new Error(`Decide on every need first (${missing.length} left).`);
+        s.sweep.decisions = decisions;
+        s.sweep.confirmed_at = new Date().toISOString();
+        logEvent(s, "skill_map_confirmed", { decisions: decisions.map((d) => ({ need: d.need_id, decision: d.decision, skill: d.skill })) });
+        break;
+      }
+      case "sweep_skip":
+        s.sweep = { ...(s.sweep ?? emptySweep(String(body.index_version))), mode: "skipped", confirmed_at: null };
+        logEvent(s, "sweep_skipped");
+        break;
+      case "export_log": {
+        const e = body.export as ExportBlock;
+        if (JSON.stringify(e).length > MAX_BLOCK) throw new Error("Export too large to log.");
+        s.export = { ...e, exported_at: new Date().toISOString() };
+        logEvent(s, "build_skill_exported", { slug: e.slug, format: e.format, files: e.files });
         break;
       }
       default:

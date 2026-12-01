@@ -1,9 +1,9 @@
 "use client";
-// SHARK PANEL: asks for the panel slot on arrival, shows "Generating…" until it is
+// SHARK PANEL: asks for the panel slot on arrival, shows the swirling sharks until it is
 // filled (AI or operator), then the results.
 import { useEffect, useRef, useState } from "react";
 import { panelIdeas } from "@/lib/flow";
-import Generating from "../Generating";
+import SharksSwirling from "../SharksSwirling";
 import PanelResults, { SharkBadge } from "../PanelResults";
 import RubricPanel from "../Rubric";
 import { SHARKS } from "../../../config/sharks";
@@ -65,7 +65,7 @@ export default function PanelStep({ session, onUpdate }: StepProps) {
           </button>
         </>
       ) : (
-        <Generating text="The Sharks are scoring each idea on desirability, viability and feasibility." />
+        <SharksSwirling text="The Sharks are circling your ideas, scoring each one on desirability, viability and feasibility." />
       )}
     </div>
   );

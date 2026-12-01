@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { Answers } from "../../config/questions";
 import type { CriterionId } from "../../config/rubric";
 import type { SharkId } from "../../config/sharks";
+import type { ExportBlock, SweepBlock } from "./skills/types";
 
 // ---------- What the model (or the operator) returns ----------
 
@@ -117,6 +118,8 @@ export interface Session {
   panel_reviewed: boolean;
   gate3: { decision: "accepted" | "override"; chosen_id: string; reason: string } | null;
   outputs_by: Producer[]; // every producer of an output, for the debrief note
+  sweep?: SweepBlock | null; // Gates 4a/4b: Skill Sweeper (after the Recommendation)
+  export?: ExportBlock | null; // Gate 5: last build-skill export
   events: SessionEvent[];
   prompt_versions_used: Record<string, string>;
 }

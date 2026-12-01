@@ -31,6 +31,27 @@ Questions → **Gate 1** → Three Ideas → **Gate 2** → Shark Panel → **Ga
 | Score an idea (`/score`) | Enter any 1–3 ideas and run them through the same panel and rubric. |
 | Process history (`/history`) | Sketches, whiteboard photos and earlier prompts in date order. |
 
+## After the Recommendation: build-skill export and Skill Sweeper
+
+Packages the chosen product (the Panel's pick or the Gate 3 override) as a Claude skill the seller can upload.
+
+| Screen | What happens |
+|---|---|
+| Recommendation | New buttons next to JSON/CSV: **Find helper skills** and **Export without helper skills**. |
+| Gate 4a · Needs review | Build needs derived from the session: 7 default needs (one per build stage), one per Shark open question, plus trait needs (hardware/electronics, subscription, safety). Remove, rename or add. Optional **Live sweep (beta)** toggle. |
+| Gate 4b · Skill Map | Up to 3 public skills per need with badges (stars, date, licence, Official, Verified by team, scripts). Filters, third-party warning, nothing pre-selected; **Confirm skill map** unlocks only when every need has a decision. |
+| Gate 5 · Export preview | Tabs for every file plus the folder tree; editable name and description (validated live); **Download skill (.zip)**, **Download SKILL.md only**, **Copy SKILL.md**. |
+
+- **Deterministic, no AI:** needs, ranking and all exported files are built with fixed rules and templates
+  (`src/lib/skills/`). Works offline and in Wizard-of-Oz mode.
+- **Cached index:** `config/skills-index.json`, 49 real skills from anthropics/skills, anthropics/knowledge-work-plugins
+  and three community product-management packs. **Every entry is `verified_by_team: false`: check each one by hand before the demo** (see the `_TODO` field).
+- **Live sweep (optional):** set `GITHUB_TOKEN` in `.env.local` (server only). Max 8 code searches, frontmatter only,
+  15 s budget, cached 24 h, falls back to the cached index on any error. `SKILL_SWEEP_FORCE_ERROR=true` demonstrates the fallback.
+- **Safety:** third-party names and descriptions are shown as plain text and sanitised before going into the export;
+  skills are linked and attributed, never copied, installed or run.
+- The session records `sweep` and `export` blocks (included in Export session JSON; the scores CSV is unchanged).
+
 ## Wizard-of-Oz mode (hidden)
 
 - **Operator dashboard:** `/operator` (not linked anywhere). Settings toggle **Source = Operator | AI**
@@ -76,6 +97,8 @@ Every AI call is also logged with its full prompt and output at `/log`.
 | Steps, gates, scoring and ranking | `src/lib/flow.ts` |
 | Output slots (operator or AI) | `src/lib/slots.ts` |
 | Storage (files or Upstash Redis) | `src/lib/store.ts` |
+| Skill Sweeper and build-skill export | `src/lib/skills/` (needs, ranking, templates, zip, live sweep) and `src/components/skills/` |
+| Cached skill index | `config/skills-index.json` |
 | The single function that calls Claude | `src/lib/llm.ts` (temperature is not set: fixed at the API default) |
 
 ## Changing a prompt

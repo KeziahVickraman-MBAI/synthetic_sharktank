@@ -96,7 +96,7 @@ const VERDICT: Record<SharkId, (n: string) => string> = {
 const QUESTION: Record<SharkId, (n: string) => string> = {
   ecommerce: (n) => `What stops a bigger seller from listing a cheaper copy of ${n} next month?`,
   opsfin: (n) => `What is the landed unit cost of ${n} at 500 units, and what if it's 30% higher?`,
-  market: (n) => `How many of your current customers would pre-order ${n} today?`,
+  market: (n) => `Will demand for ${n} hold beyond the launch buzz, and how many current customers would pre-order today?`,
 };
 
 export function sampleEvaluation(sharkId: SharkId, ideaNames: string[]) {

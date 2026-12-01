@@ -19,6 +19,24 @@ Template:
 
 ---
 
+## 2026-12-01: Version 3.1, build-skill export and Skill Sweeper (revision brief)
+
+- **Version:** app v3.1. No new prompts: everything after the Recommendation is deterministic.
+- **What we changed and why:**
+  - **Build-skill export (Gate 5):** the chosen product, seller context, Shark verdicts and a six-stage build
+    plan are packaged as a Claude skill (`<slug>.zip` with SKILL.md and reference files), so the ideation output
+    carries straight into building. Filled from templates by plain substitution: no AI call, nothing invented,
+    missing values are labelled "Not captured in session".
+  - **Skill Sweeper (Gates 4a and 4b):** build needs come from the build stages, the Sharks' open questions and
+    product traits. Public helper skills are ranked with a transparent keyword formula from a cached index of 49
+    real skills (live GitHub search optional). The user decides every need; nothing is pre-selected.
+  - **Human gates added:** needs review (4a), skill map (4b), export preview (5). Each decision is logged in the
+    session's `sweep` and `export` blocks for the A/B/C test data.
+  - **Safety and licensing:** third-party skills are linked and attributed only, shown as plain text, never run or
+    copied. Licence badges flag non-commercial/share-alike terms (one community pack is CC BY-NC-SA 4.0).
+- **Linked concepts:** human-in-the-loop decision gates; open-source reuse with attribution; cognitive surrender
+  (the user, not the ranking, picks every helper skill).
+
 ## 2026-12-01: Version 3, narrowed scope with human gates and Wizard of Oz (revision brief)
 
 - **Version:** app v3. New prompts `product_ideas` v1.0, `shark_evaluate` v1.0,

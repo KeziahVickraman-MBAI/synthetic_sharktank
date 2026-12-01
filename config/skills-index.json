@@ -1,0 +1,861 @@
+{
+  "_TODO": "Seeded automatically on 2026-12-01 from public GitHub repos. Before the demo, a teammate must open each source link, check licence, stars and date by hand, read the skill, and set verified_by_team to true. last_updated and stars are repo-level values. Tags were assigned by our team for matching. deanpeters/Product-Manager-Skills licence read from its LICENSE file (CC BY-NC-SA 4.0). anthropics/skills doc-coauthoring has no licence file: Unknown.",
+  "updated": "2026-12-01",
+  "entries": [
+    {
+      "name": "frontend-design",
+      "description": "Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one.",
+      "repo_url": "https://github.com/anthropics/skills",
+      "skill_path": "skills/frontend-design",
+      "official": true,
+      "stars": 202894,
+      "last_updated": "2026-11-16",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "landing page",
+        "web design",
+        "frontend",
+        "product page"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "web-artifacts-builder",
+      "description": "Suite of tools for creating elaborate, multi-component claude.ai HTML artifacts using modern frontend web technologies (React, Tailwind CSS, shadcn/ui).",
+      "repo_url": "https://github.com/anthropics/skills",
+      "skill_path": "skills/web-artifacts-builder",
+      "official": true,
+      "stars": 202894,
+      "last_updated": "2026-11-16",
+      "licence": "Apache-2.0",
+      "has_scripts": true,
+      "tags": [
+        "artifact",
+        "landing page",
+        "frontend",
+        "web"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "docx",
+      "description": "Use this skill whenever the user wants to create, read, edit, or manipulate Word documents (.docx files) or Word templates (.dotx files).",
+      "repo_url": "https://github.com/anthropics/skills",
+      "skill_path": "skills/docx",
+      "official": true,
+      "stars": 202894,
+      "last_updated": "2026-11-16",
+      "licence": "Apache-2.0",
+      "has_scripts": true,
+      "tags": [
+        "docx",
+        "word",
+        "document",
+        "brief",
+        "rfq"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "pdf",
+      "description": "Use this skill whenever the user wants to do anything with PDF files.",
+      "repo_url": "https://github.com/anthropics/skills",
+      "skill_path": "skills/pdf",
+      "official": true,
+      "stars": 202894,
+      "last_updated": "2026-11-16",
+      "licence": "Apache-2.0",
+      "has_scripts": true,
+      "tags": [
+        "pdf",
+        "document",
+        "brief"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "xlsx",
+      "description": "Use this skill any time a spreadsheet file is the primary input or output.",
+      "repo_url": "https://github.com/anthropics/skills",
+      "skill_path": "skills/xlsx",
+      "official": true,
+      "stars": 202894,
+      "last_updated": "2026-11-16",
+      "licence": "Apache-2.0",
+      "has_scripts": true,
+      "tags": [
+        "xlsx",
+        "spreadsheet",
+        "financial model",
+        "pricing",
+        "costing"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "pptx",
+      "description": "Use this skill any time a .pptx or .potx file is involved in any way — as input, output, or both.",
+      "repo_url": "https://github.com/anthropics/skills",
+      "skill_path": "skills/pptx",
+      "official": true,
+      "stars": 202894,
+      "last_updated": "2026-11-16",
+      "licence": "Apache-2.0",
+      "has_scripts": true,
+      "tags": [
+        "pptx",
+        "slides",
+        "pitch deck",
+        "presentation"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "doc-coauthoring",
+      "description": "Guide users through a structured workflow for co-authoring documentation.",
+      "repo_url": "https://github.com/anthropics/skills",
+      "skill_path": "skills/doc-coauthoring",
+      "official": true,
+      "stars": 202894,
+      "last_updated": "2026-11-16",
+      "licence": "Unknown",
+      "has_scripts": false,
+      "tags": [
+        "spec",
+        "document",
+        "requirements",
+        "writing"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "brand-guidelines",
+      "description": "Applies Anthropic's official brand colors and typography to any sort of artifact that may benefit from having Anthropic's look-and-feel.",
+      "repo_url": "https://github.com/anthropics/skills",
+      "skill_path": "skills/brand-guidelines",
+      "official": true,
+      "stars": 202894,
+      "last_updated": "2026-11-16",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "brand",
+        "packaging",
+        "marketing"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "canvas-design",
+      "description": "Create beautiful visual art in .png and .pdf documents using design philosophy.",
+      "repo_url": "https://github.com/anthropics/skills",
+      "skill_path": "skills/canvas-design",
+      "official": true,
+      "stars": 202894,
+      "last_updated": "2026-11-16",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "design",
+        "poster",
+        "packaging",
+        "visual"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "skill-creator",
+      "description": "Create new skills, modify and improve existing skills, and measure skill performance.",
+      "repo_url": "https://github.com/anthropics/skills",
+      "skill_path": "skills/skill-creator",
+      "official": true,
+      "stars": 202894,
+      "last_updated": "2026-11-16",
+      "licence": "Apache-2.0",
+      "has_scripts": true,
+      "tags": [
+        "skill",
+        "automation"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "write-spec",
+      "description": "Write a feature spec or PRD from a problem statement or feature idea.",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "product-management/skills/write-spec",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "prd",
+        "spec",
+        "requirements",
+        "user story",
+        "feature spec"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "competitive-brief",
+      "description": "Create a competitive analysis brief for one or more competitors or a feature area.",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "product-management/skills/competitive-brief",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "competitor",
+        "listing",
+        "market",
+        "competition"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "metrics-review",
+      "description": "Review and analyze product metrics with trend analysis and actionable insights.",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "product-management/skills/metrics-review",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "metrics",
+        "kpi",
+        "experiment results"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "synthesize-research",
+      "description": "Synthesize user research from interviews, surveys, and feedback into structured insights.",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "product-management/skills/synthesize-research",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "user research",
+        "customer interviews",
+        "feedback"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "roadmap-update",
+      "description": "Update, create, or reprioritize your product roadmap.",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "product-management/skills/roadmap-update",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "roadmap",
+        "launch timeline",
+        "planning"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "product-brainstorming",
+      "description": "Brainstorm product ideas, explore problem spaces, and challenge assumptions as a thinking partner.",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "product-management/skills/product-brainstorming",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "ideation",
+        "brainstorm",
+        "product"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "campaign-plan",
+      "description": "Generate a full campaign brief with objectives, audience, messaging, channel strategy, content calendar, and success metrics.",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "marketing/skills/campaign-plan",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "launch",
+        "marketing",
+        "gtm",
+        "campaign"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "content-creation",
+      "description": "Draft marketing content across channels — blog posts, social media, email newsletters, landing pages, press releases, and case studies.",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "marketing/skills/content-creation",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "copywriting",
+        "listing",
+        "marketing",
+        "content"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "seo-audit",
+      "description": "Run a comprehensive SEO audit — keyword research, on-page analysis, content gaps, technical checks, and competitor comparison.",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "marketing/skills/seo-audit",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "seo",
+        "listing",
+        "product page"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "email-sequence",
+      "description": "Design and draft multi-email sequences with full copy, timing, branching logic, exit conditions, and performance benchmarks.",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "marketing/skills/email-sequence",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "email",
+        "pre-order",
+        "launch",
+        "waitlist"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "inventory-planner",
+      "description": "Works out what to reorder and when, from what is actually selling: pulls sales history and stock on hand from Shopify, Square, NetSuite, or an uploaded CSV, computes 7-day and 28-day sales velocity per item, projects…",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "small-business/skills/inventory-planner",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "inventory",
+        "stock",
+        "supplier",
+        "reorder"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "restock",
+      "description": "Turns what is actually selling into a reorder decision and gets it all the way into the books — computes sales velocity and conservative stockout dates per item, sizes the reorder, drafts the purchase order and the ve…",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "small-business/skills/restock",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "restock",
+        "supplier",
+        "purchase order",
+        "refill"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "proposal-builder",
+      "description": "Turns whatever came out of a discovery conversation — a call transcript, a voice memo, jobsite photos, an RFP document, a set of drawings, or scrappy notes — into a branded, costed proposal, estimate, or statement of…",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "small-business/skills/proposal-builder",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "proposal",
+        "brief",
+        "document"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "ad-manager",
+      "description": "The ads consultant that becomes an ads agent.",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "small-business/skills/ad-manager",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "ads",
+        "marketing",
+        "launch"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "cash-flow-snapshot",
+      "description": "Reads AR/AP, historical cash timing, and known fixed costs from the ledger (MYOB, NetSuite, QuickBooks, Xero, or Zoho Books) or from PayPal, Square, or Stripe — or a CSV upload — and produces a 30/60/90-day cash flow…",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "small-business/skills/cash-flow-snapshot",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "cash flow",
+        "budget",
+        "financial model"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "review-reputation",
+      "description": "Watches what customers are saying in public and in private, then does something about it.",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "small-business/skills/review-reputation",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "reviews",
+        "customer feedback",
+        "listing"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "vendor-review",
+      "description": "Evaluate a vendor — cost analysis, risk assessment, and recommendation.",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "operations/skills/vendor-review",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "supplier",
+        "vendor",
+        "oem",
+        "sourcing"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "risk-assessment",
+      "description": "Identify, assess, and mitigate operational risks.",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "operations/skills/risk-assessment",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "risk",
+        "assumption",
+        "compliance"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "compliance-check",
+      "description": "Run a compliance check on a proposed action, product feature, or business initiative, surfacing applicable regulations, required approvals, and risk areas.",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "legal/skills/compliance-check",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "compliance",
+        "regulatory",
+        "safety",
+        "certification"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "user-research",
+      "description": "Plan, conduct, and synthesize user research.",
+      "repo_url": "https://github.com/anthropics/knowledge-work-plugins",
+      "skill_path": "design/skills/user-research",
+      "official": true,
+      "stars": 37433,
+      "last_updated": "2026-11-30",
+      "licence": "Apache-2.0",
+      "has_scripts": false,
+      "tags": [
+        "user research",
+        "interview",
+        "validation"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "assumption-mapping",
+      "description": "List the assumptions behind an idea and rank them by importance and evidence.",
+      "repo_url": "https://github.com/deanpeters/Product-Manager-Skills",
+      "skill_path": "skills/assumption-mapping",
+      "official": false,
+      "stars": 8206,
+      "last_updated": "2026-11-13",
+      "licence": "CC-BY-NC-SA-4.0",
+      "has_scripts": false,
+      "tags": [
+        "assumption",
+        "risk",
+        "hypothesis",
+        "validation"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "epic-hypothesis",
+      "description": "Frame an epic as a testable hypothesis with target user, expected outcome, and validation method.",
+      "repo_url": "https://github.com/deanpeters/Product-Manager-Skills",
+      "skill_path": "skills/epic-hypothesis",
+      "official": false,
+      "stars": 8206,
+      "last_updated": "2026-11-13",
+      "licence": "CC-BY-NC-SA-4.0",
+      "has_scripts": false,
+      "tags": [
+        "hypothesis",
+        "experiment",
+        "validation"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "pol-probe",
+      "description": "Define a Proof of Life probe to test a risky hypothesis cheaply.",
+      "repo_url": "https://github.com/deanpeters/Product-Manager-Skills",
+      "skill_path": "skills/pol-probe",
+      "official": false,
+      "stars": 8206,
+      "last_updated": "2026-11-13",
+      "licence": "CC-BY-NC-SA-4.0",
+      "has_scripts": false,
+      "tags": [
+        "experiment",
+        "validation",
+        "prototype",
+        "test"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "prd-development",
+      "description": "Build a structured PRD that connects problem, users, solution, and success criteria.",
+      "repo_url": "https://github.com/deanpeters/Product-Manager-Skills",
+      "skill_path": "skills/prd-development",
+      "official": false,
+      "stars": 8206,
+      "last_updated": "2026-11-13",
+      "licence": "CC-BY-NC-SA-4.0",
+      "has_scripts": false,
+      "tags": [
+        "prd",
+        "spec",
+        "requirements"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "launch-plan",
+      "description": "Build a launch plan sized by tier: owners, dates, go/no-go criteria, and a readiness scorecard.",
+      "repo_url": "https://github.com/deanpeters/Product-Manager-Skills",
+      "skill_path": "skills/launch-plan",
+      "official": false,
+      "stars": 8206,
+      "last_updated": "2026-11-13",
+      "licence": "CC-BY-NC-SA-4.0",
+      "has_scripts": false,
+      "tags": [
+        "launch",
+        "gtm",
+        "go-to-market"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "positioning-statement",
+      "description": "Create a Geoffrey Moore-style positioning statement.",
+      "repo_url": "https://github.com/deanpeters/Product-Manager-Skills",
+      "skill_path": "skills/positioning-statement",
+      "official": false,
+      "stars": 8206,
+      "last_updated": "2026-11-13",
+      "licence": "CC-BY-NC-SA-4.0",
+      "has_scripts": false,
+      "tags": [
+        "positioning",
+        "marketing",
+        "copywriting"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "finance-based-pricing-advisor",
+      "description": "Evaluate pricing changes using ARPU, conversion, churn risk, NRR, and payback.",
+      "repo_url": "https://github.com/deanpeters/Product-Manager-Skills",
+      "skill_path": "skills/finance-based-pricing-advisor",
+      "official": false,
+      "stars": 8206,
+      "last_updated": "2026-11-13",
+      "licence": "CC-BY-NC-SA-4.0",
+      "has_scripts": false,
+      "tags": [
+        "pricing",
+        "margin",
+        "financial model"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "jobs-to-be-done",
+      "description": "Uncover customer jobs, pains, and gains in a structured JTBD format.",
+      "repo_url": "https://github.com/deanpeters/Product-Manager-Skills",
+      "skill_path": "skills/jobs-to-be-done",
+      "official": false,
+      "stars": 8206,
+      "last_updated": "2026-11-13",
+      "licence": "CC-BY-NC-SA-4.0",
+      "has_scripts": false,
+      "tags": [
+        "customer",
+        "jobs to be done",
+        "demand"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "survey-design-advisor",
+      "description": "Decide whether a survey is the right tool, then shape it.",
+      "repo_url": "https://github.com/deanpeters/Product-Manager-Skills",
+      "skill_path": "skills/survey-design-advisor",
+      "official": false,
+      "stars": 8206,
+      "last_updated": "2026-11-13",
+      "licence": "CC-BY-NC-SA-4.0",
+      "has_scripts": false,
+      "tags": [
+        "survey",
+        "demand",
+        "validation",
+        "waitlist"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "tam-sam-som-calculator",
+      "description": "Calculate TAM, SAM, and SOM with explicit assumptions, methods, and caveats.",
+      "repo_url": "https://github.com/deanpeters/Product-Manager-Skills",
+      "skill_path": "skills/tam-sam-som-calculator",
+      "official": false,
+      "stars": 8206,
+      "last_updated": "2026-11-13",
+      "licence": "CC-BY-NC-SA-4.0",
+      "has_scripts": true,
+      "tags": [
+        "market size",
+        "demand",
+        "financial model"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "product-experiments",
+      "description": "Help users design, execute, and analyze product experiments to validate hypotheses and measure true incremental impact while avoiding common statistical pitfalls.",
+      "repo_url": "https://github.com/RefoundAI/lenny-skills",
+      "skill_path": "skills/product-experiments",
+      "official": false,
+      "stars": 1508,
+      "last_updated": "2026-07-16",
+      "licence": "MIT",
+      "has_scripts": false,
+      "tags": [
+        "experiment",
+        "a/b test",
+        "validation"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "idea-validation",
+      "description": "Help users de-risk new product bets by testing core assumptions, building low-fidelity prototypes, and gathering high-signal evidence before investing heavy engineering resources.",
+      "repo_url": "https://github.com/RefoundAI/lenny-skills",
+      "skill_path": "skills/idea-validation",
+      "official": false,
+      "stars": 1508,
+      "last_updated": "2026-07-16",
+      "licence": "MIT",
+      "has_scripts": false,
+      "tags": [
+        "validation",
+        "demand",
+        "pre-order",
+        "waitlist"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "pricing-strategy",
+      "description": "Help users validate willingness-to-pay, select the right value metrics, and continuously optimize pricing and packaging to drive growth.",
+      "repo_url": "https://github.com/RefoundAI/lenny-skills",
+      "skill_path": "skills/pricing-strategy",
+      "official": false,
+      "stars": 1508,
+      "last_updated": "2026-07-16",
+      "licence": "MIT",
+      "has_scripts": false,
+      "tags": [
+        "pricing",
+        "margin",
+        "subscription"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "launch-planning",
+      "description": "Help users plan, coordinate, and execute product launches that cut through market noise.",
+      "repo_url": "https://github.com/RefoundAI/lenny-skills",
+      "skill_path": "skills/launch-planning",
+      "official": false,
+      "stars": 1508,
+      "last_updated": "2026-07-16",
+      "licence": "MIT",
+      "has_scripts": false,
+      "tags": [
+        "launch",
+        "gtm",
+        "marketing"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "writing-prds",
+      "description": "Help users transform abstract ideas into actionable project specs that align engineering and design teams on the problem and success metrics.",
+      "repo_url": "https://github.com/RefoundAI/lenny-skills",
+      "skill_path": "skills/writing-prds",
+      "official": false,
+      "stars": 1508,
+      "last_updated": "2026-07-16",
+      "licence": "MIT",
+      "has_scripts": false,
+      "tags": [
+        "prd",
+        "spec",
+        "requirements"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "retention-engagement",
+      "description": "Help users identify the drivers of long-term retention and implement behavioral mechanics that keep customers coming back.",
+      "repo_url": "https://github.com/RefoundAI/lenny-skills",
+      "skill_path": "skills/retention-engagement",
+      "official": false,
+      "stars": 1508,
+      "last_updated": "2026-07-16",
+      "licence": "MIT",
+      "has_scripts": false,
+      "tags": [
+        "repeat purchase",
+        "retention",
+        "subscription"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "positioning",
+      "description": "Help users define the strategic context for their product by identifying the right competitive alternatives, unique value drivers, and target segments to win a market category.",
+      "repo_url": "https://github.com/RefoundAI/lenny-skills",
+      "skill_path": "skills/positioning",
+      "official": false,
+      "stars": 1508,
+      "last_updated": "2026-07-16",
+      "licence": "MIT",
+      "has_scripts": false,
+      "tags": [
+        "positioning",
+        "copywriting",
+        "marketing"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "idea-validator",
+      "description": "Use when the user asks to validate a product idea, stress-test an idea, evaluate whether an idea is good, or decide whether to build something.",
+      "repo_url": "https://github.com/aakashg/pm-claude-skills",
+      "skill_path": "skills/idea-validator",
+      "official": false,
+      "stars": 118,
+      "last_updated": "2026-08-08",
+      "licence": "MIT",
+      "has_scripts": false,
+      "tags": [
+        "validation",
+        "demand",
+        "assumption"
+      ],
+      "verified_by_team": false
+    },
+    {
+      "name": "product-designer",
+      "description": "Use when the user asks to review a design, critique a UI or mockup, give design feedback, or check a screen for usability and accessibility issues.",
+      "repo_url": "https://github.com/aakashg/pm-claude-skills",
+      "skill_path": "skills/product-designer",
+      "official": false,
+      "stars": 118,
+      "last_updated": "2026-08-08",
+      "licence": "MIT",
+      "has_scripts": false,
+      "tags": [
+        "design",
+        "spec",
+        "prototype"
+      ],
+      "verified_by_team": false
+    }
+  ]
+}
