@@ -22,7 +22,7 @@ export default function ProgressBar({ session, current }: { session: Session; cu
           if (!s.gate) n++;
           const done = i < idx;
           const active = i === idx;
-          const node = active ? "border-ink bg-ink text-white" : done ? "border-ink bg-sheet text-ink" : "border-rule bg-sheet text-slate";
+          const node = active ? "border-ink bg-ink text-paper" : done ? "border-ink bg-sheet text-ink" : "border-rule bg-sheet text-slate";
           return (
             <li key={s.id} aria-current={active ? "step" : undefined} className="relative flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center">
               {i > 0 && <span aria-hidden className={`absolute right-1/2 top-[15px] h-0.5 w-full ${done || active ? "bg-ink" : "bg-rule"}`} />}
@@ -32,7 +32,7 @@ export default function ProgressBar({ session, current }: { session: Session; cu
                 ) : (
                   <span className={`absolute h-8 w-8 rounded-full border-2 ${node}`} />
                 )}
-                <span className={`relative num text-sm font-semibold ${active ? "text-white" : ""}`}>
+                <span className={`relative num text-sm font-semibold ${active ? "text-paper" : ""}`}>
                   {done ? <Check className="h-4 w-4" aria-label="done" /> : s.gate ? "" : n}
                 </span>
               </span>

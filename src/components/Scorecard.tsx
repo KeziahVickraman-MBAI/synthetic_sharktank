@@ -85,9 +85,9 @@ export default function Scorecard({ session, ideaId }: { session: Session; ideaI
                 </tr>,
               ];
             })}
-            <tr className="bg-ink text-white">
+            <tr className="bg-ink text-paper">
               <th scope="row" className="sticky left-0 z-10 bg-ink p-3 text-left font-semibold">
-                Total <span className="font-normal text-white/80">/ 45</span>
+                Total <span className="font-normal text-paper/80">/ 45</span>
               </th>
               {totals.map((v, i) => (
                 <td key={i} className="p-3 text-center num text-[26px] font-bold">

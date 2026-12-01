@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { IBM_Plex_Sans, IBM_Plex_Sans_Condensed } from "next/font/google";
 import "./globals.css";
@@ -11,6 +11,8 @@ export const metadata: Metadata = {
   title: "Synthetic Shark Tank",
   description: "Pitch three product ideas to a panel of Sharks and leave with one to build",
 };
+
+export const viewport: Viewport = { themeColor: "#0d1b26" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

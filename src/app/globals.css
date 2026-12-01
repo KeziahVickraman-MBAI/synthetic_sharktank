@@ -1,24 +1,31 @@
 @import "tailwindcss";
 
-/* Synthetic Shark Tank, v4 visual design: "the pitch room's paperwork".
-   Light, cool paper; one loud object (the judges' scorecard); colour only for meaning:
-   action indigo = primary action (never data); strong / weak = score strength; split = disagreement. */
+/* Synthetic Shark Tank, v4.1 visual design: "the tank at night".
+   Deep navy water; one loud object (the judges' scorecard); colour only for meaning:
+   action aqua = actions and selection (never data); strong / weak = score strength; split = disagreement.
+   Token names are semantic: "paper" = page background, "sheet" = panel, "ink" = main text. */
 @theme {
-  --color-paper: #eef2f5;
-  --color-sheet: #ffffff;
-  --color-ink: #16222c;
-  --color-slate: #4d5d6a;
-  --color-rule: #c9d3db;
-  --color-action: #3d3a9e;
-  --color-action-soft: #e8e7f6;
-  --color-strong: #17704a;
-  --color-strong-soft: #dcefe5;
-  --color-weak: #b42343;
-  --color-weak-soft: #f8e0e5;
-  --color-split: #fbe7b5;
-  --color-split-ink: #6b4a00;
+  --color-paper: #0d1b26;
+  --color-sheet: #15283a;
+  --color-raised: #213a50;
+  --color-ink: #eaf2f7;
+  --color-slate: #a3b6c4;
+  --color-rule: #2b4256;
+  --color-action: #3fd0c9;
+  --color-action-hover: #6fe0da;
+  --color-action-soft: #123f49;
+  --color-strong: #5fd39a;
+  --color-strong-soft: #123a2b;
+  --color-weak: #ff8aa0;
+  --color-weak-soft: #4a1a2b;
+  --color-split: #4a3a12;
+  --color-split-ink: #f5cf6b;
   --font-sans: var(--font-plex), "Helvetica Neue", Arial, sans-serif;
   --font-condensed: var(--font-plex-condensed), "Arial Narrow", sans-serif;
+}
+
+html {
+  color-scheme: dark;
 }
 
 body {
@@ -45,29 +52,30 @@ body {
 }
 
 ::selection {
-  background: var(--color-action-soft);
+  background: var(--color-action);
+  color: var(--color-paper);
 }
 
 @layer components {
-  /* Buttons: at least 44px tall. */
+  /* Buttons: soft, rounded, filled. At least 44px tall. */
   .btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-rule bg-sheet px-4 text-[15px] font-medium text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-raised px-5 py-2.5 text-[15px] font-medium text-ink shadow-sm shadow-black/30 transition-colors hover:bg-[#29465f] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-raised;
   }
   .btn-selected {
-    @apply border-action bg-action-soft text-ink;
+    @apply bg-action-soft text-ink ring-2 ring-action ring-inset hover:bg-action-soft;
   }
   .btn-primary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-action px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#2f2c86] disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-action px-6 py-2.5 text-[15px] font-semibold text-paper shadow-md shadow-action/20 transition-colors hover:bg-action-hover active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-action;
   }
   .link {
     @apply inline-flex min-h-11 items-center gap-1.5 font-medium text-action underline decoration-action/40 underline-offset-4 hover:decoration-action;
   }
-  /* Flat panel: the default container. No shadow, small radius. */
+  /* Panel: the default container. */
   .card {
-    @apply rounded-md border border-rule bg-sheet p-5;
+    @apply rounded-xl border border-rule bg-sheet p-5;
   }
   .input {
-    @apply w-full rounded-md border border-rule bg-sheet px-3 py-2.5 text-[15px] text-ink placeholder:text-slate/80 focus:border-action focus:outline-none;
+    @apply w-full rounded-[10px] border border-rule bg-paper px-3 py-2.5 text-[15px] text-ink placeholder:text-slate/80 focus:border-action focus:outline-none;
   }
   /* Small label: normal case, lighter, not tracked. */
   .label {
@@ -80,7 +88,7 @@ body {
     @apply font-condensed tabular-nums;
   }
   .chip {
-    @apply inline-flex items-center gap-1 rounded border border-rule bg-sheet px-2 py-0.5 text-[13px] text-slate;
+    @apply inline-flex items-center gap-1 rounded-full border border-rule bg-paper px-2.5 py-0.5 text-[13px] text-slate;
   }
   .prose-width {
     @apply max-w-[68ch];

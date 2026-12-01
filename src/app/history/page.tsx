@@ -83,7 +83,7 @@ function EntryForm({ initial, onSaved, onCancel }: { initial: Partial<Entry>; on
           <span key={i} className="relative">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={src} alt="" className="h-20 rounded border border-rule" />
-            <button className="absolute -top-2 -right-2 grid h-5 w-5 place-items-center rounded-full bg-weak text-xs text-white" onClick={() => setE({ ...e, images: e.images.filter((_, j) => j !== i) })}>
+            <button className="absolute -top-2 -right-2 grid h-5 w-5 place-items-center rounded-full bg-weak text-xs text-paper" onClick={() => setE({ ...e, images: e.images.filter((_, j) => j !== i) })}>
               ×
             </button>
           </span>

@@ -19,6 +19,12 @@ Template:
 
 ---
 
+## 2026-12-01: Version 3.3, dark "tank at night" theme and soft buttons
+
+- **What changed:** palette moved from light cool grey + indigo to deep navy (#0D1B26) with navy panels and an aqua action colour (#3FD0C9). Score colours re-tuned for dark (strong #5FD39A, weak #FF8AA0, split amber #4A3A12 / #F5CF6B). Buttons are now soft-rounded (10px) and filled: aqua primary with dark text, raised navy secondary with no border, ring for selected.
+- **Why:** team feedback on v3.2: the colour scheme and the thin-bordered buttons felt flat. The team picked the dark direction and the filled button style from four options each.
+- **Unchanged:** flow, scoring, data and exports; colour still only carries meaning. All text pairs checked at 4.5:1 or above (lowest: weak score on split row, 4.9:1).
+
 ## 2026-12-01: Version 3.2, visual redesign ("designed, not generated")
 
 - **Version:** app v3.2. Visual layer and copy only; flow, gates, scoring, data and exports unchanged.

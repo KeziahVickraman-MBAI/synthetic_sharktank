@@ -43,7 +43,7 @@ export default function Gate3Step({ session, onUpdate }: StepProps) {
               onClick={() => setChoice(i.id)}
               className={`card flex w-full items-center gap-4 text-left transition hover:border-action ${on ? "border-action! " : ""}`}
             >
-              <span className={`grid h-6 w-6 place-items-center rounded-full border ${on ? "border-action bg-action text-white" : "border-rule"}`}>{on ? <Check className="h-4 w-4" aria-hidden /> : null}</span>
+              <span className={`grid h-6 w-6 place-items-center rounded-full border ${on ? "border-action bg-action text-paper" : "border-rule"}`}>{on ? <Check className="h-4 w-4" aria-hidden /> : null}</span>
               <span className="flex-1">
                 <span className="heading text-2xl">{i.name}</span>
                 {i.id === rec && <span className="chip ml-2 border-ink! text-ink!">Panel&apos;s recommendation</span>}

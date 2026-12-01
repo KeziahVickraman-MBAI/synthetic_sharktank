@@ -24,7 +24,7 @@ export function DemoBanner() {
   const s = useStatus();
   if (!s?.mock) return null;
   return (
-    <div className="bg-action text-white text-center text-xs font-semibold py-1.5 px-4">
+    <div className="bg-action text-paper text-center text-xs font-semibold py-1.5 px-4">
       DEMO MODE: scripted sample answers, no AI calls. Add ANTHROPIC_API_KEY to .env.local and restart to
       go live. Demo sessions are flagged and kept apart from real data.
     </div>

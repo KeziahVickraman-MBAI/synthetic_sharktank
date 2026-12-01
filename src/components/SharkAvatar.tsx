@@ -6,7 +6,7 @@ const ICON = { ecommerce: ShoppingCart, opsfin: Package, market: Megaphone } as 
 export function SharkAvatar({ id, size = "md" }: { id: string; size?: "sm" | "md" }) {
   const Icon = ICON[id as keyof typeof ICON] ?? ShoppingCart;
   return (
-    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-ink text-white ${size === "sm" ? "h-8 w-8" : "h-10 w-10"}`}>
+    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-ink text-paper ${size === "sm" ? "h-8 w-8" : "h-10 w-10"}`}>
       <Icon className={size === "sm" ? "h-4 w-4" : "h-5 w-5"} />
     </span>
   );

@@ -48,7 +48,7 @@ export default function Home() {
                     <span className="absolute h-7 w-7 rotate-45 rounded-sm border-2 border-ink bg-sheet" />
                   </span>
                 ) : (
-                  <span aria-hidden className="relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink num text-lg font-semibold text-white">
+                  <span aria-hidden className="relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink num text-lg font-semibold text-paper">
                     {n}
                   </span>
                 )}
