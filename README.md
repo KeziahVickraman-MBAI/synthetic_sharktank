@@ -20,7 +20,7 @@ Questions → **Gate 1** → Three Ideas → **Gate 2** → Shark Panel → **Ga
 
 | Screen | What happens |
 |---|---|
-| Home | Pick the **session condition** (Human-only / ChatGPT / Our tool). Our tool → full flow; the other two → Score an idea. Or **Run the built-in demo**. |
+| Home | One start button (plus "Or watch the built-in demo"). The test condition comes from the link: `?condition=tool` (default), `?condition=human` or `?condition=chatgpt`; human and ChatGPT go to Score an idea. |
 | Questions | 6 questions on one screen. **Load demo case** fills in the example seller. |
 | Gate 1 | Answers become an editable "How might we create a new product for … that … so that …?". Must be confirmed. |
 | Three Ideas | "Generating…", then exactly three cards (name, pitch, target customer, problem, differentiation, price, ideation method). |

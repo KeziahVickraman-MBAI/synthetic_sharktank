@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  devIndicators: false, // no Next.js badge on screen (it never ships in production builds anyway)
   // Prompts and config are read from disk at runtime; make sure Vercel bundles them.
   outputFileTracingIncludes: {
     "/api/**": ["./prompts/**/*", "./config/**/*"],

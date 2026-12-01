@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-01: Version 3.2, visual redesign ("designed, not generated")
+
+- **Version:** app v3.2. Visual layer and copy only; flow, gates, scoring, data and exports unchanged.
+  `panel_recommendation` v1.0 -> v1.1 (rationale opens with the reason, not the product name).
+- **What we changed and why:** the dark navy + gold, all-caps condensed look read as a generic "premium AI app".
+  We redesigned from the Shark Tank world instead: a light, cool "pitch room paperwork" base (IBM Plex Sans and
+  Plex Sans Condensed, sentence case, tabular numerals), with one memorable element, the judges' scorecard
+  (three Sharks x nine criteria, D/V/F subtotal bands, total, and amber rows where Sharks are 2+ points apart).
+  Colour now only carries meaning: indigo = primary action, green/raspberry = strong/weak scores, amber = disagreement.
+  Idea cards became product hang-tags. Unicode arrows were replaced with Lucide icons. Home lost the public
+  condition picker (now `?condition=human|chatgpt|tool`) and gained a real stepper with the gates drawn as diamonds.
+- **Linked concepts:** making disagreement between judges visible supports critical reading of AI scores
+  (cognitive surrender); human gates shown as distinct decision points.
+
 ## 2026-12-01: Version 3.1, build-skill export and Skill Sweeper (revision brief)
 
 - **Version:** app v3.1. No new prompts: everything after the Recommendation is deterministic.

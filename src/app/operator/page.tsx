@@ -38,17 +38,17 @@ export default function OperatorHome() {
   return (
     <div className="space-y-8">
       <div>
-        <div className="kicker">Operator · hidden view</div>
-        <h1 className="display text-5xl mt-1">Behind the curtain</h1>
-        <p className="text-sm text-muted mt-1">
+        <div className="label">Operator · hidden view</div>
+        <h1 className="heading text-[2rem] sm:text-[40px] mt-1">Behind the curtain</h1>
+        <p className="text-sm text-slate mt-1">
           Participants never see this page. Open a session&apos;s operator view here, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> on
-          the participant&apos;s screen. <Link className="underline hover:text-gold" href="/log">AI run log</Link>
+          the participant&apos;s screen. <Link className="underline hover:text-action" href="/log">AI run log</Link>
         </p>
       </div>
 
       {settings && (
         <div className="card space-y-3">
-          <div className="kicker">Settings</div>
+          <div className="label">Settings</div>
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <span>Source for new sessions:</span>
             {(["operator", "ai"] as const).map((s) => (
@@ -57,14 +57,14 @@ export default function OperatorHome() {
               </button>
             ))}
           </div>
-          <ul className="text-xs text-muted space-y-1">
+          <ul className="text-xs text-slate space-y-1">
             <li>
-              AI: {settings.mock ? <b className="text-gold">demo mode (no API key): AI source returns scripted sample outputs</b> : <>live, model <code>{settings.model}</code></>}
+              AI: {settings.mock ? <b className="text-action">demo mode (no API key): AI source returns scripted sample outputs</b> : <>live, model <code>{settings.model}</code></>}
             </li>
             <li>
               Storage: <code>{settings.backend}</code>
               {settings.ephemeral && (
-                <b className="text-far">
+                <b className="text-weak">
                   {" "}
                   · temporary /tmp on Vercel: operator and participant may not see the same session. Add Upstash Redis (see README) before testing.
                 </b>
@@ -76,7 +76,7 @@ export default function OperatorHome() {
 
       <div className="card p-0! overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-surface-2 text-left text-xs uppercase tracking-wider text-muted">
+          <thead className="bg-paper text-left text-xs   text-slate">
             <tr>
               <th className="p-3">Session</th>
               <th className="p-3">Condition</th>
@@ -88,15 +88,15 @@ export default function OperatorHome() {
           </thead>
           <tbody>
             {sessions.map((s) => (
-              <tr key={s.id} className={`border-t border-line ${s.pending && s.source === "operator" ? "bg-gold/10" : ""}`}>
+              <tr key={s.id} className={`border-t border-rule ${s.pending && s.source === "operator" ? "bg-action-soft" : ""}`}>
                 <td className="p-3">
                   <code>{s.id}</code>
-                  <div className="text-xs text-muted">{new Date(s.created_at).toLocaleString()}</div>
+                  <div className="text-xs text-slate">{new Date(s.created_at).toLocaleString()}</div>
                 </td>
                 <td className="p-3">{CONDITIONS.find((c) => c.id === s.condition)?.label}</td>
                 <td className="p-3">{s.source}</td>
                 <td className="p-3">{stepsFor(s).find((x) => x.id === currentStep(s))?.label}</td>
-                <td className="p-3">{s.pending ? <b className="text-gold animate-pulse">● {s.pending.slot}</b> : "–"}</td>
+                <td className="p-3">{s.pending ? <b className="text-weak">Waiting: {s.pending.slot}</b> : "–"}</td>
                 <td className="p-3 whitespace-nowrap">
                   <Link className="btn" href={`/operator/${s.id}`}>
                     Operate
@@ -109,7 +109,7 @@ export default function OperatorHome() {
             ))}
             {sessions.length === 0 && (
               <tr>
-                <td className="p-3 text-muted" colSpan={6}>
+                <td className="p-3 text-slate" colSpan={6}>
                   No sessions yet.
                 </td>
               </tr>

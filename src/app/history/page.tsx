@@ -61,7 +61,7 @@ function EntryForm({ initial, onSaved, onCancel }: { initial: Partial<Entry>; on
   }
 
   return (
-    <div className="card space-y-3 border-gold/50">
+    <div className="card space-y-3 border-ink">
       <div className="grid gap-2 sm:grid-cols-[auto_auto_1fr]">
         <input type="date" className="input" title="Leave empty for today" value={e.date} onChange={(x) => setE({ ...e, date: x.target.value })} />
         <select className="input" value={e.type} onChange={(x) => setE({ ...e, type: x.target.value as Entry["type"] })}>
@@ -82,8 +82,8 @@ function EntryForm({ initial, onSaved, onCancel }: { initial: Partial<Entry>; on
         {e.images.map((src, i) => (
           <span key={i} className="relative">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src} alt="" className="h-20 rounded border border-line" />
-            <button className="absolute -top-2 -right-2 grid h-5 w-5 place-items-center rounded-full bg-far text-xs text-ocean" onClick={() => setE({ ...e, images: e.images.filter((_, j) => j !== i) })}>
+            <img src={src} alt="" className="h-20 rounded border border-rule" />
+            <button className="absolute -top-2 -right-2 grid h-5 w-5 place-items-center rounded-full bg-weak text-xs text-white" onClick={() => setE({ ...e, images: e.images.filter((_, j) => j !== i) })}>
               ×
             </button>
           </span>
@@ -103,7 +103,7 @@ function EntryForm({ initial, onSaved, onCancel }: { initial: Partial<Entry>; on
           </button>
         )}
       </div>
-      {error && <p className="text-sm text-far">{error}</p>}
+      {error && <p className="text-sm text-weak">{error}</p>}
     </div>
   );
 }
@@ -120,13 +120,13 @@ export default function HistoryPage() {
   return (
     <div className="max-w-4xl space-y-8">
       <div>
-        <div className="kicker">For the presentation</div>
-        <h1 className="display text-5xl mt-1">Process history</h1>
-        <p className="text-sm text-muted mt-1">Raw sketches, whiteboard photos and earlier prompts, in date order.</p>
+        <div className="label">For the presentation</div>
+        <h1 className="heading text-[2rem] sm:text-[40px] mt-1">Process history</h1>
+        <p className="text-sm text-slate mt-1">Raw sketches, whiteboard photos and earlier prompts, in date order.</p>
       </div>
       <EntryForm initial={{}} onSaved={load} />
 
-      <ol className="relative space-y-8 border-l border-line pl-6">
+      <ol className="relative space-y-8 border-l border-rule pl-6">
         {entries?.map((e) =>
           editing === e.id ? (
             <li key={e.id}>
@@ -134,17 +134,17 @@ export default function HistoryPage() {
             </li>
           ) : (
             <li key={e.id} className="relative space-y-2">
-              <span className="absolute -left-[31px] top-1.5 h-3 w-3 rounded-full border-2 border-gold bg-ocean" />
+              <span className="absolute -left-[31px] top-1.5 h-3 w-3 rounded-full border-2 border-ink bg-sheet" />
               <div className="flex flex-wrap items-baseline gap-3">
-                <span className="text-sm text-gold tabular-nums">{e.date}</span>
+                <span className="num text-sm font-semibold text-ink">{e.date}</span>
                 <span className="chip">{e.type}</span>
-                <h2 className="display text-2xl">{e.title}</h2>
+                <h2 className="heading text-2xl">{e.title}</h2>
                 <span className="ml-auto flex gap-2 text-xs">
-                  <button className="hover:text-gold" onClick={() => setEditing(e.id)}>
+                  <button className="hover:text-action" onClick={() => setEditing(e.id)}>
                     Edit
                   </button>
                   <button
-                    className="hover:text-far"
+                    className="hover:text-weak"
                     onClick={async () => {
                       if (confirm(`Delete “${e.title}”?`)) {
                         await api(`/api/history?id=${e.id}`, "DELETE");
@@ -157,7 +157,7 @@ export default function HistoryPage() {
                 </span>
               </div>
               {e.text && (
-                <pre className={`whitespace-pre-wrap rounded-lg border border-line bg-ocean/60 p-3 text-xs ${e.type === "prompt" ? "font-mono" : "font-sans text-sm"}`}>
+                <pre className={`whitespace-pre-wrap rounded-md border border-rule bg-ink/40 p-3 text-xs ${e.type === "prompt" ? "font-mono" : "font-sans text-sm"}`}>
                   {e.text}
                 </pre>
               )}
@@ -166,7 +166,7 @@ export default function HistoryPage() {
                   {e.images.map((src, i) => (
                     <button key={i} onClick={() => setZoom(src)}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={src} alt={`${e.title} ${i + 1}`} className="h-40 rounded-lg border border-line hover:border-gold" />
+                      <img src={src} alt={`${e.title} ${i + 1}`} className="h-40 rounded-md border border-rule hover:border-ink" />
                     </button>
                   ))}
                 </div>
@@ -174,13 +174,13 @@ export default function HistoryPage() {
             </li>
           ),
         )}
-        {entries?.length === 0 && <li className="text-sm text-muted">No entries yet.</li>}
+        {entries?.length === 0 && <li className="text-sm text-slate">No entries yet.</li>}
       </ol>
 
       {zoom && (
-        <button className="fixed inset-0 z-50 grid place-items-center bg-ocean/90 p-6" onClick={() => setZoom(null)}>
+        <button className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-6" onClick={() => setZoom(null)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={zoom} alt="" className="max-h-full max-w-full rounded-lg" />
+          <img src={zoom} alt="" className="max-h-full max-w-full rounded-md" />
         </button>
       )}
     </div>

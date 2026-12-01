@@ -1,5 +1,6 @@
 "use client";
 // GATE 4a: review the build needs before searching. Remove, rename or add needs.
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { STAGE_LABEL } from "@/lib/skills/needs";
@@ -50,9 +51,9 @@ export default function NeedsReview({
   return (
     <div className="space-y-6">
       <div className="max-w-3xl">
-        <div className="kicker">Gate 4a · Your decision</div>
-        <h2 className="display text-5xl mt-1">What will you need to build it?</h2>
-        <p className="text-sm text-muted mt-2">
+        <div className="label">Gate 4a · Your decision</div>
+        <h2 className="heading text-[2rem] sm:text-[40px] mt-1">What will you need to build it?</h2>
+        <p className="text-sm text-slate mt-2">
           We listed the build needs for your product from the six build stages, the Sharks&apos; open questions and the product itself.
           Remove, rename or add needs, then search for public helper skills.
         </p>
@@ -66,11 +67,11 @@ export default function NeedsReview({
               <span className="chip whitespace-nowrap">
                 {n.stage} · {STAGE_LABEL[n.stage]}
               </span>
-              {n.source === "shark" && <span className="chip border-gold/50! text-gold!">Shark</span>}
+              {n.source === "shark" && <span className="chip border-ink! text-ink!">Shark</span>}
               {n.source === "trait" && <span className="chip">From product</span>}
               <input className="input flex-1 min-w-48" value={n.name} onChange={(e) => rename(n.id, e.target.value)} onBlur={(e) => commitRename(n.id, e.target.value)} />
-              <span className="text-xs text-muted w-full sm:w-auto">keywords: {n.keywords.join(", ") || "–"}</span>
-              <button className="btn hover:border-far/60! hover:text-far!" onClick={() => remove(n)}>
+              <span className="text-xs text-slate w-full sm:w-auto">keywords: {n.keywords.join(", ") || "–"}</span>
+              <button className="btn hover:border-weak! hover:text-weak!" onClick={() => remove(n)}>
                 Remove
               </button>
             </li>
@@ -79,11 +80,11 @@ export default function NeedsReview({
 
       <div className="card p-3! flex flex-wrap items-end gap-2 text-sm">
         <label className="flex-1 min-w-48">
-          <span className="text-xs text-muted">Add a need</span>
+          <span className="text-xs text-slate">Add a need</span>
           <input className="input mt-1" placeholder="e.g. Packaging design" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
         </label>
         <label>
-          <span className="text-xs text-muted">Stage</span>
+          <span className="text-xs text-slate">Stage</span>
           <select className="input mt-1" value={draft.stage} onChange={(e) => setDraft({ ...draft, stage: Number(e.target.value) as Stage })}>
             {([1, 2, 3, 4, 5, 6] as Stage[]).map((s) => (
               <option key={s} value={s}>
@@ -93,7 +94,7 @@ export default function NeedsReview({
           </select>
         </label>
         <label className="flex-1 min-w-48">
-          <span className="text-xs text-muted">Keywords (comma-separated)</span>
+          <span className="text-xs text-slate">Keywords (comma-separated)</span>
           <input className="input mt-1" placeholder="packaging, design" value={draft.keywords} onChange={(e) => setDraft({ ...draft, keywords: e.target.value })} />
         </label>
         <button className="btn" disabled={!draft.name.trim()} onClick={add}>
@@ -103,18 +104,19 @@ export default function NeedsReview({
 
       <div className="flex flex-wrap items-center gap-4">
         <button className="btn-primary" disabled={busy || needs.length === 0} onClick={() => onSearch(needs, edits, live && liveAvailable)}>
-          {busy ? "Searching…" : "Search for helper skills →"}
+          {busy ? "Searching…" : "Search for helper skills"}
+          <ArrowRight className="h-4 w-4" aria-hidden />
         </button>
         <label
           className={`flex items-center gap-2 text-sm ${liveAvailable ? "" : "opacity-50 cursor-not-allowed"}`}
           title={liveAvailable ? "Searches GitHub for public SKILL.md files (max 8 searches, 15 s)" : "Live sweep needs a GitHub token"}
         >
-          <input type="checkbox" className="accent-gold" disabled={!liveAvailable} checked={live && liveAvailable} onChange={(e) => setLive(e.target.checked)} />
+          <input type="checkbox" className="accent-action" disabled={!liveAvailable} checked={live && liveAvailable} onChange={(e) => setLive(e.target.checked)} />
           Live sweep (beta)
         </label>
-        <span className="text-xs text-muted">Default: cached skill index (updated {INDEX_VERSION})</span>
+        <span className="text-xs text-slate">Default: cached skill index (updated {INDEX_VERSION})</span>
         <button className="btn ml-auto" onClick={onBack}>
-          ← Back to recommendation
+          <ArrowLeft className="h-4 w-4" aria-hidden /> Back to recommendation
         </button>
       </div>
     </div>

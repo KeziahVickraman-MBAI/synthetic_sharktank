@@ -1,6 +1,7 @@
 "use client";
 // SCORE AN IDEA: enter ideas made outside the tool (human-only or plain ChatGPT)
 // so they face exactly the same Shark Panel and DVF rubric.
+import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import type { Session } from "@/lib/schemas";
 import IdeaCard from "../IdeaCard";
@@ -27,9 +28,9 @@ export default function EntryStep({ session, onUpdate }: StepProps) {
   return (
     <div className="space-y-6">
       <div className="max-w-3xl">
-        <div className="kicker">Score an idea</div>
-        <h2 className="display text-5xl mt-1">Enter your ideas</h2>
-        <p className="text-sm text-muted mt-2">
+        <div className="label">Score an idea</div>
+        <h2 className="heading text-[2rem] sm:text-[40px] mt-1">Enter your ideas</h2>
+        <p className="text-sm text-slate mt-2">
           Add one to three product ideas, exactly as they were written. They face the same Shark Panel and rubric as ideas from our tool.
           Only name and pitch are required; leave the rest empty if the original idea did not cover it.
         </p>
@@ -67,10 +68,11 @@ export default function EntryStep({ session, onUpdate }: StepProps) {
       )}
       <div>
         <button className="btn-primary" disabled={busy || session.ideas.length === 0} onClick={() => run(() => patch(session, { action: "confirm_entry" }))}>
-          Send to the Shark Panel →
+          Send to the Shark Panel
+          <ArrowRight className="h-4 w-4" aria-hidden />
         </button>
       </div>
-      {error && <p className="text-sm text-far">{error}</p>}
+      {error && <p className="text-sm text-weak">{error}</p>}
     </div>
   );
 }

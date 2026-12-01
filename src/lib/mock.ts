@@ -108,8 +108,9 @@ export function sampleEvaluation(sharkId: SharkId, ideaNames: string[]) {
   });
 }
 
-export const sampleRationale = (topName: string) =>
-  `Focus on ${topName} first. It scored best across the panel, combining a clear customer pain with a product your current OEM partners can adapt, and it builds in a reason to buy again. The main risk raised by the Sharks is whether demand holds beyond the launch buzz, so test it with a small pre-order run before committing the full SGD 30k budget.`;
+// The heading already names the product, so the rationale opens with the reason.
+export const sampleRationale = () =>
+  `It combines a clear customer pain with something your current OEM partners can adapt, and it builds in a reason to buy again, which is why it scored best across the panel. The main risk the Sharks raised is whether demand holds beyond the launch buzz, so test it with a small pre-order run before committing the full SGD 30k budget.`;
 
 /** DEMO MODE replies, keyed by prompt id. */
 export async function mockResponse(promptId: string, vars: Record<string, string>): Promise<unknown> {
@@ -126,8 +127,7 @@ export async function mockResponse(promptId: string, vars: Record<string, string
       return { evaluations: sampleEvaluation(shark.id, names) };
     }
     case "panel_recommendation": {
-      const top = vars.ranking.match(/^1\. (.*?) \(/m)?.[1] ?? "the top idea";
-      return { rationale: sampleRationale(top) };
+      return { rationale: sampleRationale() };
     }
     default:
       throw new Error(`No demo response for prompt "${promptId}"`);

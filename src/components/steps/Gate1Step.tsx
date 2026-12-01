@@ -1,6 +1,7 @@
 "use client";
 // GATE 1: the answers become an editable "How might we" problem statement.
 // Ideas are only generated after the participant confirms it.
+import { ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { composeProblem } from "@/lib/flow";
 import type { ProblemParts } from "@/lib/schemas";
@@ -41,44 +42,45 @@ export default function Gate1Step({ session, onUpdate }: StepProps) {
   return (
     <div className="space-y-6">
       <div className="max-w-3xl">
-        <div className="kicker">Gate 1 · Your decision</div>
-        <h2 className="display text-5xl mt-1">Is this the right problem?</h2>
-        <p className="text-sm text-muted mt-2">
+        <div className="label">Gate 1 · Your decision</div>
+        <h2 className="heading text-[2rem] sm:text-[40px] mt-1">Is this the right problem?</h2>
+        <p className="text-sm text-slate mt-2">
           We turned your answers into a problem statement. Edit any part until it is right. Ideas are only generated once you confirm.
         </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[2fr_3fr]">
         <aside className="space-y-2 text-sm">
-          <div className="kicker">Your answers</div>
+          <div className="label">Your answers</div>
           {QUESTIONS.map((q, i) => (
-            <div key={q.id} className="rounded-lg border border-line bg-ocean/40 p-3">
-              <div className="text-xs text-muted">
+            <div key={q.id} className="rounded-md border border-rule bg-ink/40 p-3">
+              <div className="text-xs text-slate">
                 {i + 1}. {q.label}
               </div>
-              <div className="text-ink/90">{session.answers[q.id]}</div>
+              <div className="text-ink">{session.answers[q.id]}</div>
             </div>
           ))}
         </aside>
 
         <div className="space-y-4">
-          <div className="rounded-xl border border-gold/50 bg-gold/5 p-5">
-            <div className="kicker">Problem statement</div>
-            <p className="display text-3xl mt-2 normal-case! tracking-normal! leading-tight text-gold-soft">{composeProblem(p)}</p>
+          <div className="border-l-4 border-ink bg-sheet p-5">
+            <div className="label">Problem statement</div>
+            <p className="heading text-2xl mt-2   leading-tight text-ink">{composeProblem(p)}</p>
           </div>
           {PARTS.map(({ k, label, hint }) => (
             <label key={k} className="block">
               <span className="text-sm">
-                <b className="text-gold">{label}</b> <span className="text-muted">· {hint}</span>
+                <b className="text-ink">{label}</b> <span className="text-slate">· {hint}</span>
                 {p[k] !== session.problem.draft[k] && <span className="chip ml-2">edited</span>}
               </span>
               <textarea className="input mt-1" rows={2} value={p[k]} onChange={(e) => setP({ ...p, [k]: e.target.value })} />
             </label>
           ))}
           <button className="btn-primary" disabled={busy || PARTS.some(({ k }) => !p[k].trim())} onClick={confirm}>
-            Confirm and generate three ideas →
+            Confirm and generate three ideas
+            <ArrowRight className="h-4 w-4" aria-hidden />
           </button>
-          {error && <p className="text-sm text-far">{error}</p>}
+          {error && <p className="text-sm text-weak">{error}</p>}
         </div>
       </div>
     </div>

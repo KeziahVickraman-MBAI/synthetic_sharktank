@@ -1,6 +1,7 @@
 "use client";
 // SHARK PANEL: asks for the panel slot on arrival, shows the swirling sharks until it is
 // filled (AI or operator), then the results.
+import { ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { panelIdeas } from "@/lib/flow";
 import SharksSwirling from "../SharksSwirling";
@@ -35,9 +36,9 @@ export default function PanelStep({ session, onUpdate }: StepProps) {
   return (
     <div className="space-y-6">
       <div>
-        <div className="kicker">Phase 2 · Shark Panel</div>
-        <h2 className="display text-5xl mt-1">Face the Sharks</h2>
-        <p className="text-sm text-muted mt-2">
+        <div className="label">Phase 2 · Shark Panel</div>
+        <h2 className="heading text-[2rem] sm:text-[40px] mt-1">Face the Sharks</h2>
+        <p className="text-sm text-slate mt-2">
           Judging: {panelIdeas(session).map((i) => i.name).join(" · ")}
         </p>
       </div>
@@ -51,7 +52,7 @@ export default function PanelStep({ session, onUpdate }: StepProps) {
       <RubricPanel />
 
       {error ? (
-        <p className="text-sm text-far">
+        <p className="text-sm text-weak">
           {error}{" "}
           <button className="underline" onClick={ask}>
             Try again
@@ -61,7 +62,8 @@ export default function PanelStep({ session, onUpdate }: StepProps) {
         <>
           <PanelResults session={session} />
           <button className="btn-primary" onClick={() => patch(session, { action: "panel_reviewed" }).then(onUpdate).catch((e) => setError(e.message))}>
-            Continue to Gate 3 →
+            Continue to Gate 3
+            <ArrowRight className="h-4 w-4" aria-hidden />
           </button>
         </>
       ) : (

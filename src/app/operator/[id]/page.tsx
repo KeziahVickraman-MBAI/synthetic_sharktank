@@ -54,7 +54,7 @@ function IdeasForm({ session, count, onDone }: { session: Session; count: 1 | 3;
           Insert sample (demo case)
         </button>
         <details className="w-full">
-          <summary className="cursor-pointer text-sm text-muted">Paste JSON instead</summary>
+          <summary className="cursor-pointer text-sm text-slate">Paste JSON instead</summary>
           <textarea className="input mt-2 font-mono text-xs" rows={5} value={json} onChange={(e) => setJson(e.target.value)} placeholder='{"ideas":[{"name":"…","pitch":"…","target_customer":"…","problem_solved":"…","differentiation":"…","price_point":"…","method":"SCAMPER","method_detail":"…"}]}' />
           <button className="btn mt-2" onClick={paste}>
             Load JSON into the fields
@@ -64,7 +64,7 @@ function IdeasForm({ session, count, onDone }: { session: Session; count: 1 | 3;
       <div className={`grid gap-4 ${count === 3 ? "xl:grid-cols-3" : ""}`}>
         {ideas.map((v, i) => (
           <div key={i} className="card p-4!">
-            <div className="display text-xl mb-2">Card {i + 1}</div>
+            <div className="heading text-xl mb-2">Card {i + 1}</div>
             <IdeaFieldsEditor value={v} onChange={(nv) => setIdeas(ideas.map((x, j) => (j === i ? nv : x)))} />
           </div>
         ))}
@@ -72,7 +72,7 @@ function IdeasForm({ session, count, onDone }: { session: Session; count: 1 | 3;
       <button className="btn-primary" disabled={busy || ideas.some((i) => !i.name.trim() || !i.pitch.trim())} onClick={submit}>
         Send to participant
       </button>
-      {error && <p className="text-sm text-far">{error}</p>}
+      {error && <p className="text-sm text-weak">{error}</p>}
     </div>
   );
 }
@@ -102,8 +102,7 @@ function PanelForm({ session, onDone }: { session: Session; onDone: (s: Session)
         next[`${ideas[n].id}|${sh.id}`] = { shark_id: sh.id, idea_id: ideas[n].id, scores: e.scores, verdict: e.verdict, question: e.tough_question };
       });
     setEvals(next);
-    const top = results({ ...session, panel: { evaluations: Object.values(next), recommendation: { idea_id: "", rationale: "" }, filled_by: "operator", created_at: "" } })[0];
-    setRationale(sampleRationale(top.idea.name));
+    setRationale(sampleRationale());
   }
   const upd = (k: EvalKey, e: Partial<Evaluation>) => setEvals({ ...evals, [k]: { ...evals[k], ...e } });
 
@@ -126,7 +125,7 @@ function PanelForm({ session, onDone }: { session: Session; onDone: (s: Session)
       </button>
       {ideas.map((idea) => (
         <section key={idea.id} className="space-y-3">
-          <h3 className="display text-2xl border-b border-line pb-1">{idea.name}</h3>
+          <h3 className="heading text-2xl border-b border-rule pb-1">{idea.name}</h3>
           <div className="grid gap-3 xl:grid-cols-3">
             {SHARKS.map((sh) => {
               const k: EvalKey = `${idea.id}|${sh.id}`;
@@ -134,11 +133,11 @@ function PanelForm({ session, onDone }: { session: Session; onDone: (s: Session)
               return (
                 <div key={sh.id} className="card p-4! space-y-2 text-sm">
                   <SharkBadge id={sh.id} compact />
-                  <div className="grid grid-cols-9 gap-1 text-center text-[10px]">
+                  <div className="grid grid-cols-9 gap-1 text-center text-[12px]">
                     {SCORE_KEYS.map((c) => (
                       <label key={c}>
                         <Criterion id={c}>
-                          <span className="text-muted">{c}</span>
+                          <span className="text-slate">{c}</span>
                         </Criterion>
                         <select
                           className="input px-0! py-1! text-center"
@@ -161,7 +160,7 @@ function PanelForm({ session, onDone }: { session: Session; onDone: (s: Session)
         </section>
       ))}
       <div className="card space-y-2">
-        <div className="kicker">Ranking (computed from your scores)</div>
+        <div className="label">Ranking (computed from your scores)</div>
         <ol className="text-sm">
           {preview.map((r, i) => (
             <li key={r.idea.id}>
@@ -171,7 +170,7 @@ function PanelForm({ session, onDone }: { session: Session; onDone: (s: Session)
         </ol>
         <label className="block">
           <span className="text-sm">
-            Rationale for &ldquo;Focus on this first: <b className="text-gold">{preview[0]?.idea.name}</b>&rdquo; (one paragraph)
+            Rationale for &ldquo;Focus on this first: <b className="text-action">{preview[0]?.idea.name}</b>&rdquo; (one paragraph)
           </span>
           <textarea className="input mt-1" rows={4} value={rationale} onChange={(e) => setRationale(e.target.value)} />
         </label>
@@ -179,7 +178,7 @@ function PanelForm({ session, onDone }: { session: Session; onDone: (s: Session)
       <button className="btn-primary" disabled={busy || !rationale.trim() || list.some((e) => !e.verdict.trim() || !e.question.trim())} onClick={submit}>
         Send verdicts to participant
       </button>
-      {error && <p className="text-sm text-far">{error}</p>}
+      {error && <p className="text-sm text-weak">{error}</p>}
     </div>
   );
 }
@@ -210,7 +209,7 @@ function OperatorView() {
     }
   }
 
-  if (!s) return <p className="text-muted">{error || "Loading…"}</p>;
+  if (!s) return <p className="text-slate">{error || "Loading…"}</p>;
   const step = currentStep(s);
   const p = s.pending;
   const regenIdea = p?.slot === "regen" ? s.ideas.find((i) => i.id === p.idea_id) : null;
@@ -219,13 +218,13 @@ function OperatorView() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="kicker">
+          <div className="label">
             Operator · <Link href="/operator" className="underline">all sessions</Link>
           </div>
-          <h1 className="display text-4xl mt-1">
+          <h1 className="heading text-[28px] mt-1">
             <code className="text-2xl">{s.id}</code>
           </h1>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-slate">
             {CONDITIONS.find((c) => c.id === s.condition)?.label} · {s.kind === "flow" ? "full flow" : "score an idea"} · now at{" "}
             <b className="text-ink">{stepsFor(s).find((x) => x.id === step)?.label}</b>
           </p>
@@ -243,37 +242,37 @@ function OperatorView() {
       <div className="grid gap-6 xl:grid-cols-[1fr_2fr]">
         {/* Live view of the participant's inputs */}
         <aside className="space-y-4 text-sm">
-          <div className="kicker">Participant inputs (live)</div>
+          <div className="label">Participant inputs (live)</div>
           {QUESTIONS.map((q, i) => (
-            <div key={q.id} className="rounded-lg border border-line bg-ocean/40 p-3">
-              <div className="text-xs text-muted">
+            <div key={q.id} className="rounded-md border border-rule bg-ink/40 p-3">
+              <div className="text-xs text-slate">
                 {i + 1}. {q.label}
               </div>
-              <div className="whitespace-pre-wrap">{s.answers[q.id] || <em className="text-muted">…</em>}</div>
+              <div className="whitespace-pre-wrap">{s.answers[q.id] || <em className="text-slate">…</em>}</div>
             </div>
           ))}
           {s.kind === "flow" && (
-            <div className="rounded-lg border border-gold/40 bg-gold/5 p-3">
-              <div className="text-xs text-muted">Problem statement {s.problem.confirmed ? "(confirmed)" : "(draft)"}</div>
-              <div>{s.problem.text || <em className="text-muted">not yet</em>}</div>
+            <div className="rounded-md border border-action bg-action-soft p-3">
+              <div className="text-xs text-slate">Problem statement {s.problem.confirmed ? "(confirmed)" : "(draft)"}</div>
+              <div>{s.problem.text || <em className="text-slate">not yet</em>}</div>
             </div>
           )}
           {s.ideas.length > 0 && (
-            <div className="rounded-lg border border-line p-3 space-y-1">
-              <div className="text-xs text-muted">Cards</div>
+            <div className="rounded-md border border-rule p-3 space-y-1">
+              <div className="text-xs text-slate">Cards</div>
               {s.ideas.map((i) => (
                 <div key={i.id}>
-                  {s.selected.includes(i.id) ? "✓ " : "· "}
-                  {i.name} <span className="text-xs text-muted">({i.status}, by {i.origin})</span>
+                  {s.selected.includes(i.id) ? "Selected: " : ""}
+                  {i.name} <span className="text-xs text-slate">({i.status}, by {i.origin})</span>
                 </div>
               ))}
             </div>
           )}
           {s.gate3 && (
-            <div className="rounded-lg border border-line p-3">
-              <div className="text-xs text-muted">Gate 3</div>
+            <div className="rounded-md border border-rule p-3">
+              <div className="text-xs text-slate">Gate 3</div>
               {s.gate3.decision} · {s.ideas.find((i) => i.id === s.gate3!.chosen_id)?.name}
-              {s.gate3.reason && <div className="text-muted">“{s.gate3.reason}”</div>}
+              {s.gate3.reason && <div className="text-slate">“{s.gate3.reason}”</div>}
             </div>
           )}
         </aside>
@@ -281,18 +280,18 @@ function OperatorView() {
         {/* What needs filling */}
         <section className="space-y-4">
           {!p ? (
-            <div className="card text-sm text-muted">
+            <div className="card text-sm text-slate">
               Nothing to fill right now. When the participant asks for ideas, a new card or the Shark Panel, the form appears here
               (this page refreshes every 2 seconds).
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-gold bg-gold/10 p-4">
-                <span className="display text-2xl text-gold animate-pulse">
-                  ● Participant is waiting:{" "}
+              <div className="flex flex-wrap items-center gap-3 rounded-md border border-action bg-action-soft p-4">
+                <span className="heading text-2xl text-action animate-pulse">
+                  Participant is waiting:{" "}
                   {p.slot === "ideas" ? "three ideas" : p.slot === "regen" ? `a replacement for “${regenIdea?.name}”` : "the Shark Panel"}
                 </span>
-                <span className="text-xs text-muted">since {new Date(p.requested_at).toLocaleTimeString()}</span>
+                <span className="text-xs text-slate">since {new Date(p.requested_at).toLocaleTimeString()}</span>
                 <button className="btn ml-auto" disabled={busy} onClick={() => act({ action: "run_ai" })}>
                   {busy ? "AI working…" : "Let the AI fill this"}
                 </button>
@@ -300,7 +299,7 @@ function OperatorView() {
               {p.slot === "ideas" && (
                 <>
                   <p className="text-sm">
-                    Problem statement: <span className="text-gold-soft">{s.problem.text}</span>
+                    Problem statement: <span className="text-ink">{s.problem.text}</span>
                   </p>
                   <IdeasForm key={p.requested_at} session={s} count={3} onDone={setS} />
                 </>
@@ -309,7 +308,7 @@ function OperatorView() {
               {p.slot === "panel" && <PanelForm key={p.requested_at} session={s} onDone={setS} />}
             </>
           )}
-          {error && <p className="text-sm text-far">{error}</p>}
+          {error && <p className="text-sm text-weak">{error}</p>}
         </section>
       </div>
     </div>
@@ -318,7 +317,7 @@ function OperatorView() {
 
 export default function OperatorPage() {
   return (
-    <Suspense fallback={<p className="text-muted">Loading…</p>}>
+    <Suspense fallback={<p className="text-slate">Loading…</p>}>
       <OperatorView />
     </Suspense>
   );

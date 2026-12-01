@@ -1,4 +1,5 @@
 "use client";
+import { ArrowRight, FileDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { QUESTIONS, type Answers } from "../../../config/questions";
 import { patch, type StepProps } from "./common";
@@ -41,16 +42,16 @@ export default function QuestionsStep({ session, onUpdate }: StepProps) {
     <div className="max-w-3xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="kicker">{score ? "Seller context" : "Six quick questions"}</div>
-          <h2 className="display text-5xl mt-1">{score ? "Who are we judging for?" : "Tell us about your store"}</h2>
-          <p className="text-sm text-muted mt-2">
+          <div className="label">{score ? "Seller context" : "Six quick questions"}</div>
+          <h2 className="heading text-[2rem] sm:text-[40px] mt-1">{score ? "Who are we judging for?" : "Tell us about your store"}</h2>
+          <p className="text-sm text-slate mt-2">
             {score
               ? "The Sharks judge every idea against the same seller. Use the demo case to compare conditions fairly."
               : "We'll use this to propose a new physical product for your store."}
           </p>
         </div>
         <button className="btn" disabled={busy} onClick={() => run(() => patch(session, { action: "load_demo" }))}>
-          ⤓ Load demo case
+          <FileDown className="h-4 w-4" aria-hidden /> Load demo case
         </button>
       </div>
 
@@ -58,7 +59,7 @@ export default function QuestionsStep({ session, onUpdate }: StepProps) {
         {QUESTIONS.map((q, i) => (
           <li key={q.id} className="card p-4! space-y-2">
             <label htmlFor={q.id} className="flex gap-3">
-              <span className="display text-2xl text-gold">{i + 1}</span>
+              <span className="num text-2xl font-semibold text-slate">{i + 1}</span>
               <span className="pt-1">{q.label}</span>
             </label>
             {"options" in q && (
@@ -98,11 +99,12 @@ export default function QuestionsStep({ session, onUpdate }: StepProps) {
             })
           }
         >
-          {score ? "Continue to your ideas →" : "Continue to Gate 1 →"}
+          {score ? "Continue to your ideas" : "Continue to Gate 1"}
+          <ArrowRight className="h-4 w-4" aria-hidden />
         </button>
-        {!complete && <span className="text-xs text-muted">Answer all six to continue.</span>}
+        {!complete && <span className="text-xs text-slate">Answer all six to continue.</span>}
       </div>
-      {error && <p className="text-sm text-far">{error}</p>}
+      {error && <p className="text-sm text-weak">{error}</p>}
     </div>
   );
 }

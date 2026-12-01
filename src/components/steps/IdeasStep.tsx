@@ -1,6 +1,7 @@
 "use client";
 // THREE IDEAS: the reveal. Asks for the ideas slot on arrival and shows "Generating…"
 // until it is filled, whether by the AI or by the operator.
+import { ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import IdeaCard from "../IdeaCard";
 import Generating from "../Generating";
@@ -30,7 +31,7 @@ export default function IdeasStep({ session, onUpdate }: StepProps) {
 
   if (error)
     return (
-      <p className="text-sm text-far">
+      <p className="text-sm text-weak">
         {error}{" "}
         <button className="underline" onClick={ask}>
           Try again
@@ -43,10 +44,10 @@ export default function IdeasStep({ session, onUpdate }: StepProps) {
   return (
     <div className="space-y-6">
       <div>
-        <div className="kicker">Three ideas</div>
-        <h2 className="display text-5xl mt-1">Your product proposals</h2>
-        <p className="text-sm text-muted mt-2 max-w-3xl">
-          Answering: <span className="text-gold-soft">{session.problem.text}</span>
+        <div className="label">Three ideas</div>
+        <h2 className="heading text-[2rem] sm:text-[40px] mt-1">Your product proposals</h2>
+        <p className="text-sm text-slate mt-2 max-w-3xl">
+          Answering: <span className="text-ink">{session.problem.text}</span>
         </p>
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
@@ -55,7 +56,8 @@ export default function IdeasStep({ session, onUpdate }: StepProps) {
         ))}
       </div>
       <button className="btn-primary" onClick={() => patch(session, { action: "ideas_reviewed" }).then(onUpdate).catch((e) => setError(e.message))}>
-        Review them at Gate 2 →
+        Review them at Gate 2
+        <ArrowRight className="h-4 w-4" aria-hidden />
       </button>
     </div>
   );

@@ -94,8 +94,8 @@ function SessionView() {
     return () => window.removeEventListener("keydown", onKey);
   }, [id]);
 
-  if (error) return <p className="text-far">{error}</p>;
-  if (!session) return <p className="text-muted">Loading…</p>;
+  if (error) return <p className="text-weak">{error}</p>;
+  if (!session) return <p className="text-slate">Loading…</p>;
 
   const step = currentStep(session);
   const View = STEP_VIEW[step];
@@ -110,7 +110,7 @@ function SessionView() {
 
 export default function SessionPage() {
   return (
-    <Suspense fallback={<p className="text-muted">Loading…</p>}>
+    <Suspense fallback={<p className="text-slate">Loading…</p>}>
       <SessionView />
     </Suspense>
   );

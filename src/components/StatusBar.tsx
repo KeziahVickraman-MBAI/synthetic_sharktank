@@ -24,7 +24,7 @@ export function DemoBanner() {
   const s = useStatus();
   if (!s?.mock) return null;
   return (
-    <div className="bg-gold text-ocean text-center text-xs font-semibold py-1.5 px-4">
+    <div className="bg-action text-white text-center text-xs font-semibold py-1.5 px-4">
       DEMO MODE: scripted sample answers, no AI calls. Add ANTHROPIC_API_KEY to .env.local and restart to
       go live. Demo sessions are flagged and kept apart from real data.
     </div>
@@ -36,14 +36,14 @@ export default function StatusBar() {
   const s = useStatus();
   if (!s) return null;
   return (
-    <footer className="border-t border-line/70 text-xs text-muted">
+    <footer className="border-t border-rule/70 text-xs text-slate">
       <div className="mx-auto max-w-6xl px-4 py-3 flex flex-wrap gap-x-4 gap-y-1">
         <span>
-          model <code className="text-gold-soft">{s.model}</code>
+          model <code className="text-ink">{s.model}</code>
         </span>
         {Object.entries(s.versions).map(([id, v]) => (
           <span key={id}>
-            {id} <code className="text-ink/80">v{v}</code>
+            {id} <code className="text-ink">v{v}</code>
           </span>
         ))}
       </div>

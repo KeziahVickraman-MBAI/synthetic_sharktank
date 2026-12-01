@@ -1,5 +1,6 @@
 "use client";
 // GATE 5: preview every generated file, edit the skill name and description, then download.
+import { Download, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Session } from "@/lib/schemas";
 import { buildFiles, defaultDescription, defaultSlug, validateDescription, validateSlug } from "@/lib/skills/buildSkill";
@@ -82,46 +83,46 @@ export default function ExportModal({
   const content = tab === "Folder" ? tree : files.find((f) => f.path === tab)?.content ?? "";
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ocean/85 p-4" role="dialog" aria-modal="true" aria-label="Export build skill">
-      <div className="card w-full max-w-5xl max-h-[92vh] overflow-y-auto space-y-4 border-gold/50">
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" role="dialog" aria-modal="true" aria-label="Export build skill">
+      <div className="card w-full max-w-5xl max-h-[92vh] overflow-y-auto space-y-4 border-ink">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="kicker">Gate 5 · Export preview</div>
-            <h2 className="display text-4xl mt-1">Your build skill</h2>
-            <p className="text-sm text-muted">
+            <div className="label">Gate 5 · Export preview</div>
+            <h2 className="heading text-[28px] mt-1">Your build skill</h2>
+            <p className="text-sm text-slate">
               Review every file before downloading. {swept ? "Includes your confirmed skill map." : "Exported without helper skills."}
             </p>
           </div>
           <button className="btn" onClick={onClose} aria-label="Close">
-            ✕
+            <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
 
         <div className="grid gap-3 md:grid-cols-[1fr_2fr]">
           <label className="block text-sm">
-            <span className="kicker">Skill name</span>
-            <input className={`input mt-1 font-mono ${slugError ? "border-far!" : ""}`} value={slug} onChange={(e) => setSlug(e.target.value)} />
-            {slugError ? <span className="text-xs text-far">{slugError}</span> : <span className="text-xs text-muted">{slug.length}/64</span>}
+            <span className="label">Skill name</span>
+            <input className={`input mt-1 font-mono ${slugError ? "border-weak!" : ""}`} value={slug} onChange={(e) => setSlug(e.target.value)} />
+            {slugError ? <span className="text-xs text-weak">{slugError}</span> : <span className="text-xs text-slate">{slug.length}/64</span>}
           </label>
           <label className="block text-sm">
-            <span className="kicker">Description</span>
-            <textarea className={`input mt-1 ${descError ? "border-far!" : ""}`} rows={4} value={desc} onChange={(e) => setDesc(e.target.value)} />
-            {descError ? <span className="text-xs text-far">{descError}</span> : <span className="text-xs text-muted">{desc.length}/999</span>}
+            <span className="label">Description</span>
+            <textarea className={`input mt-1 ${descError ? "border-weak!" : ""}`} rows={4} value={desc} onChange={(e) => setDesc(e.target.value)} />
+            {descError ? <span className="text-xs text-weak">{descError}</span> : <span className="text-xs text-slate">{desc.length}/999</span>}
           </label>
         </div>
 
-        <div className="flex flex-wrap gap-1 border-b border-line">
+        <div className="flex flex-wrap gap-1 border-b border-rule">
           {tabs.map((t) => (
-            <button key={t} onClick={() => setTab(t)} className={`px-3 py-1.5 text-xs font-mono rounded-t ${tab === t ? "bg-surface-2 text-gold border border-b-0 border-line" : "text-muted hover:text-ink"}`}>
+            <button key={t} onClick={() => setTab(t)} className={`px-3 py-1.5 text-xs font-mono rounded-t ${tab === t ? "bg-paper text-ink font-semibold border border-b-0 border-rule" : "text-slate hover:text-ink"}`}>
               {t}
             </button>
           ))}
         </div>
-        <pre className="max-h-[40vh] overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-ocean p-4 text-xs leading-relaxed">{content}</pre>
+        <pre className="max-h-[40vh] overflow-auto whitespace-pre-wrap rounded-md border border-rule bg-sheet p-4 text-xs leading-relaxed">{content}</pre>
 
         <div className="flex flex-wrap gap-2">
           <button className="btn-primary" disabled={!ok} onClick={downloadZip}>
-            ⤓ Download skill (.zip)
+            <Download className="h-4 w-4" aria-hidden /> Download skill (.zip)
           </button>
           <button className="btn" disabled={!ok} onClick={downloadMd}>
             Download SKILL.md only
@@ -129,10 +130,10 @@ export default function ExportModal({
           <button className="btn" disabled={!ok} onClick={copy}>
             Copy SKILL.md
           </button>
-          {msg && <span className="self-center text-sm text-near">{msg}</span>}
+          {msg && <span className="self-center text-sm text-strong">{msg}</span>}
         </div>
-        {zipFailed && <p className="text-sm text-far">Couldn&apos;t create the .zip in this browser. Use Download SKILL.md only or Copy instead.</p>}
-        <p className="text-xs text-muted">
+        {zipFailed && <p className="text-sm text-weak">Couldn&apos;t create the .zip in this browser. Use Download SKILL.md only or Copy instead.</p>}
+        <p className="text-xs text-slate">
           Upload the .zip to Claude under Settings → Capabilities → Skills, or paste SKILL.md into any chat as a prompt. Helper skills are installed
           separately from their source links.
         </p>

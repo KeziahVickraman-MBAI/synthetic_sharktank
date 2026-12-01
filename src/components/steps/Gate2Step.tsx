@@ -1,5 +1,6 @@
 "use client";
 // GATE 2: keep, edit, discard or regenerate any card; select 1-3 for the Shark Panel.
+import { ArrowRight, Check, RefreshCw, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { visibleIdeas } from "@/lib/flow";
 import type { Session } from "@/lib/schemas";
@@ -35,9 +36,9 @@ export default function Gate2Step({ session, onUpdate }: StepProps) {
   return (
     <div className="space-y-6">
       <div className="max-w-3xl">
-        <div className="kicker">Gate 2 · Your decision</div>
-        <h2 className="display text-5xl mt-1">Which ideas face the Sharks?</h2>
-        <p className="text-sm text-muted mt-2">
+        <div className="label">Gate 2 · Your decision</div>
+        <h2 className="heading text-[2rem] sm:text-[40px] mt-1">Which ideas face the Sharks?</h2>
+        <p className="text-sm text-slate mt-2">
           Keep, edit, discard or regenerate any card. Then select one to three ideas for the Shark Panel.
         </p>
       </div>
@@ -71,7 +72,7 @@ export default function Gate2Step({ session, onUpdate }: StepProps) {
             >
               {discarded ? (
                 <button className="btn" disabled={busy} onClick={() => run(() => patch(session, { action: "idea_restore", ideaId: i.id }))}>
-                  ↺ Restore
+                  <RotateCcw className="h-4 w-4" aria-hidden /> Restore
                 </button>
               ) : (
                 <>
@@ -80,7 +81,7 @@ export default function Gate2Step({ session, onUpdate }: StepProps) {
                     disabled={busy || (!selected && n >= 3)}
                     onClick={() => run(() => patch(session, { action: "toggle_select", ideaId: i.id }))}
                   >
-                    {selected ? "✓ Selected for panel" : "Select for panel"}
+                    {selected ? <><Check className="h-4 w-4" aria-hidden /> Selected for panel</> : "Select for panel"}
                   </button>
                   <button className={`btn ${i.status === "kept" ? "btn-selected" : ""}`} disabled={busy} onClick={() => run(() => patch(session, { action: "idea_keep", ideaId: i.id }))}>
                     Keep
@@ -92,9 +93,9 @@ export default function Gate2Step({ session, onUpdate }: StepProps) {
                       setRegenLocal(i.id);
                       run(() => generate(session, "regen", i.id)).finally(() => setRegenLocal(null));
                     }}>
-                    ↻ Regenerate
+                    <RefreshCw className="h-4 w-4" aria-hidden /> Regenerate
                   </button>
-                  <button className="btn hover:border-far/60! hover:text-far!" disabled={busy} onClick={() => run(() => patch(session, { action: "idea_discard", ideaId: i.id }))}>
+                  <button className="btn hover:border-weak! hover:text-weak!" disabled={busy} onClick={() => run(() => patch(session, { action: "idea_discard", ideaId: i.id }))}>
                     Discard
                   </button>
                 </>
@@ -112,11 +113,12 @@ export default function Gate2Step({ session, onUpdate }: StepProps) {
             run(() => patch(session, { action: "confirm_gate2" })) // the panel screen starts the evaluation
           }
         >
-          Send {n || ""} idea{n === 1 ? "" : "s"} to the Shark Panel →
+          Send {n || ""} idea{n === 1 ? "" : "s"} to the Shark Panel
+          <ArrowRight className="h-4 w-4" aria-hidden />
         </button>
-        <span className="text-xs text-muted">{n === 0 ? "Select at least one idea." : `${n} of max 3 selected`}</span>
+        <span className="text-xs text-slate">{n === 0 ? "Select at least one idea." : `${n} of max 3 selected`}</span>
       </div>
-      {error && <p className="text-sm text-far">{error}</p>}
+      {error && <p className="text-sm text-weak">{error}</p>}
     </div>
   );
 }

@@ -1,61 +1,89 @@
 @import "tailwindcss";
 
-/* Shark Tank look: deep-water navy, a single gold spotlight accent, bold display type. */
+/* Synthetic Shark Tank, v4 visual design: "the pitch room's paperwork".
+   Light, cool paper; one loud object (the judges' scorecard); colour only for meaning:
+   action indigo = primary action (never data); strong / weak = score strength; split = disagreement. */
 @theme {
-  --color-ocean: #07131f;
-  --color-surface: #0d1f30;
-  --color-surface-2: #12283c;
-  --color-line: #1e3a52;
-  --color-ink: #e8eef3;
-  --color-muted: #8ba3b8;
-  --color-gold: #e8b54a;
-  --color-gold-soft: #f3d48b;
-  --color-near: #4fd1c5;
-  --color-stretch: #a78bfa;
-  --color-far: #f87171;
-  --font-display: var(--font-bebas), Impact, sans-serif;
-  --font-sans: var(--font-inter), Arial, sans-serif;
+  --color-paper: #eef2f5;
+  --color-sheet: #ffffff;
+  --color-ink: #16222c;
+  --color-slate: #4d5d6a;
+  --color-rule: #c9d3db;
+  --color-action: #3d3a9e;
+  --color-action-soft: #e8e7f6;
+  --color-strong: #17704a;
+  --color-strong-soft: #dcefe5;
+  --color-weak: #b42343;
+  --color-weak-soft: #f8e0e5;
+  --color-split: #fbe7b5;
+  --color-split-ink: #6b4a00;
+  --font-sans: var(--font-plex), "Helvetica Neue", Arial, sans-serif;
+  --font-condensed: var(--font-plex-condensed), "Arial Narrow", sans-serif;
 }
 
 body {
-  background-color: var(--color-ocean);
-  background-image:
-    radial-gradient(ellipse 60% 40% at 50% -5%, rgb(232 181 74 / 0.13), transparent 70%),
-    radial-gradient(ellipse 80% 50% at 50% 110%, rgb(30 90 140 / 0.25), transparent 70%);
-  background-attachment: fixed;
+  background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
 
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 3px solid var(--color-action);
+  outline-offset: 2px;
+}
+
+/* Respect reduced motion globally. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 ::selection {
-  background: var(--color-gold);
-  color: var(--color-ocean);
+  background: var(--color-action-soft);
 }
 
 @layer components {
+  /* Buttons: at least 44px tall. */
   .btn {
-    @apply inline-flex items-center gap-1 rounded-md border border-line bg-surface-2 px-3 py-1.5 text-sm text-ink transition hover:border-gold/60 hover:text-gold-soft disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-rule bg-sheet px-4 text-[15px] font-medium text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-45;
   }
   .btn-selected {
-    @apply border-gold bg-gold/15 text-gold-soft;
+    @apply border-action bg-action-soft text-ink;
   }
   .btn-primary {
-    @apply inline-flex items-center gap-2 rounded-md bg-gold px-4 py-2 text-sm font-semibold text-ocean shadow-[0_0_24px_-6px_rgb(232_181_74/0.6)] transition hover:bg-gold-soft disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-action px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#2f2c86] disabled:cursor-not-allowed disabled:opacity-45;
   }
+  .link {
+    @apply inline-flex min-h-11 items-center gap-1.5 font-medium text-action underline decoration-action/40 underline-offset-4 hover:decoration-action;
+  }
+  /* Flat panel: the default container. No shadow, small radius. */
   .card {
-    @apply rounded-xl border border-line bg-surface/80 p-5 backdrop-blur-sm;
+    @apply rounded-md border border-rule bg-sheet p-5;
   }
   .input {
-    @apply w-full rounded-md border border-line bg-ocean/60 px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-gold focus:outline-none;
+    @apply w-full rounded-md border border-rule bg-sheet px-3 py-2.5 text-[15px] text-ink placeholder:text-slate/80 focus:border-action focus:outline-none;
   }
-  .kicker {
-    @apply text-xs font-semibold uppercase tracking-[0.2em] text-gold;
+  /* Small label: normal case, lighter, not tracked. */
+  .label {
+    @apply text-[13px] font-medium text-slate;
   }
-  .display {
-    @apply font-display uppercase tracking-wide leading-none;
+  .heading {
+    @apply font-condensed font-semibold tracking-tight leading-[1.1] text-ink;
+  }
+  .num {
+    @apply font-condensed tabular-nums;
   }
   .chip {
-    @apply rounded-full border border-line px-2 py-0.5 text-xs text-muted;
+    @apply inline-flex items-center gap-1 rounded border border-rule bg-sheet px-2 py-0.5 text-[13px] text-slate;
+  }
+  .prose-width {
+    @apply max-w-[68ch];
   }
 }
 

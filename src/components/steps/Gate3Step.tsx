@@ -1,5 +1,6 @@
 "use client";
 // GATE 3: accept the recommendation, or override it and say why.
+import { ArrowRight, Check } from "lucide-react";
 import { useState } from "react";
 import { panelIdeas, results } from "@/lib/flow";
 import { patch, type StepProps } from "./common";
@@ -28,9 +29,9 @@ export default function Gate3Step({ session, onUpdate }: StepProps) {
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <div className="kicker">Gate 3 · Your decision</div>
-        <h2 className="display text-5xl mt-1">Your call, not the Sharks&apos;</h2>
-        <p className="text-sm text-muted mt-2">Accept the panel&apos;s recommendation, or choose differently.</p>
+        <div className="label">Gate 3 · Your decision</div>
+        <h2 className="heading text-[2rem] sm:text-[40px] mt-1">Your call, not the Sharks&apos;</h2>
+        <p className="text-sm text-slate mt-2">Accept the panel&apos;s recommendation, or choose differently.</p>
       </div>
       <div className="space-y-3">
         {panelIdeas(session).map((i) => {
@@ -40,14 +41,14 @@ export default function Gate3Step({ session, onUpdate }: StepProps) {
             <button
               key={i.id}
               onClick={() => setChoice(i.id)}
-              className={`card flex w-full items-center gap-4 text-left transition hover:border-gold/60 ${on ? "border-gold! shadow-[0_0_30px_-12px_rgb(232_181_74/0.6)]" : ""}`}
+              className={`card flex w-full items-center gap-4 text-left transition hover:border-action ${on ? "border-action! " : ""}`}
             >
-              <span className={`grid h-6 w-6 place-items-center rounded-full border ${on ? "border-gold bg-gold text-ocean" : "border-line"}`}>{on ? "✓" : ""}</span>
+              <span className={`grid h-6 w-6 place-items-center rounded-full border ${on ? "border-action bg-action text-white" : "border-rule"}`}>{on ? <Check className="h-4 w-4" aria-hidden /> : null}</span>
               <span className="flex-1">
-                <span className="display text-2xl">{i.name}</span>
-                {i.id === rec && <span className="chip ml-2 border-gold/50! text-gold!">Panel&apos;s recommendation</span>}
+                <span className="heading text-2xl">{i.name}</span>
+                {i.id === rec && <span className="chip ml-2 border-ink! text-ink!">Panel&apos;s recommendation</span>}
               </span>
-              <span className="tabular-nums text-muted">{r?.total.toFixed(1)} / 45</span>
+              <span className="tabular-nums text-slate">{r?.total.toFixed(1)} / 45</span>
             </button>
           );
         })}
@@ -59,9 +60,10 @@ export default function Gate3Step({ session, onUpdate }: StepProps) {
         </label>
       )}
       <button className="btn-primary" disabled={busy || (override && !reason.trim())} onClick={submit}>
-        {override ? "Override and continue →" : "Accept recommendation →"}
+        {override ? "Override and continue" : "Accept recommendation"}
+        <ArrowRight className="h-4 w-4" aria-hidden />
       </button>
-      {error && <p className="text-sm text-far">{error}</p>}
+      {error && <p className="text-sm text-weak">{error}</p>}
     </div>
   );
 }

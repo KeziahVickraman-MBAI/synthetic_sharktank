@@ -54,12 +54,12 @@ function LogView() {
   return (
     <div className="space-y-4">
       <div>
-        <div className="kicker">Audit trail</div>
-        <h1 className="display text-5xl mt-1">Run log</h1>
-        <p className="text-sm text-muted">
+        <div className="label">Audit trail</div>
+        <h1 className="heading text-[2rem] sm:text-[40px] mt-1">Run log</h1>
+        <p className="text-sm text-slate">
           {sessionId ? (
             <>
-              Session <code>{sessionId}</code> · <a className="underline hover:text-gold" href="/log">show all sessions</a>
+              Session <code>{sessionId}</code> · <a className="underline hover:text-action" href="/log">show all sessions</a>
             </>
           ) : (
             "All sessions"
@@ -70,7 +70,7 @@ function LogView() {
       </div>
       <div className="overflow-x-auto">
       <table className="w-full text-sm card p-0! overflow-hidden">
-        <thead className="bg-surface-2 text-left text-xs uppercase tracking-wider text-muted">
+        <thead className="bg-paper text-left text-xs   text-slate">
           <tr>
             <th className="p-2">Time</th>
             <th className="p-2">Stage</th>
@@ -85,18 +85,18 @@ function LogView() {
         <tbody>
           {entries.map((e) => (
             <Fragment key={e.id}>
-              <tr className="border-t border-line cursor-pointer hover:bg-surface-2" onClick={() => setOpen(open === e.id ? null : e.id)}>
+              <tr className="border-t border-rule cursor-pointer hover:bg-paper" onClick={() => setOpen(open === e.id ? null : e.id)}>
                 <td className="p-2 whitespace-nowrap">{new Date(e.timestamp).toLocaleString()}</td>
                 <td className="p-2">
                   {e.stage}
-                  {e.mock && <span className="chip ml-1 border-gold/40! text-gold!">demo</span>}
+                  {e.mock && <span className="chip ml-1 border-action! text-action!">demo</span>}
                 </td>
                 <td className="p-2 whitespace-nowrap">{e.condition ?? "–"}</td>
                 <td className="p-2 font-mono">
                   {e.prompt_id} v{e.prompt_version}
                 </td>
                 <td className="p-2">{e.attempt}</td>
-                <td className="p-2">{e.ok ? <span className="text-near">✓ ok</span> : <span className="text-far">✗ {e.error}</span>}</td>
+                <td className="p-2">{e.ok ? <span className="text-strong font-medium">OK</span> : <span className="text-weak">Failed: {e.error}</span>}</td>
                 <td className="p-2">
                   {e.usage ? `${e.usage.input_tokens} / ${e.usage.output_tokens}` : "–"}
                 </td>
@@ -104,8 +104,8 @@ function LogView() {
               </tr>
               {open === e.id && (
                 <tr>
-                  <td colSpan={8} className="p-3 bg-ocean/60 space-y-2">
-                    <div className="text-xs text-muted">
+                  <td colSpan={8} className="p-3 bg-ink/40 space-y-2">
+                    <div className="text-xs text-slate">
                       id <code>{e.id}</code> · session <code>{e.session_id}</code> · file <code>prompts/{e.prompt_file}</code> ·
                       model <code>{e.model}</code>
                       {e.served_by_model && e.served_by_model !== e.model && <> (served by {e.served_by_model})</>} · effort {e.effort} · stop{" "}
@@ -114,18 +114,18 @@ function LogView() {
                     {e.checks && (
                       <details open>
                         <summary className="cursor-pointer font-semibold">automatic checks</summary>
-                        <pre className="whitespace-pre-wrap text-xs bg-ocean border border-line p-2 rounded">{JSON.stringify(e.checks, null, 2)}</pre>
+                        <pre className="whitespace-pre-wrap text-xs bg-sheet border border-rule p-2 rounded">{JSON.stringify(e.checks, null, 2)}</pre>
                       </details>
                     )}
                     {(["system", "user"] as const).map((k) => (
                       <details key={k}>
                         <summary className="cursor-pointer font-semibold">{k} prompt (rendered)</summary>
-                        <pre className="whitespace-pre-wrap text-xs bg-ocean border border-line p-2 rounded max-h-96 overflow-auto">{e[k]}</pre>
+                        <pre className="whitespace-pre-wrap text-xs bg-sheet border border-rule p-2 rounded max-h-96 overflow-auto">{e[k]}</pre>
                       </details>
                     ))}
                     <details open>
                       <summary className="cursor-pointer font-semibold">output</summary>
-                      <pre className="whitespace-pre-wrap text-xs bg-ocean border border-line p-2 rounded max-h-96 overflow-auto">{pretty(e.output_raw)}</pre>
+                      <pre className="whitespace-pre-wrap text-xs bg-sheet border border-rule p-2 rounded max-h-96 overflow-auto">{pretty(e.output_raw)}</pre>
                     </details>
                   </td>
                 </tr>
