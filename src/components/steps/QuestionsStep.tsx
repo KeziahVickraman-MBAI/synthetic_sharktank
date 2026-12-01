@@ -13,7 +13,7 @@ export default function QuestionsStep({ session, onUpdate }: StepProps) {
   // Autosave while typing, so the operator view can follow along.
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => patch(session, { action: "set_answers", answers: a }).catch(() => {}), 700);
+    timer.current = setTimeout(() => patch({ ...session, answers: a }, { action: "set_answers", answers: a }).catch(() => {}), 700);
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
@@ -21,6 +21,7 @@ export default function QuestionsStep({ session, onUpdate }: StepProps) {
   }, [a]);
 
   async function run(fn: () => Promise<typeof session>) {
+    if (timer.current) clearTimeout(timer.current); // the explicit action saves anyway
     setBusy(true);
     setError("");
     try {
@@ -92,8 +93,8 @@ export default function QuestionsStep({ session, onUpdate }: StepProps) {
           disabled={busy || !complete}
           onClick={() =>
             run(async () => {
-              await patch(session, { action: "set_answers", answers: a });
-              return patch(session, { action: "confirm_answers" });
+              const saved = await patch(session, { action: "set_answers", answers: a });
+              return patch(saved, { action: "confirm_answers" });
             })
           }
         >

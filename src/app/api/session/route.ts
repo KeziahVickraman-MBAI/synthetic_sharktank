@@ -2,7 +2,7 @@
 // Every action is written to the session's event log, which the export includes.
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { getSession, getSettings, listSessions, newId, saveSession } from "@/lib/store";
+import { EPHEMERAL_STORAGE, getSession, getSettings, listSessions, loadSession, newId, saveSession } from "@/lib/store";
 import { handle } from "@/lib/api";
 import { IdeaOutput, type Condition, type Session } from "@/lib/schemas";
 import { composeProblem, draftProblem } from "@/lib/flow";
@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   return handle(async () => {
-    const { kind, condition } = (await req.json()) as { kind: Session["kind"]; condition: Condition };
+    const { kind, condition, demo } = (await req.json()) as { kind: Session["kind"]; condition: Condition; demo?: boolean };
     if (!["flow", "score"].includes(kind)) throw new Error("kind must be flow or score");
     if (!["human_only", "chatgpt", "our_tool"].includes(condition)) throw new Error("Unknown condition");
     const settings = await getSettings();
@@ -41,10 +41,12 @@ export async function POST(req: NextRequest) {
       created_at: new Date().toISOString(),
       kind,
       condition,
-      source: settings.default_source,
+      // The built-in demo always runs on the AI source (scripted sample outputs without an API key).
+      // Without shared storage the operator could never reach the participant, so use AI there too.
+      source: demo || EPHEMERAL_STORAGE ? "ai" : settings.default_source,
       mock: MOCK,
-      answers: { ...EMPTY_ANSWERS },
-      demo_case_loaded: false,
+      answers: demo ? { ...DEMO_CASE } : { ...EMPTY_ANSWERS },
+      demo_case_loaded: !!demo,
       answers_confirmed: false,
       problem: { draft: empty, parts: empty, text: "", confirmed: false },
       ideas: [],
@@ -59,7 +61,7 @@ export async function POST(req: NextRequest) {
       events: [],
       prompt_versions_used: {},
     };
-    logEvent(s, "session_created", { kind, condition, source: s.source, mock: s.mock });
+    logEvent(s, "session_created", { kind, condition, source: s.source, mock: s.mock, demo: !!demo });
     await saveSession(s);
     return s;
   });
@@ -68,7 +70,7 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   return handle(async () => {
     const body = await req.json();
-    const s = await getSession(body.id);
+    const s = await loadSession(body.id, body.snapshot);
     const idea = () => {
       const i = s.ideas.find((x) => x.id === body.ideaId);
       if (!i) throw new Error("Idea not found");

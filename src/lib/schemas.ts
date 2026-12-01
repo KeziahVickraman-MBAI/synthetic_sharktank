@@ -99,6 +99,7 @@ export interface Session {
   id: string;
   version: 3;
   created_at: string;
+  updated_at?: string; // set on every save; used to pick the newest copy
   kind: "flow" | "score"; // flow = our tool; score = "Score an idea" for any condition
   condition: Condition;
   source: Source; // who fills output slots: Wizard-of-Oz operator or the AI

@@ -20,7 +20,7 @@ Questions → **Gate 1** → Three Ideas → **Gate 2** → Shark Panel → **Ga
 
 | Screen | What happens |
 |---|---|
-| Home | Pick the **session condition** (Human-only / ChatGPT / Our tool). Our tool → full flow; the other two → Score an idea. |
+| Home | Pick the **session condition** (Human-only / ChatGPT / Our tool). Our tool → full flow; the other two → Score an idea. Or **Run the built-in demo**. |
 | Questions | 6 questions on one screen. **Load demo case** fills in the example seller. |
 | Gate 1 | Answers become an editable "How might we create a new product for … that … so that …?". Must be confirmed. |
 | Three Ideas | "Generating…", then exactly three cards (name, pitch, target customer, problem, differentiation, price, ideation method). |
@@ -43,10 +43,15 @@ Questions → **Gate 1** → Three Ideas → **Gate 2** → Shark Panel → **Ga
 - Every output slot is filled by one function per slot (`src/lib/slots.ts`) with the same data shape,
   whether it came from the operator or the AI.
 
+**Built-in demo:** "Run the built-in demo" on the home page starts a session with the example seller
+filled in and the AI source (scripted sample outputs when there is no API key). Works anywhere, including
+Vercel with no storage set up: the browser keeps its own copy of the session and sends it with every
+request, and the server uses whichever copy is newer. Export also runs in the browser.
+
 **Run a Wizard-of-Oz test on two devices (Vercel):** the operator and the participant must share storage.
 In the Vercel project, add **Upstash Redis** from the Marketplace (free tier) and connect it; it sets
 `KV_REST_API_URL` and `KV_REST_API_TOKEN`, which the app detects automatically. Without it, Vercel only has
-temporary `/tmp` storage that is not shared between server instances (the operator page warns about this).
+temporary `/tmp` storage that is not shared between server instances (the operator page warns about this), so new sessions there automatically use the AI source.
 Locally, everything is stored in `data/` and works without setup.
 
 **AI source without an API key** returns scripted sample outputs for the demo case (demo mode, shown on `/operator`).

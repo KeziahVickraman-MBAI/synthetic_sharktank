@@ -94,7 +94,22 @@ export async function getSession(id: string): Promise<Session> {
   return s;
 }
 
+/**
+ * Load a session for an update. The browser sends its own copy (`snapshot`) with every
+ * request, because on Vercel without Redis the server's copy may live on another
+ * instance or be gone. Whichever copy is newer wins.
+ */
+export async function loadSession(id: string, snapshot?: unknown): Promise<Session> {
+  const stored = await getSession(id).catch(() => null);
+  const snap = snapshot as Session | undefined;
+  const validSnap = snap && snap.version === 3 && snap.id === id ? snap : null;
+  if (stored && (!validSnap || (stored.updated_at ?? "") >= (validSnap.updated_at ?? ""))) return stored;
+  if (validSnap) return structuredClone(validSnap);
+  throw new Error(`Session ${id} not found`);
+}
+
 export async function saveSession(s: Session) {
+  s.updated_at = new Date().toISOString();
   await setJSON(`session:${checkId(s.id)}`, s);
   await addId("session", s.id);
 }
@@ -113,7 +128,7 @@ export interface Settings {
   default_source: Source;
 }
 export async function getSettings(): Promise<Settings> {
-  return (await getJSON<Settings>("settings:app")) ?? { default_source: "operator" };
+  return (await getJSON<Settings>("settings:app")) ?? { default_source: EPHEMERAL_STORAGE ? "ai" : "operator" };
 }
 export async function saveSettings(s: Settings) {
   await setJSON("settings:app", s);

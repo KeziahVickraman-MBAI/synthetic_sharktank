@@ -15,7 +15,7 @@ import { SHARKS } from "../../../../config/sharks";
 import { QUESTIONS } from "../../../../config/questions";
 import { CONDITIONS } from "@/lib/schemas";
 
-const op = (s: Session, body: object) => api<Session>("/api/operator", "POST", { id: s.id, ...body });
+const op = (s: Session, body: object) => api<Session>("/api/operator", "POST", { id: s.id, snapshot: s, ...body });
 
 function IdeasForm({ session, count, onDone }: { session: Session; count: 1 | 3; onDone: (s: Session) => void }) {
   const [ideas, setIdeas] = useState<IdeaFields[]>(Array.from({ length: count }, () => ({ ...EMPTY_IDEA })));

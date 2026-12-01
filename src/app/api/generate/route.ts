@@ -2,7 +2,7 @@
 // Source = AI: filled now. Source = operator: marked pending; the screen shows
 // "Generating…" and polls until the operator submits.
 import type { NextRequest } from "next/server";
-import { getSession, saveSession } from "@/lib/store";
+import { loadSession, saveSession } from "@/lib/store";
 import { handle } from "@/lib/api";
 import { requestSlot } from "@/lib/slots";
 import type { Slot } from "@/lib/schemas";
@@ -11,8 +11,8 @@ export const maxDuration = 300; // AI panel = 4 model calls
 
 export async function POST(req: NextRequest) {
   return handle(async () => {
-    const { id, slot, ideaId } = (await req.json()) as { id: string; slot: Slot; ideaId?: string };
-    const s = await getSession(id);
+    const { id, slot, ideaId, snapshot } = (await req.json()) as { id: string; slot: Slot; ideaId?: string; snapshot?: unknown };
+    const s = await loadSession(id, snapshot);
     if (s.pending) return s; // already waiting (e.g. a double click or a page reload)
 
     if (slot === "ideas") {

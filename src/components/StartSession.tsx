@@ -13,11 +13,11 @@ export default function StartSession({ kind, initial }: { kind?: Session["kind"]
   // Our tool -> the full flow. Human-only / ChatGPT -> straight to scoring their ideas.
   const k = kind ?? (condition === "our_tool" ? "flow" : "score");
 
-  async function start() {
+  async function start(demo = false) {
     setBusy(true);
     setError("");
     try {
-      const s = await api<Session>("/api/session", "POST", { kind: k, condition });
+      const s = await api<Session>("/api/session", "POST", demo ? { kind: "flow", condition: "our_tool", demo: true } : { kind: k, condition });
       router.push(`/session/${s.id}`);
     } catch (e) {
       setError((e as Error).message);
@@ -38,9 +38,16 @@ export default function StartSession({ kind, initial }: { kind?: Session["kind"]
           </button>
         ))}
       </div>
-      <button className="btn-primary" disabled={busy} onClick={start}>
-        {k === "flow" ? "Start ideating →" : "Score ideas →"}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-primary" disabled={busy} onClick={() => start()}>
+          {k === "flow" ? "Start ideating →" : "Score ideas →"}
+        </button>
+        {!kind && (
+          <button className="btn" disabled={busy} onClick={() => start(true)} title="The example seller is filled in; outputs come from the AI (or built-in samples)">
+            ▶ Run the built-in demo
+          </button>
+        )}
+      </div>
       {!kind && condition !== "our_tool" && (
         <p className="text-xs text-muted">Human-only and ChatGPT sessions skip ideation and go straight to scoring their ideas.</p>
       )}

@@ -2,7 +2,7 @@
 // or hand the pending slot to the AI.
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { getSession, saveSession } from "@/lib/store";
+import { loadSession, saveSession } from "@/lib/store";
 import { handle } from "@/lib/api";
 import { fillIdeas, fillPanel, fillRegen, logEvent, runAI } from "@/lib/slots";
 import { IdeaOutput, SCORE_KEYS, type Evaluation } from "@/lib/schemas";
@@ -23,7 +23,7 @@ const Evaluations = z.array(
 export async function POST(req: NextRequest) {
   return handle(async () => {
     const body = await req.json();
-    const s = await getSession(body.id);
+    const s = await loadSession(body.id, body.snapshot);
 
     switch (body.action) {
       case "fill": {

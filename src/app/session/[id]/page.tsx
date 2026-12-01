@@ -27,15 +27,55 @@ const STEP_VIEW = {
   final: FinalStep,
 };
 
+// The browser keeps its own copy of the session, so a reload works even when the
+// server has no shared storage (e.g. Vercel without Redis). Newest copy wins.
+const cacheKey = (id: string) => `sst:session:${id}`;
+function readCache(id: string): Session | null {
+  try {
+    const raw = localStorage.getItem(cacheKey(id));
+    return raw ? (JSON.parse(raw) as Session) : null;
+  } catch {
+    return null;
+  }
+}
+function writeCache(s: Session) {
+  try {
+    localStorage.setItem(cacheKey(s.id), JSON.stringify(s));
+  } catch {
+    /* storage full or blocked: the app still works for this page view */
+  }
+}
+const newer = (a: Session | null, b: Session | null) => (!a ? b : !b ? a : (a.updated_at ?? "") >= (b.updated_at ?? "") ? a : b);
+
+/** Newest of the server's copy and this browser's copy. */
+async function fetchBest(id: string): Promise<Session> {
+  const server = await api<Session>(`/api/session?id=${id}`).catch(() => null);
+  const best = newer(server, readCache(id));
+  if (!best) throw new Error("This session is no longer available. Start a new one from the home page.");
+  return best;
+}
+
 function SessionView() {
   const { id } = useParams<{ id: string }>();
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSessionState] = useState<Session | null>(null);
   const [error, setError] = useState("");
 
-  const load = useCallback(() => api<Session>(`/api/session?id=${id}`).then(setSession), [id]);
+  // Every update from the server is the newest version: keep it and cache it.
+  const setSession = useCallback((s: Session) => {
+    writeCache(s);
+    setSessionState(s);
+  }, []);
+  const load = useCallback(() => fetchBest(id).then(setSession), [id, setSession]);
+
   useEffect(() => {
-    load().catch((e) => setError(e.message));
-  }, [load]);
+    let off = false;
+    fetchBest(id)
+      .then((s) => !off && setSession(s))
+      .catch((e) => !off && setError(e.message));
+    return () => {
+      off = true;
+    };
+  }, [id, setSession]);
 
   // While an output is pending (operator mode), poll until it arrives.
   const pending = !!session?.pending;

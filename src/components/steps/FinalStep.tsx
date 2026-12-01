@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { needsDebrief, results } from "@/lib/flow";
 import IdeaCard from "../IdeaCard";
+import { download, scoresCSV, sessionJSON } from "@/lib/exporter";
 import type { StepProps } from "./common";
 
 export default function FinalStep({ session }: StepProps) {
@@ -40,12 +41,12 @@ export default function FinalStep({ session }: StepProps) {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <a className="btn" href={`/api/export?id=${session.id}&format=json`}>
+        <button className="btn" onClick={() => download(`${session.id}.json`, sessionJSON(session), "application/json")}>
           ⤓ Export session (JSON)
-        </a>
-        <a className="btn" href={`/api/export?id=${session.id}&format=csv`}>
+        </button>
+        <button className="btn" onClick={() => download(`${session.id}_scores.csv`, scoresCSV(session), "text/csv")}>
           ⤓ Export scores (CSV)
-        </a>
+        </button>
         <Link className="btn-primary" href="/">
           Start a new session
         </Link>
