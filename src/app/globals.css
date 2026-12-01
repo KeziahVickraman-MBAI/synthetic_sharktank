@@ -119,3 +119,37 @@ button:disabled { cursor: not-allowed; }
   font-weight: 600;
   margin-bottom: 4px;
 }
+
+/* A short theatrical interlude before the readable verdict workspace. */
+.shark-theatre {
+  background: radial-gradient(ellipse at 50% 30%, #254d63 0%, #102b3d 45%, #091b29 100%);
+  color: #f7f6f2;
+  overflow: hidden;
+}
+.shark-pool { position: relative; width: 240px; height: 240px; }
+.shark-pool::before {
+  content: ""; position: absolute; inset: 18px; border: 1px solid #ffffff26;
+  border-radius: 50%; box-shadow: 0 0 50px #60bdc214, inset 0 0 40px #60bdc214;
+}
+.shark-pool-center {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: 10px; letter-spacing: 0.18em; color: #c7e4e8;
+}
+.shark-orbit { position: absolute; inset: 12px; animation: shark-circle 4.8s linear infinite; }
+.shark-orbit-1 { animation-delay: -1.6s; }
+.shark-orbit-2 { animation-delay: -3.2s; }
+.shark-fin { position: absolute; left: calc(50% - 24px); top: -5px; color: #cde6eb; filter: drop-shadow(0 7px 5px #00000055); }
+.shark-orbit-1 .shark-fin { color: #80bdc9; }
+.shark-orbit-2 .shark-fin { color: #ffffff; }
+.shark-ripple { position: absolute; inset: 55px; border: 1px solid #bce3e54d; border-radius: 50%; animation: shark-ripple 3s ease-out infinite; }
+.shark-ripple-delayed { animation-delay: -1.5s; }
+.verdict-reveal { animation: verdict-arrive 650ms ease-out both; }
+@keyframes shark-circle { to { transform: rotate(360deg); } }
+@keyframes shark-ripple { from { transform: scale(0.6); opacity: 0.7; } to { transform: scale(1.8); opacity: 0; } }
+@keyframes verdict-arrive { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .shark-orbit, .shark-ripple, .verdict-reveal { animation: none; }
+  .shark-orbit-1 { transform: rotate(120deg); }
+  .shark-orbit-2 { transform: rotate(240deg); }
+  .shark-ripple-delayed { display: none; }
+}

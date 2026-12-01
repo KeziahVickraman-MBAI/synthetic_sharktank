@@ -15,6 +15,19 @@ export default function PanelStep({ session, onUpdate }: StepProps) {
   const [error, setError] = useState("");
   const [waiting, setWaiting] = useState(false);
   const asked = useRef(false);
+  const [introFinished, setIntroFinished] = useState(false);
+  const reveal = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const timer = setTimeout(() => setIntroFinished(true), motion.matches ? 0 : 4800);
+    const onMotionChange = () => { if (motion.matches) setIntroFinished(true); };
+    motion.addEventListener("change", onMotionChange);
+    return () => {
+      clearTimeout(timer);
+      motion.removeEventListener("change", onMotionChange);
+    };
+  }, []);
 
   function ask() {
     setError("");
@@ -32,13 +45,21 @@ export default function PanelStep({ session, onUpdate }: StepProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const ready = session.panel && !waiting;
+  const resultsAvailable = !!session.panel && !waiting;
+  const ready = resultsAvailable && introFinished;
+
+  useEffect(() => {
+    if (ready) reveal.current?.focus({ preventScroll: true });
+  }, [ready]);
 
   return (
     <div className="space-y-12">
       {ready ? (
         <>
-          <PanelResults session={session} />
+          <div ref={reveal} tabIndex={-1} aria-label="The Sharks’ verdicts" className="verdict-reveal outline-none">
+            <p className="mb-5 text-sm font-semibold uppercase tracking-widest text-action">The Sharks have spoken.</p>
+            <PanelResults session={session} />
+          </div>
           <div className="space-y-2 border-t border-rule pt-6">
             <button className="btn-primary" onClick={() => patch(session, { action: "panel_reviewed" }).then(onUpdate).catch((e) => setError(e.message))}>
               Choose your product
@@ -63,7 +84,11 @@ export default function PanelStep({ session, onUpdate }: StepProps) {
               </button>
             </p>
           ) : (
-            <SharksSwirling text="The panel is reviewing customer demand, business potential and how each product could be delivered." />
+            <SharksSwirling
+              text="Three Sharks. Three perspectives. Which pitch will survive the scrutiny?"
+              ready={resultsAvailable}
+              onSkip={!introFinished ? () => setIntroFinished(true) : undefined}
+            />
           )}
         </div>
       )}
