@@ -22,7 +22,7 @@ export default function QuestionsStep({ session, onUpdate }: StepProps) {
   // Autosave while typing, so the operator view can follow along.
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => patch({ ...session, answers: a }, { action: "set_answers", answers: a }).catch(() => {}), 700);
+    timer.current = setTimeout(() => patch({ ...session, answers: a }, { action: "set_answers", answers: a }).catch(() => setError("Your latest edit could not be saved. Check your connection, then use the main button to retry saving.")), 700);
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };

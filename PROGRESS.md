@@ -17,3 +17,7 @@ Added `/welcome` with an adapted, attributed Double Diamond diagram, expandable 
 Implemented one landing page, Discover → Define → combined Develop review/selection → combined Deliver verdict/choice → finished product brief. Existing welcome URLs preserve query parameters through a redirect. Existing session schema and research events retained; extra review events now accompany actual confirmations. Research navigation and data exports live in the operator area. Added printable, escaped HTML product brief; Claude/helper-skill workflows remain optional disclosures. Updated README.
 
 Verification: 8 journey/export regression tests pass; ESLint and production build pass. Browser visual/interaction verification remains unavailable.
+
+## Minimalist welcome and usability pass
+
+Restored the earlier split pitch-room welcome with compact Meet the Sharks / How it works sections. Actual cartoon shark avatars orbit upright. Added sticky plain-language stages, working status, stage scroll reset, and persistent one-step undo with guarded stage rollback. Autosave failures now surface recovery guidance. Nielsen review and remaining gaps: docs/usability-review.md.

@@ -1,6 +1,7 @@
 // The participant asks for an output slot (ideas, a regenerated card, the panel).
 // Source = AI: filled now. Source = operator: marked pending; the screen shows
 // "Generating…" and polls until the operator submits.
+import { checkpoint } from "@/lib/undo";
 import type { NextRequest } from "next/server";
 import { loadSession, saveSession } from "@/lib/store";
 import { handle } from "@/lib/api";
@@ -27,6 +28,7 @@ export async function POST(req: NextRequest) {
       if (s.panel) return s;
     } else throw new Error("Unknown slot");
 
+    if (slot === "regen") checkpoint(s, "replace pitch");
     await requestSlot(s, slot, ideaId);
     await saveSession(s);
     return s;

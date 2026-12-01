@@ -22,7 +22,7 @@ export default function Gate1Step({ session, onUpdate }: StepProps) {
 
   useEffect(() => {
     if (first.current) return void (first.current = false);
-    const t = setTimeout(() => patch({ ...session, problem: { ...session.problem, parts: p } }, { action: "set_problem", parts: p }).catch(() => {}), 700);
+    const t = setTimeout(() => patch({ ...session, problem: { ...session.problem, parts: p } }, { action: "set_problem", parts: p }).catch(() => setError("Your latest edit could not be saved. Check your connection, then use the main button to retry saving.")), 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p]);

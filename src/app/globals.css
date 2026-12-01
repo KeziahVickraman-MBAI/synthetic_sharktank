@@ -155,3 +155,13 @@ button:disabled { cursor: not-allowed; }
   .shark-orbit-2 { transform: rotate(240deg); }
   .shark-ripple-delayed { display: none; }
 }
+
+.shark-swimmer { position: absolute; left: calc(50% - 40px); top: -22px; animation: shark-upright 4.8s linear infinite; }
+.shark-swimmer-1 { animation-delay: -1.6s; }
+.shark-swimmer-2 { animation-delay: -3.2s; }
+@keyframes shark-upright { to { transform: rotate(-360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .shark-swimmer { animation: none; }
+  .shark-swimmer-1 { transform: rotate(-120deg); }
+  .shark-swimmer-2 { transform: rotate(-240deg); }
+}

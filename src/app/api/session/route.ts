@@ -1,5 +1,6 @@
 // Sessions: create (POST), read or list (GET), and every participant action (PATCH).
 // Every action is written to the session's event log, which the export includes.
+import { checkpoint, undoLast } from "@/lib/undo";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { EPHEMERAL_STORAGE, getSession, getSettings, listSessions, loadSession, newId, saveSession } from "@/lib/store";
@@ -84,7 +85,23 @@ export async function PATCH(req: NextRequest) {
       return i;
     };
 
+    const undoLabels: Record<string, string> = {
+      load_demo: "load example", confirm_answers: "build brief", confirm_problem: "confirm brief",
+      idea_edit: "edit pitch", idea_discard: "set pitch aside", idea_restore: "restore pitch",
+      toggle_select: "change selection", confirm_gate2: "send pitches to panel", gate3: "confirm product",
+      add_idea: "add pitch", remove_idea: "remove pitch", confirm_entry: "send pitches to panel",
+    };
+    if (undoLabels[body.action]) {
+      if (s.pending) throw new Error("Wait for the current generation to finish before changing your pitches.");
+      checkpoint(s, undoLabels[body.action]);
+    }
     switch (body.action) {
+      case "undo": {
+        const label = s.undo?.label;
+        undoLast(s);
+        logEvent(s, "action_undone", { label });
+        break;
+      }
       // ---------- Questions ----------
       case "set_answers": // autosave while typing (the operator view shows it live)
         for (const q of QUESTIONS) if (typeof body.answers?.[q.id] === "string") s.answers[q.id] = body.answers[q.id];

@@ -97,6 +97,7 @@ export interface ProblemParts {
 }
 
 export interface Session {
+  undo?: { label: string; state: import("./undo").UndoState };
   id: string;
   version: 3;
   created_at: string;

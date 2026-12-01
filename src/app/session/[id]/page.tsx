@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { api } from "@/lib/client";
 import type { Session } from "@/lib/schemas";
 import { currentStep } from "@/lib/flow";
+import JourneyControls from "@/components/JourneyControls";
 import ProgressBar from "@/components/ProgressBar";
 import QuestionsStep from "@/components/steps/QuestionsStep";
 import Gate1Step from "@/components/steps/Gate1Step";
@@ -55,6 +56,11 @@ async function fetchBest(id: string): Promise<Session> {
   return best;
 }
 
+function StagePosition({ step }: { step: string }) {
+  useEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [step]);
+  return null;
+}
+
 function SessionView() {
   const { id } = useParams<{ id: string }>();
   const [session, setSessionState] = useState<Session | null>(null);
@@ -100,10 +106,14 @@ function SessionView() {
   const step = currentStep(session);
   const View = STEP_VIEW[step];
   return (
-    <div className="space-y-10">
-      <ProgressBar session={session} current={step} />
+    <div className="space-y-6">
+      <StagePosition step={step} />
+      <div className="sticky top-0 z-20 bg-paper/95 py-2 backdrop-blur-sm">
+        <ProgressBar session={session} current={step} />
+        <JourneyControls session={session} onUpdate={setSession} />
+      </div>
       {/* key: remount each step so its local state starts fresh */}
-      <View key={step} session={session} onUpdate={setSession} />
+      <View key={`${step}:${session.events.filter(e => e.type === "action_undone").length}`} session={session} onUpdate={setSession} />
     </div>
   );
 }

@@ -36,3 +36,21 @@ test('accepted brief includes rationale, fallback validation guidance and operat
  const html=productBriefHTML({ideas:[{id:'a',name:'Chosen',pitch:'Useful'}],gate3:{chosen_id:'a',decision:'accepted'},panel:{recommendation:{idea_id:'a',rationale:'Fits supplier capabilities'},evaluations:[]},outputs_by:['operator']});
  assert.ok(html.includes('Fits supplier capabilities') && html.includes('willingness to pay') && html.includes('prepared by a team member'));
 });
+test('undo restores a decision without deleting the audit trail or producer history', () => {
+ const { checkpoint, undoLast } = require('../src/lib/undo.ts');
+ const s={...base,ideas:[],selected:['a'],answers:{q1:'Store'},events:[{type:'created'}],outputs_by:['operator'],pending:null};
+ checkpoint(s,'selection'); s.selected=['b']; s.events.push({type:'selected'});
+ undoLast(s);
+ assert.deepEqual(s.selected,['a']); assert.equal(s.events.length,2); assert.deepEqual(s.outputs_by,['operator']); assert.equal(s.undo,undefined);
+});
+test('undo cannot interrupt an output being generated', () => {
+ const { checkpoint, undoLast }=require('../src/lib/undo.ts');
+ const s={...base,ideas:[],selected:[],events:[],pending:null}; checkpoint(s,'selection'); s.pending={slot:'panel'};
+ assert.throws(()=>undoLast(s),/Wait/);
+});
+test('persisted undo clears optional build data created after the checkpoint', () => {
+ const { checkpoint, undoLast } = require('../src/lib/undo.ts');
+ let s={...base,ideas:[],selected:[],events:[],pending:null};
+ checkpoint(s,'confirm product'); s=JSON.parse(JSON.stringify(s)); s.sweep={mode:'cached'}; s.export={slug:'later'};
+ undoLast(s); assert.equal(s.sweep,undefined); assert.equal(s.export,undefined);
+});
