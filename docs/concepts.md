@@ -1,81 +1,47 @@
-# Concepts behind the platform
+# How the prototype works (plain language)
 
-A plain-language guide for teammates who did not write the code. The spec is in
-[ideation_part1c.md](../ideation_part1c.md); the switches are in
-[config/modules.ts](../config/modules.ts).
+For teammates who did not write the code. Current scope: the v3 revision brief.
 
-## The backbone: the double diamond
+## One job
+Help a small e-commerce seller come up with a **new physical product** for their store. Our demo
+seller sells AI-powered consumer gadgets (voice transcribers and pet companions are examples of that
+space, not products we picked).
 
-Every screen shows two diamonds. Each diamond first **opens up** (diverge) and then
-**narrows down** (converge).
+## Two phases, three human gates
+- **Phase 1, Ideation:** six questions → **Gate 1** (confirm or edit the problem statement) → three
+  product proposals → **Gate 2** (keep, edit, discard or regenerate cards; choose 1–3 for the panel).
+- **Phase 2, Shark Panel:** three Sharks judge the ideas → **Gate 3** (accept the recommendation or
+  override it and say why) → final recommendation.
 
-| Phase | Mode | What happens in the app | AI tone |
-|---|---|---|---|
-| Discover | Diverge | Intake interview, summary, observations and insights | Play mode |
-| Define | Converge | Pick one "How might we" problem statement | Discipline mode |
-| Develop | Diverge | Business Model Mutation: baseline, then ideas NEAR to FAR | Play mode |
-| Deliver | Converge | (next round) Shark Tank, revision, prototype | Discipline mode |
+The gates are where the human stays in charge. Everything decided at a gate is logged, which gives us
+evidence on how much people edit, discard or override the AI (and whether they simply accept it).
 
-**Play mode vs Discipline mode.** Csikszentmihalyi (1996) found that creative people
-combine playfulness with discipline, and divergent with convergent thinking. We copy
-that: in diverge phases every prompt gets the Play text (encouraging, no criticism);
-in converge phases it gets the Discipline text (rigorous, evidence only). The texts
-are versioned prompt files: `prompts/mode_play.v*.md` and `prompts/mode_discipline.v*.md`.
+## Ideation methods
+Each of the three ideas must use a different creative method, named on the card:
+**TRIZ** (an inventive principle), **SCAMPER** (substitute, combine, adapt...), **Analogy** (borrow from an
+unrelated domain), or **Random word** (force a connection with a random word).
 
-## Modules built in this round (Round 1: M1 to M4)
+## The Shark Panel and the DVF rubric
+Three fixed Sharks: **Mei Lin Tan** (E-commerce Specialist), **Arjun Rao** (Operations & Finance),
+**Sofia Reyes** (Market Acceptance). Each scores every idea 1–5 on nine criteria:
 
-### M1. "How might we" framing (`hmw_framing`), Define
-After the interview, the AI drafts 2 or 3 problem statements in the form "How might
-we help [user] do [X] so that [Y]?". You pick one, edit it, or write your own.
-All ideas must then answer that statement.
-*Why:* a good problem statement focuses ideation (Stanford d.school, problem
-statement step). *Recorded:* the drafts, the chosen statement, which draft it came
-from, and whether you edited it.
+- **Desirability:** D1 clear customer pain · D2 differentiation from existing listings · D3 fit with current customers
+- **Viability:** V1 margin potential · V2 repeat purchase / bundling · V3 shipping & returns risk (higher = lower risk)
+- **Feasibility:** F1 sourceable via current supplier setup · F2 regulatory/safety complexity (higher = simpler) · F3 time to first batch
 
-### M2. Observations vs insights (`observations_insights`), Discover
-Two columns. Left: **what you told us** (facts, close to your own words). Right:
-**what this might mean** (interpretations). You accept, edit or reject each insight.
-Only kept insights reach the later prompts.
-*Why:* design thinking separates seeing from interpreting. *Recorded:* insights
-proposed, accepted, edited and rejected. *Report angle:* is the AI better at
-observations than at insights?
+D, V and F are each the Sharks' average for that group (out of 15); the total is out of 45. The highest
+total is recommended (ties go to higher Desirability). The rubric is a placeholder; anchors for 1, 3 and 5
+are in `config/rubric.ts` and show on hover in the app.
 
-### M3. Story probing (`story_probing`), Discover
-When an answer is vague or generic ("competition", "SMEs"), the interviewer asks a
-follow-up instead of moving on: why, why not, how, or "tell me about a specific time
-when...". Probes are shown indented with a "Digging deeper" label. They have their
-own budget (`max_probes` in `config/intake_topics.json`) and never probe a probe.
-*Why:* stories reveal more than labels (design thinking slides, from Five Whys to
-"tell me a story"). *Recorded:* number of probes and the answer that triggered each.
+**Blind judging:** the Sharks see only the idea's content, never who produced it (AI, operator or
+participant), and never the ideation method. That is what lets us compare the three test conditions.
 
-### M4. Desirability-only ideation (`desirability_only`), Develop
-While generating, ideas are shaped only by what customers would want. Cost,
-feasibility, viability and regulation are kept out, and the "make more practical"
-button is locked until Deliver.
-*Why:* judging feasibility too early kills unusual ideas (design thinking slides:
-desirability, feasibility, viability). *Recorded:* every generation call scans its
-ideas for feasibility words ("cost", "margin", "regulation"...) and logs the hits.
-A hit is a flag for a human to check, not proof of a violation.
+## Test conditions
+Every session is labelled **Human-only**, **ChatGPT** or **Our tool**. Human-only and ChatGPT ideas are
+entered on **Score an idea** and judged by the same panel, rubric and seller context (use the demo case).
 
-## Modules planned for later rounds
-
-| Code | Module | Phase | Concept |
-|---|---|---|---|
-| M5 | Human-picked distant analogies | Develop | Hofstadter & Sander via Mitchell; Bubeck et al. |
-| M6 | Second generation technique (Drucker, random stimulus) | Develop | Drucker (2002); de Bono |
-| M7 | Boden label check | Deliver | Boden's three types of creativity |
-| M8 | Predict before verdict | Deliver | Cognitive surrender (Shaw & Nave) |
-| M9 | Real-world sense check | Deliver | Mitchell (2019); Bender & Koller (2020) |
-| M10 | Problem-or-solution revision | Deliver | Co-evolution of problem and solution |
-| O1–O7 | Incubation, experience framing, reverse brainstorm, JTBD, ERRC, premortem, assumption map | various | see part 1c |
-
-## How to run an experiment
-
-1. Open `config/modules.ts`, set `on: true/false` for the modules you want, save.
-2. Start a **new** session. Sessions keep the module set they were created with
-   (shown as M1, M2... chips at the top of the session).
-3. Look at **Run log → Module evidence** for that session, and add an entry to
-   [iteration-log.md](iteration-log.md).
-
-A module only counts as active when it is both `on` and `built`, so the log never
-claims a module ran when its code does not exist yet.
+## Wizard of Oz
+Before (or without) the AI, a teammate can play the AI from a hidden operator screen. The participant
+sees "Generating…" until the operator submits, and the result looks exactly like AI output. At the end,
+a debrief note tells participants that a person produced some outputs. Sessions record exactly which
+outputs came from the operator and which from the AI.

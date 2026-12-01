@@ -19,6 +19,31 @@ Template:
 
 ---
 
+## 2026-12-01: Version 3, narrowed scope with human gates and Wizard of Oz (revision brief)
+
+- **Version:** app v3. New prompts `product_ideas` v1.0, `shark_evaluate` v1.0,
+  `panel_recommendation` v1.0. All v1/v2 prompts moved to `prompts/archive/` (kept as process evidence).
+- **What we changed and why:**
+  - **Scope narrowed to one job:** a new physical product for an e-commerce seller. Removed the
+    Path A / Path B choice, the adaptive interview, insights, mutation and the module system. A focused
+    demo that works end to end in ~2 weeks beats a broad platform.
+  - **Questionnaire reduced to 6 fixed questions** with a "Load demo case" button, so every test starts
+    from the same inputs.
+  - **Three visible human gates** (problem statement, idea selection, final choice). Gate 1 is drafted
+    by a template from the answers, not by AI, so every condition starts identically.
+  - **Exactly three ideas, each from a different named method** (TRIZ, SCAMPER, analogy, random word),
+    with identical card fields so ideas are comparable.
+  - **Shark Panel with a transparent DVF rubric.** One AI call per Shark, so each persona judges
+    independently; ranking is computed by code from the scores, and the AI only writes the rationale.
+  - **Wizard-of-Oz mode:** every output slot can be filled by a teammate or by the AI with the same
+    data shape, so we can test the experience before trusting the AI, and swap later without changing screens.
+  - **Test conditions and Score an idea:** Human-only and ChatGPT ideas are judged by the same panel
+    and rubric, blind to their source.
+  - **Full session logging and export** (JSON and CSV) of answers, gate decisions, scores, final choice
+    and override reasons.
+- **Linked concepts:** human-in-the-loop gates (cognitive surrender); desirability / viability /
+  feasibility; Wizard-of-Oz prototyping; TRIZ, SCAMPER, analogy, random stimulus.
+
 ## 2026-11-30: Version 2, the double diamond backbone (part 1c, Phase 1)
 
 - **Version:** app v2. New prompts `observations_insights` v1.0, `hmw_draft` v1.0,

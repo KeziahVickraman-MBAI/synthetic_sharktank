@@ -1,89 +1,84 @@
 # Synthetic Shark Tank
 
-AI ideation platform for Singapore SMEs and aspiring founders (MGMT6114 group project).
-Spec: [ideation_part1.md](ideation_part1.md) (platform), [ideation_part1b.md](ideation_part1b.md) (data sources),
-[ideation_part1c.md](ideation_part1c.md) (concepts and the double diamond).
-Concepts in plain language: [docs/concepts.md](docs/concepts.md). Process log: [docs/iteration-log.md](docs/iteration-log.md).
+Helps an e-commerce seller ideate a **new physical product** for their store, then puts the ideas
+in front of a panel of three Sharks. MGMT6114 group project.
+
+Plain-language guide: [docs/concepts.md](docs/concepts.md). Process log: [docs/iteration-log.md](docs/iteration-log.md).
+Earlier specs (`ideation_part1*.md`) describe the broader v1/v2 platform; the current scope is the revision brief (v3).
 
 ## Run it
 
 ```bash
 npm install
-cp .env.local.example .env.local   # then add your ANTHROPIC_API_KEY
+cp .env.local.example .env.local   # optional: add ANTHROPIC_API_KEY
 npm run dev                         # http://localhost:3000
 ```
 
-**Demo mode:** with no `ANTHROPIC_API_KEY` (or `MOCK_AI=true`), the app runs on scripted sample
-answers from `src/lib/mock.ts` so you can click through the whole flow for free. A gold banner
-shows on every page, and demo sessions and log entries are flagged `mock: true`. Exclude them
-from any analysis.
+## The flow
 
-`ANTHROPIC_MODEL` in `.env.local` picks the model (default `claude-opus-5-5`). Restart the dev
-server after changing `.env.local`.
+Questions → **Gate 1** → Three Ideas → **Gate 2** → Shark Panel → **Gate 3** → Recommendation
 
-**On Vercel:** the project folder is read-only there, so sessions and the run log are written to
-`/tmp`. That storage is **temporary**: it is wiped when the server instance recycles and is not
-shared between instances, so a session can disappear. Use the deployed app for demos; run real
-experiments locally (or add a hosted store) so the data for the report is kept. Set
-`ANTHROPIC_API_KEY` in the Vercel project's environment variables, or it runs in demo mode.
+| Screen | What happens |
+|---|---|
+| Home | Pick the **session condition** (Human-only / ChatGPT / Our tool). Our tool → full flow; the other two → Score an idea. |
+| Questions | 6 questions on one screen. **Load demo case** fills in the example seller. |
+| Gate 1 | Answers become an editable "How might we create a new product for … that … so that …?". Must be confirmed. |
+| Three Ideas | "Generating…", then exactly three cards (name, pitch, target customer, problem, differentiation, price, ideation method). |
+| Gate 2 | Keep / edit / discard / regenerate any card; select 1–3 for the panel. |
+| Shark Panel | Three Sharks score every idea on the 9-criterion DVF rubric, with verdicts and tough questions. Results table, ranked list, "Focus on this first". "How we score" panel with hover anchors. |
+| Gate 3 | Accept the recommendation or override it with a reason. |
+| Recommendation | Final choice, Wizard-of-Oz debrief note (when an operator produced outputs), export JSON / CSV. |
+| Score an idea (`/score`) | Enter any 1–3 ideas and run them through the same panel and rubric. |
+| Process history (`/history`) | Sketches, whiteboard photos and earlier prompts in date order. |
 
-## What is built
+## Wizard-of-Oz mode (hidden)
 
-The flow follows the **double diamond** (shown at the top of every session screen):
+- **Operator dashboard:** `/operator` (not linked anywhere). Settings toggle **Source = Operator | AI**
+  for new sessions; list of sessions, highlighting those waiting for the operator.
+- **Operator view of one session:** `/operator/<session id>`, or press **Ctrl+Shift+O** on the participant's screen.
+  Shows the participant's answers live and, when they are waiting, structured fields for the three ideas,
+  a regenerated card, or all Shark scores, verdicts, questions and the rationale. "Insert sample" fills
+  the demo case; "Let the AI fill this" hands a waiting output to the AI. Each session's source can be switched there.
+- The participant sees the same "Generating…" screen and the same results whichever source filled them.
+- Every output slot is filled by one function per slot (`src/lib/slots.ts`) with the same data shape,
+  whether it came from the operator or the AI.
 
-| Phase | Mode / AI tone | Steps |
-|---|---|---|
-| Discover | Diverge / Play | Path selection (A existing SME, B aspiring founder); adaptive intake with **story probing (M3)**; editable summary; **observations vs insights (M2)** |
-| Define | Converge / Discipline | **"How might we" problem statement (M1)**: pick, edit or write your own |
-| Develop | Diverge / Play | Business Model Mutation: baseline in 7 blocks, then 8 ideas (3 NEAR, 3 STRETCH, 2 FAR) aimed at the problem statement, under **desirability-only rules (M4)** |
-| Deliver | Converge / Discipline | Next round: Shark Tank tournament, revision, prototype |
+**Run a Wizard-of-Oz test on two devices (Vercel):** the operator and the participant must share storage.
+In the Vercel project, add **Upstash Redis** from the Marketplace (free tier) and connect it; it sets
+`KV_REST_API_URL` and `KV_REST_API_TOKEN`, which the app detects automatically. Without it, Vercel only has
+temporary `/tmp` storage that is not shared between server instances (the operator page warns about this).
+Locally, everything is stored in `data/` and works without setup.
 
-Idea cards: star, edit, delete (soft), push further, make more practical (locked until Deliver
-while M4 is on), add my own idea. Run log at `/log`, with a **Module evidence** panel per session
-(probes, insights kept or rejected, HMW choice, feasibility-word flags).
+**AI source without an API key** returns scripted sample outputs for the demo case (demo mode, shown on `/operator`).
 
-Coming later: context pull with web search (part 1b), loop-backs, M5 to M10, tournament,
-revision, prototype, baseline mode, blind human rating, comparison dashboard, export.
+## Logging and export
 
-## Modules (experiments)
-
-All toggles are in `config/modules.ts`, each with its concept and source. Set `on: true/false`
-and start a new session; each session stores the module set it was created with (M1, M2... chips
-on the session screen, `modules_active` in every run log entry). See [docs/concepts.md](docs/concepts.md).
+Each session stores: condition, source, questionnaire answers (and whether the demo case was used),
+the Gate 1 draft vs final statement, every card with who produced it, every keep / edit / discard /
+regenerate action, the Gate 2 selection, all scores and verdicts, the final choice and any override
+reason, as a timestamped event log. Export from the Recommendation screen or `/operator`:
+JSON (everything, plus the AI calls) or CSV (one row per score, for spreadsheets).
+Every AI call is also logged with its full prompt and output at `/log`.
 
 ## Where things live
 
 | What | Where |
 |---|---|
-| Prompts (one file per version) | `prompts/<id>.v<major>.<minor>.md` |
-| Pin an older prompt version | `prompts/active.json`, e.g. `{ "mutate_generate": "1.0" }` |
-| Module toggles and generation technique | `config/modules.ts` |
-| Double diamond phases and steps | `src/lib/diamond.ts` |
-| Module evidence for the report | `src/lib/metrics.ts` |
-| Play / Discipline tone, module rules | `prompts/mode_*.md`, `prompts/rule_*.md` |
-| Mutation operators | `config/operators.json` |
-| Intake topics, question and probe limits, idea mix | `config/intake_topics.json` |
-| Sessions | `data/sessions/<id>.json` (local only, gitignored) |
-| Every AI call | `data/runlog.jsonl` (local only, gitignored) |
-| The single function that calls Claude | `src/lib/llm.ts` |
+| The 6 questions and the demo case | `config/questions.ts` |
+| The 3 Sharks | `config/sharks.ts` |
+| DVF rubric and anchors (placeholder) | `config/rubric.ts` |
+| Prompts (one file per version) | `prompts/<id>.v<major>.<minor>.md`; old v1/v2 prompts in `prompts/archive/` |
+| Steps, gates, scoring and ranking | `src/lib/flow.ts` |
+| Output slots (operator or AI) | `src/lib/slots.ts` |
+| Storage (files or Upstash Redis) | `src/lib/store.ts` |
+| The single function that calls Claude | `src/lib/llm.ts` (temperature is not set: fixed at the API default) |
 
 ## Changing a prompt
 
-1. Copy the file, e.g. `mutate_generate.v1.0.md` to `mutate_generate.v1.1.md`. Never edit an old version.
-2. Update `version`, `date` and `changelog` in the header, then edit the text.
-3. The newest version is used automatically (or pin one in `prompts/active.json`).
-4. Add an entry to `docs/iteration-log.md`: what you changed, why, and what you observed.
-
-Every run log entry and every session records which prompt versions were used.
-
-## Rules the code follows
-
-- The Anthropic API is called only from server routes (`src/app/api/*`). The key never reaches the browser.
-- Each idea's `source` (platform / baseline / human / hybrid) is stored internally and never
-  put into a prompt (see `ideaText()` in `src/lib/format.ts`).
-- Ideas are never hard-deleted; "Delete" hides them and they can be restored.
+Copy e.g. `product_ideas.v1.0.md` to `product_ideas.v1.1.md` (never edit an old version), update the
+header, edit, and add an entry to `docs/iteration-log.md`. The newest version is used automatically
+(or pin one in `prompts/active.json`).
 
 ## Working as a team
 
-One git branch per experiment (e.g. `exp/round2-human-analogy`), with commit messages that say
-what changed and why. The history is evidence for the development-process section of the report.
+One git branch per experiment, with commit messages that say what changed and why.

@@ -9,12 +9,11 @@ import { loadPrompt, render } from "./prompts";
 import { appendRunLog, newId } from "./store";
 import type { Session } from "./schemas";
 import { mockResponse } from "./mock";
-import { isActive, phaseOf, type PhaseId } from "./diamond";
-import type { ModuleId } from "../../config/modules";
 
 const client = new Anthropic(); // reads ANTHROPIC_API_KEY from .env.local
 
-/** DEMO MODE: no API key (or MOCK_AI=true) -> scripted answers from mock.ts, flagged in the log. */
+/** DEMO MODE: no API key (or MOCK_AI=true) -> scripted answers from mock.ts, flagged in the log.
+ *  Temperature is not set anywhere: it stays fixed at the API default for this prototype. */
 export const MOCK = process.env.MOCK_AI === "true" || !process.env.ANTHROPIC_API_KEY;
 export const MODEL = MOCK ? "demo-mode" : process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
 
@@ -24,8 +23,6 @@ interface CallArgs<T extends z.ZodType> {
   /** The caller saves the session afterwards; we record the prompt version on it. */
   session: Session;
   stage: string; // e.g. "intake", "generation"
-  /** Double diamond phase. Decides the tone: Play mode (diverge) or Discipline mode (converge). */
-  phase: PhaseId;
   promptId: string;
   vars: Record<string, string>;
   schema: T;
@@ -36,31 +33,10 @@ interface CallArgs<T extends z.ZodType> {
   annotate?: (data: z.infer<T>) => Record<string, unknown>;
 }
 
-/**
- * Text of a versioned prompt snippet (e.g. prompts/mode_play.v1.0.md), recording
- * its version on the session like any other prompt.
- */
-function snippet(session: Session, id: string): string {
-  const p = loadPrompt(id);
-  session.prompt_versions_used[p.id] = p.version;
-  return p.system;
-}
-
-/**
- * A module's prompt rule (prompts/rule_<module>.v*.md) if the module is active
- * for this session, otherwise "" so the rule simply disappears from the prompt.
- */
-export function moduleRule(session: Session, moduleId: ModuleId): string {
-  return isActive(session, moduleId) ? snippet(session, `rule_${moduleId}`) : "";
-}
-
 export class LLMError extends Error {}
 
 export async function callClaude<T extends z.ZodType>(args: CallArgs<T>): Promise<z.infer<T>> {
   const prompt = loadPrompt(args.promptId);
-  const phase = phaseOf(args.phase);
-  // Play mode / Discipline mode text, available to every prompt as {{mode_guidance}}.
-  args.vars = { ...args.vars, mode_guidance: snippet(args.session, `mode_${phase.tone}`) };
   const system = render(prompt.system, args.vars);
   const user = render(prompt.user, args.vars);
   const effort: Effort = args.effort ?? "medium";
@@ -79,10 +55,7 @@ export async function callClaude<T extends z.ZodType>(args: CallArgs<T>): Promis
       timestamp: new Date().toISOString(),
       session_id: args.session.id,
       stage: args.stage,
-      phase: phase.id,
-      mode: phase.tone,
-      modules_active: args.session.modules ?? [],
-      technique: args.session.technique ?? null,
+      condition: args.session.condition,
       prompt_id: prompt.id,
       prompt_version: prompt.version,
       prompt_file: prompt.file,
@@ -141,7 +114,7 @@ export async function callClaude<T extends z.ZodType>(args: CallArgs<T>): Promis
 
     logEntry.ok = data !== null;
     if (data === null) logEntry.error = lastError;
-    appendRunLog(logEntry);
+    await appendRunLog(logEntry);
 
     if (data !== null) {
       args.session.prompt_versions_used[prompt.id] = prompt.version;

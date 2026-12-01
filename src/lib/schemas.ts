@@ -1,161 +1,121 @@
 // Data shapes for the whole app. The "...Output" schemas are what we ask the
 // model to return (sent to the API as JSON Schema, then re-checked with zod).
+// The SAME shapes are filled by the Wizard-of-Oz operator, so user screens
+// never know (or care) who produced an output.
 import { z } from "zod";
+import type { Answers } from "../../config/questions";
+import type { CriterionId } from "../../config/rubric";
+import type { SharkId } from "../../config/sharks";
 
-// ---------- What the model returns ----------
+// ---------- What the model (or the operator) returns ----------
 
-export const IntakeQuestionOutput = z.object({
-  done: z.boolean().describe("true when enough has been learned to stop asking"),
-  topic: z.string().describe("which intake topic this question covers"),
-  question: z.string(),
-  input_type: z.enum(["choice", "multi_choice", "text"]),
-  options: z.array(z.string()).describe("answer options for choice types; empty for text"),
-  why_asking: z.string().describe("one short line shown to the user explaining the question"),
-  is_probe: z.boolean().describe("true if this is a follow-up probe on a vague or generic earlier answer"),
-  probe_reason: z.string().describe("for probes: which answer was vague and why; empty otherwise"),
-});
-export type IntakeQuestion = z.infer<typeof IntakeQuestionOutput>;
+export const METHODS = ["TRIZ", "SCAMPER", "Analogy", "Random word"] as const;
 
-export const IntakeSummaryOutput = z.object({
-  summary: z.string().describe("the intake summary as short markdown bullet points"),
-});
-
-// M2: observations (what the person said) vs insights (what it might mean).
-export const ObservationsInsightsOutput = z.object({
-  observations: z.array(z.string()).describe("facts the person actually said, close to their own words"),
-  insights: z.array(
-    z.object({
-      text: z.string().describe("an interpretation: what the observations might mean"),
-      based_on: z.array(z.number().int()).describe("1-based numbers of the observations this insight comes from"),
-    }),
-  ),
-});
-
-// M1: "How might we" problem statements.
-export const HmwOutput = z.object({
-  statements: z.array(
-    z.object({
-      text: z.string().describe('"How might we help [user] do [X] so that [Y]?"'),
-      rationale: z.string().describe("one line: which observations or insights this comes from"),
-    }),
-  ),
-});
-
-export const BLOCK_KEYS = [
-  "customer",
-  "value_proposition",
-  "channel",
-  "revenue_model",
-  "key_resources",
-  "partners",
-  "cost_structure",
-] as const;
-export type BlockKey = (typeof BLOCK_KEYS)[number];
-
-export const BaselineModelOutput = z.object({
-  title: z.string().describe("short name for the baseline business"),
-  customer: z.string(),
-  value_proposition: z.string(),
-  channel: z.string(),
-  revenue_model: z.string(),
-  key_resources: z.string(),
-  partners: z.string(),
-  cost_structure: z.string(),
-});
-export type BaselineModel = z.infer<typeof BaselineModelOutput>;
-
-export const OPERATORS = [
-  "SEGMENT",
-  "INVERT_WHO_PAYS",
-  "DISTANT_ANALOGY",
-  "BUNDLE_UNBUNDLE",
-  "BLESSING_IN_DISGUISE",
-  "SERVITISE",
-  "SHIFT_CUSTOMER",
-] as const;
-export const DISTANCES = ["NEAR", "STRETCH", "FAR"] as const;
-
-export const IdeaFieldsOutput = z.object({
+export const IdeaOutput = z.object({
   name: z.string(),
   pitch: z.string().describe("one-line pitch"),
   target_customer: z.string(),
-  value_proposition: z.string(),
-  revenue_model: z.string().describe("how it makes money"),
-  why_now: z.string(),
-  operators: z.array(z.enum(OPERATORS)),
-  blocks_mutated: z.array(z.enum(BLOCK_KEYS)),
-  mutation_note: z.string().describe("one line: what changed from the baseline and how"),
-  distance: z.enum(DISTANCES),
-  core_twist: z.string().describe("the single novel element that makes it original"),
-  riskiest_assumption: z.string(),
+  problem_solved: z.string(),
+  differentiation: z.string().describe("how it is different from existing listings"),
+  price_point: z.string().describe("rough retail price in SGD, e.g. 'SGD 49–59'"),
+  method: z.enum(METHODS),
+  method_detail: z.string().describe("the specific move, e.g. 'Principle 1: Segmentation', 'Combine', 'like a Tamagotchi', 'lighthouse'"),
 });
-export type IdeaFields = z.infer<typeof IdeaFieldsOutput>;
+export type IdeaFields = z.infer<typeof IdeaOutput>;
+export const IdeasOutput = z.object({ ideas: z.array(IdeaOutput) });
 
-export const IdeasOutput = z.object({ ideas: z.array(IdeaFieldsOutput) });
+export const SCORE_KEYS = ["D1", "D2", "D3", "V1", "V2", "V3", "F1", "F2", "F3"] as const;
+const Scores = z.object(Object.fromEntries(SCORE_KEYS.map((k) => [k, z.number().int()])) as Record<CriterionId, z.ZodNumber>);
+
+export const SharkEvalOutput = z.object({
+  evaluations: z.array(
+    z.object({
+      idea_number: z.number().int().describe("the number of the idea, as given"),
+      scores: Scores,
+      verdict: z.string().describe("2-3 sentences"),
+      tough_question: z.string().describe("one tough question for the seller"),
+    }),
+  ),
+});
+
+export const RecommendationOutput = z.object({
+  rationale: z.string().describe("one paragraph"),
+});
 
 // ---------- Stored session ----------
 
-export type PathId = "A" | "B";
-// platform = generated by our method; baseline = plain-prompt baseline (Phase 3);
-// human = typed by the user; hybrid = a human idea later transformed by the AI.
-export type IdeaSource = "platform" | "baseline" | "human" | "hybrid";
+export type Condition = "human_only" | "chatgpt" | "our_tool";
+export const CONDITIONS: { id: Condition; label: string }[] = [
+  { id: "human_only", label: "Human-only" },
+  { id: "chatgpt", label: "ChatGPT" },
+  { id: "our_tool", label: "Our tool" },
+];
+export type Source = "operator" | "ai";
+export type Producer = Source | "participant";
 
-export interface IntakeTurn {
-  q: IntakeQuestion;
-  answer: string | null; // null = skipped
-}
-
-export interface Idea extends Omit<IdeaFields, "distance"> {
+export interface Idea extends IdeaFields {
   id: string;
-  distance: IdeaFields["distance"] | "UNSET"; // human ideas may be unlabelled
-  // Internal only. Never sent to judges or generation prompts.
-  source: IdeaSource;
-  starred: boolean;
-  version: number;
-  parent_id: string | null;
-  derived_by: string | null; // e.g. "push_further", "make_practical"
-  edited_by_user: boolean; // true if a person changed an AI-written idea
-  deleted: boolean; // soft delete, so the record stays for the report
+  origin: Producer; // who produced it (internal; never shown to sharks)
+  status: "new" | "kept" | "edited" | "discarded" | "replaced";
+  replaces: string | null; // regenerated card: the idea it replaced
   created_at: string;
-  technique?: string | null; // M6: generation technique that produced it (null for human ideas)
 }
 
-export type InsightStatus = "pending" | "accepted" | "edited" | "rejected";
-export interface Insight {
-  id: string;
-  text: string; // current text (edited by the user if status = "edited")
-  original: string; // what the AI proposed
-  based_on: number[];
-  status: InsightStatus;
+export interface Evaluation {
+  shark_id: SharkId;
+  idea_id: string;
+  scores: Record<CriterionId, number>;
+  verdict: string;
+  question: string;
+}
+
+export interface Panel {
+  evaluations: Evaluation[];
+  recommendation: { idea_id: string; rationale: string };
+  filled_by: Source;
+  created_at: string;
+}
+
+export type Slot = "ideas" | "regen" | "panel";
+export interface Pending {
+  slot: Slot;
+  idea_id?: string; // for regen: the card being replaced
+  requested_at: string;
+}
+
+export interface SessionEvent {
+  at: string;
+  type: string;
+  detail?: unknown;
+}
+
+export interface ProblemParts {
+  customer: string;
+  need: string;
+  goal: string;
 }
 
 export interface Session {
   id: string;
+  version: 3;
   created_at: string;
-  path: PathId;
-  intake: {
-    turns: IntakeTurn[];
-    pending_question: IntakeQuestion | null; // asked but not yet answered
-    finished: boolean;
-    has_own_idea: boolean | null;
-    own_idea_text: string;
-    summary: string;
-    summary_confirmed: boolean;
-  };
-  // M2 (Discover): observations and insights, confirmed by the user.
-  discover?: { observations: string[]; insights: Insight[]; confirmed: boolean } | null;
-  // M1 (Define): drafted "How might we" statements and the one the user chose.
-  define?: {
-    drafts: { text: string; rationale: string }[];
-    chosen: string;
-    chosen_from: number | null; // index of the draft it started from; null = written by the user
-    edited: boolean; // user changed the draft's wording
-    confirmed: boolean;
-  } | null;
-  baseline: BaselineModel | null;
+  kind: "flow" | "score"; // flow = our tool; score = "Score an idea" for any condition
+  condition: Condition;
+  source: Source; // who fills output slots: Wizard-of-Oz operator or the AI
+  mock: boolean; // AI source without an API key: scripted demo answers
+  answers: Answers;
+  demo_case_loaded: boolean;
+  answers_confirmed: boolean;
+  problem: { draft: ProblemParts; parts: ProblemParts; text: string; confirmed: boolean };
   ideas: Idea[];
-  prompt_versions_used: Record<string, string>; // promptId -> version
-  mock: boolean; // created in DEMO MODE (scripted answers, not real AI output)
-  modules?: string[]; // active module ids when the session was created (config/modules.ts)
-  technique?: string; // M6 generation technique for this session
+  ideas_reviewed: boolean;
+  selected: string[];
+  gate2_confirmed: boolean;
+  pending: Pending | null;
+  panel: Panel | null;
+  panel_reviewed: boolean;
+  gate3: { decision: "accepted" | "override"; chosen_id: string; reason: string } | null;
+  outputs_by: Producer[]; // every producer of an output, for the debrief note
+  events: SessionEvent[];
+  prompt_versions_used: Record<string, string>;
 }

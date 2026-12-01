@@ -1,0 +1,122 @@
+"use client";
+// GATE 2: keep, edit, discard or regenerate any card; select 1-3 for the Shark Panel.
+import { useState } from "react";
+import { visibleIdeas } from "@/lib/flow";
+import type { Session } from "@/lib/schemas";
+import IdeaCard from "../IdeaCard";
+import IdeaForm from "../IdeaForm";
+import Generating from "../Generating";
+import { generate, patch, type StepProps } from "./common";
+
+const STATUS_LABEL: Record<string, string> = { kept: "Kept", edited: "Edited", discarded: "Discarded", new: "" };
+
+export default function Gate2Step({ session, onUpdate }: StepProps) {
+  const [editing, setEditing] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [regenLocal, setRegenLocal] = useState<string | null>(null); // AI source: show Generating… while the call runs
+
+  async function run(fn: () => Promise<Session>) {
+    setBusy(true);
+    setError("");
+    try {
+      onUpdate(await fn());
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const ideas = visibleIdeas(session);
+  const regenId = session.pending?.slot === "regen" ? session.pending.idea_id : regenLocal;
+  const n = session.selected.length;
+
+  return (
+    <div className="space-y-6">
+      <div className="max-w-3xl">
+        <div className="kicker">Gate 2 · Your decision</div>
+        <h2 className="display text-5xl mt-1">Which ideas face the Sharks?</h2>
+        <p className="text-sm text-muted mt-2">
+          Keep, edit, discard or regenerate any card. Then select one to three ideas for the Shark Panel.
+        </p>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        {ideas.map((i, idx) => {
+          if (i.id === regenId) return <Generating key={i.id} text={`Replacing “${i.name}” with a new idea.`} />;
+          if (editing === i.id)
+            return (
+              <IdeaForm
+                key={i.id}
+                title={`Edit: ${i.name}`}
+                initial={i}
+                onCancel={() => setEditing(null)}
+                onSave={(fields) => run(async () => {
+                  const s = await patch(session, { action: "idea_edit", ideaId: i.id, fields });
+                  setEditing(null);
+                  return s;
+                })}
+              />
+            );
+          const selected = session.selected.includes(i.id);
+          const discarded = i.status === "discarded";
+          return (
+            <IdeaCard
+              key={i.id}
+              idea={i}
+              number={idx + 1}
+              tone={selected ? "selected" : discarded ? "dim" : "default"}
+              badge={STATUS_LABEL[i.status] ? <span className="chip">{STATUS_LABEL[i.status]}</span> : undefined}
+            >
+              {discarded ? (
+                <button className="btn" disabled={busy} onClick={() => run(() => patch(session, { action: "idea_restore", ideaId: i.id }))}>
+                  ↺ Restore
+                </button>
+              ) : (
+                <>
+                  <button
+                    className={`btn ${selected ? "btn-selected" : ""}`}
+                    disabled={busy || (!selected && n >= 3)}
+                    onClick={() => run(() => patch(session, { action: "toggle_select", ideaId: i.id }))}
+                  >
+                    {selected ? "✓ Selected for panel" : "Select for panel"}
+                  </button>
+                  <button className={`btn ${i.status === "kept" ? "btn-selected" : ""}`} disabled={busy} onClick={() => run(() => patch(session, { action: "idea_keep", ideaId: i.id }))}>
+                    Keep
+                  </button>
+                  <button className="btn" disabled={busy} onClick={() => setEditing(i.id)}>
+                    Edit
+                  </button>
+                  <button className="btn" disabled={busy || !!session.pending} onClick={() => {
+                      setRegenLocal(i.id);
+                      run(() => generate(session, "regen", i.id)).finally(() => setRegenLocal(null));
+                    }}>
+                    ↻ Regenerate
+                  </button>
+                  <button className="btn hover:border-far/60! hover:text-far!" disabled={busy} onClick={() => run(() => patch(session, { action: "idea_discard", ideaId: i.id }))}>
+                    Discard
+                  </button>
+                </>
+              )}
+            </IdeaCard>
+          );
+        })}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          className="btn-primary"
+          disabled={busy || n < 1 || !!session.pending}
+          onClick={() =>
+            run(() => patch(session, { action: "confirm_gate2" })) // the panel screen starts the evaluation
+          }
+        >
+          Send {n || ""} idea{n === 1 ? "" : "s"} to the Shark Panel →
+        </button>
+        <span className="text-xs text-muted">{n === 0 ? "Select at least one idea." : `${n} of max 3 selected`}</span>
+      </div>
+      {error && <p className="text-sm text-far">{error}</p>}
+    </div>
+  );
+}

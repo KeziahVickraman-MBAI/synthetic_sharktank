@@ -1,124 +1,88 @@
 "use client";
+// Form for one product proposal: used to edit a card (Gate 2), to enter an idea
+// for scoring, and by the Wizard-of-Oz operator.
 import { useState } from "react";
-import { DISTANCES, OPERATORS, type Idea } from "@/lib/schemas";
+import { METHODS, type IdeaFields } from "@/lib/schemas";
+import { CARD_FIELDS } from "./IdeaCard";
 
-type Fields = Pick<
-  Idea,
-  | "name"
-  | "pitch"
-  | "target_customer"
-  | "value_proposition"
-  | "revenue_model"
-  | "why_now"
-  | "operators"
-  | "blocks_mutated"
-  | "mutation_note"
-  | "distance"
-  | "core_twist"
-  | "riskiest_assumption"
->;
-
-const EMPTY: Fields = {
-  name: "",
-  pitch: "",
-  target_customer: "",
-  value_proposition: "",
-  revenue_model: "",
-  why_now: "",
-  operators: [],
-  blocks_mutated: [],
-  mutation_note: "",
-  distance: "UNSET",
-  core_twist: "",
-  riskiest_assumption: "",
+export const EMPTY_IDEA: IdeaFields = {
+  name: "", pitch: "", target_customer: "", problem_solved: "", differentiation: "", price_point: "", method: "SCAMPER", method_detail: "",
 };
 
-const TEXT_FIELDS: { key: keyof Fields; label: string; required?: boolean }[] = [
-  { key: "name", label: "Name", required: true },
-  { key: "pitch", label: "One-line pitch", required: true },
-  { key: "target_customer", label: "Target customer" },
-  { key: "value_proposition", label: "Value proposition" },
-  { key: "revenue_model", label: "How it makes money" },
-  { key: "why_now", label: "Why now" },
-  { key: "core_twist", label: "Core twist (what makes it original)" },
-  { key: "riskiest_assumption", label: "Riskiest assumption to test" },
-];
+/** Controlled fields only (no buttons), so several can sit in one operator form. */
+export function IdeaFieldsEditor({
+  value,
+  onChange,
+  showMethod = true,
+}: {
+  value: IdeaFields;
+  onChange: (v: IdeaFields) => void;
+  showMethod?: boolean;
+}) {
+  const set = (k: keyof IdeaFields, v: string) => onChange({ ...value, [k]: v });
+  return (
+    <div className="space-y-2 text-sm">
+      <label className="block">
+        <span className="kicker">Name</span>
+        <input className="input mt-1" value={value.name} onChange={(e) => set("name", e.target.value)} />
+      </label>
+      <label className="block">
+        <span className="kicker">One-line pitch</span>
+        <input className="input mt-1" value={value.pitch} onChange={(e) => set("pitch", e.target.value)} />
+      </label>
+      {CARD_FIELDS.map(([k, label]) => (
+        <label key={k} className="block">
+          <span className="text-[10px] uppercase tracking-[0.2em] text-muted">{label}</span>
+          <textarea className="input mt-1" rows={k === "price_point" ? 1 : 2} value={value[k] as string} onChange={(e) => set(k, e.target.value)} />
+        </label>
+      ))}
+      {showMethod && (
+        <div className="grid gap-2">
+          <label className="block">
+            <span className="text-[10px] uppercase tracking-[0.2em] text-muted">Ideation method</span>
+            <select className="input mt-1" value={value.method} onChange={(e) => set("method", e.target.value)}>
+              {METHODS.map((m) => (
+                <option key={m}>{m}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="text-[10px] uppercase tracking-[0.2em] text-muted">Specific move</span>
+            <input className="input mt-1" placeholder="e.g. Combine / Principle 1: Segmentation / lighthouse" value={value.method_detail} onChange={(e) => set("method_detail", e.target.value)} />
+          </label>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function IdeaForm({
+  initial = EMPTY_IDEA,
   title,
-  initial,
+  showMethod = true,
   onSave,
   onCancel,
 }: {
+  initial?: IdeaFields;
   title: string;
-  initial?: Idea;
-  onSave: (fields: Fields) => void;
-  onCancel: () => void;
+  showMethod?: boolean;
+  onSave: (v: IdeaFields) => void;
+  onCancel?: () => void;
 }) {
-  const [f, setF] = useState<Fields>(() => {
-    if (!initial) return EMPTY;
-    const out = { ...EMPTY };
-    for (const k of Object.keys(EMPTY) as (keyof Fields)[]) (out as Record<string, unknown>)[k] = initial[k];
-    return out;
-  });
-
-  const toggleOp = (op: (typeof OPERATORS)[number]) =>
-    setF((x) => ({
-      ...x,
-      operators: x.operators.includes(op) ? x.operators.filter((o) => o !== op) : [...x.operators, op],
-    }));
-
+  const [v, setV] = useState<IdeaFields>(initial);
   return (
-    <div className="card space-y-3 text-sm border-gold/50">
-      <h4 className="display text-3xl">{title}</h4>
-      <p className="text-xs text-muted">Only name and pitch are required.</p>
-      {TEXT_FIELDS.map(({ key, label, required }) => (
-        <label key={key} className="block">
-          <span className="kicker text-[10px]!">
-            {label}
-            {required && " *"}
-          </span>
-          <textarea
-            className="input mt-1"
-            rows={key === "name" ? 1 : 2}
-            value={f[key] as string}
-            onChange={(e) => setF({ ...f, [key]: e.target.value })}
-          />
-        </label>
-      ))}
-      <label className="block">
-        <span className="kicker text-[10px]!">Distance</span>
-        <select className="input mt-1" value={f.distance} onChange={(e) => setF({ ...f, distance: e.target.value as Fields["distance"] })}>
-          <option value="UNSET">Not sure / unlabelled</option>
-          {DISTANCES.map((d) => (
-            <option key={d} value={d}>
-              {d}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div>
-        <span className="kicker text-[10px]!">Operators (optional)</span>
-        <div className="flex flex-wrap gap-1 mt-1">
-          {OPERATORS.map((op) => (
-            <button
-              key={op}
-              type="button"
-              onClick={() => toggleOp(op)}
-              className={`btn text-xs! font-mono ${f.operators.includes(op) ? "btn-selected" : ""}`}
-            >
-              {op}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="flex gap-2 pt-2">
-        <button className="btn-primary" disabled={!f.name.trim() || !f.pitch.trim()} onClick={() => onSave(f)}>
+    <div className="card space-y-3 border-gold/50">
+      <div className="display text-2xl">{title}</div>
+      <IdeaFieldsEditor value={v} onChange={setV} showMethod={showMethod} />
+      <div className="flex gap-2">
+        <button className="btn-primary" disabled={!v.name.trim() || !v.pitch.trim()} onClick={() => onSave(v)}>
           Save
         </button>
-        <button className="btn" onClick={onCancel}>
-          Cancel
-        </button>
+        {onCancel && (
+          <button className="btn" onClick={onCancel}>
+            Cancel
+          </button>
+        )}
       </div>
     </div>
   );
