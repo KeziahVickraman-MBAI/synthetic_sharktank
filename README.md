@@ -23,7 +23,7 @@ One entrance → **Discover → Define → Develop → Deliver** → Product bri
 - **Define:** confirm or edit the customer, problem and desired outcome. Original answers and the full statement are expandable.
 - **Develop:** generate three pitches directly into the selection screen. Edit, replace, set aside or select 1–3 pitches, then send them to the Sharks.
 - **Deliver:** the swirling-shark intro reveals the recommendation, risk and compact comparison. Detailed critiques and scores are expandable. Accept the pick or choose another with a reason, directly on this screen.
-- **Product brief:** chosen product, customer, problem, selection rationale and questions to validate. Download a readable, printable HTML document. Optional Claude skill export and helper-skill discovery are under Continue building.
+- **Product brief:** chosen product, customer, problem, selection rationale and questions to validate. Download a builder kickoff skill ZIP with the chosen product, seller constraints, Shark feedback, validation backlog and six build work packages. A complete Markdown prompt includes all references for chat use. Optional helper-skill discovery can enrich the same bundle.
 
 Research tools (external-idea scoring, conditions, process history, JSON and CSV exports) are available from `/operator`, outside participant navigation. The condition query (`?condition=tool|human|chatgpt`) still works; the latter two use seller context → entered ideas → panel and decision → brief.
 
@@ -31,7 +31,7 @@ The existing session schema remains compatible. Review events are logged togethe
 
 ## Optional build tools
 
-Continue building on the finished brief opens the existing needs review, skill map and Claude skill export. Cached skills come from `config/skills-index.json`; optional live search uses `GITHUB_TOKEN`. These are optional extensions, not required stages in the core journey.
+Add helper skills on the finished brief opens needs review and the skill map. The primary builder kickoff download works without helper skills. Cached skills come from `config/skills-index.json`; optional live search uses `GITHUB_TOKEN`. These are optional extensions, not required stages in the core journey.
 
 ## Wizard-of-Oz mode (hidden)
 

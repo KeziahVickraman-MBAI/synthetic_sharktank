@@ -8,7 +8,6 @@ import { api } from "@/lib/client";
 import { MessageCircleQuestion, PackageOpen, Search } from "lucide-react";
 import Scorecard from "../Scorecard";
 import { SHARKS } from "../../../config/sharks";
-import { download, productBriefHTML } from "@/lib/exporter";
 import { deriveNeeds } from "@/lib/skills/needs";
 import { INDEX, INDEX_VERSION } from "@/lib/skills/catalog";
 import { isGap, rankNeed, SHOW_TOP } from "@/lib/skills/rank";
@@ -92,11 +91,7 @@ export default function FinalStep({ session, onUpdate }: StepProps) {
       setExportOpen({ swept: true });
     });
 
-  const exportWithout = () =>
-    run(async () => {
-      onUpdate(await patch(session, { action: "sweep_skip", index_version: INDEX_VERSION }));
-      setExportOpen({ swept: false });
-    });
+  const exportWithout = () => setExportOpen({ swept: false });
 
   if (view === "needs" && sweep)
     return (
@@ -236,15 +231,14 @@ function Recommendation({
 
       <section className="space-y-5 border-t border-rule pt-6">
         <p className="text-slate">Your next step is to test the assumptions with customers and suppliers. The panel’s recommendation is a starting point.</p>
-        <button className="btn-primary" onClick={() => download(`${session.id}-product-brief.html`, productBriefHTML(session), "text/html;charset=utf-8")}>
-          <PackageOpen className="h-4 w-4" aria-hidden /> Download product brief
+        <button className="btn-primary" disabled={busy} onClick={swept ? onExportSwept : onExportWithout}>
+          <PackageOpen className="h-4 w-4" aria-hidden /> Download builder kickoff skill
         </button>
-        <p className="text-sm text-slate">A readable document you can open in your browser or print.</p>
+        <p className="text-sm text-slate">A skill bundle with your product context, Shark feedback, validation backlog and build work packages. Preview it before downloading.</p>
         <details className="border-t border-rule pt-3">
-          <summary className="min-h-11 py-2 font-medium">Continue building · optional</summary>
-          <p className="my-3 text-sm text-slate">Package your brief as a Claude skill, with optional helper skills for the next stage.</p>
+          <summary className="min-h-11 py-2 font-medium">Add helper skills · optional</summary>
+          <p className="my-3 text-sm text-slate">Optionally add specialist helper skills to the kickoff bundle. The core build plan is already included.</p>
           <div className="flex flex-wrap gap-3">
-            <button className="btn" disabled={busy} onClick={swept ? onExportSwept : onExportWithout}>Export Claude skill</button>
             <button className="btn" disabled={busy} onClick={onFind}><Search className="h-4 w-4" aria-hidden /> Find helper skills</button>
           </div>
           {swept && <p className="label mt-2">Your confirmed skill map will be included.</p>}

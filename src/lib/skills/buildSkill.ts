@@ -1,5 +1,6 @@
 // Build-skill export: fills fixed templates from session data with plain string
 // substitution. No AI call, nothing invented: missing values become "Not captured in session".
+import { kickoffReference, buildPlanReference } from "./kickoff";
 import { results } from "../flow";
 import type { Session } from "../schemas";
 import { SHARKS } from "../../../config/sharks";
@@ -27,7 +28,7 @@ export const untrusted = (v: unknown, max = 160) => {
   return t.length > max ? t.slice(0, max - 1) + "…" : t;
 };
 /** YAML-safe plain scalar for the frontmatter description. */
-const yamlSafe = (t: string) => t.replace(/:(\s)/g, " -$1").replace(/\s#/g, " ").replace(/[<>]/g, "");
+
 
 const isoDate = (d = new Date()) => d.toISOString().slice(0, 10);
 
@@ -40,7 +41,7 @@ export function defaultSlug(productName: string): string {
     .replace(/[^a-z0-9-]/g, "")
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "");
-  return `${base.slice(0, MAX_NAME - "-build".length).replace(/-$/, "")}-build`;
+  return `${(base || "product").slice(0, MAX_NAME - "-build".length).replace(/-$/, "")}-build`;
 }
 
 export function validateSlug(slug: string): string | null {
@@ -60,22 +61,7 @@ export function validateDescription(d: string): string | null {
 }
 
 export function defaultDescription(s: Session): string {
-  const name = line(chosenIdea(s)?.name);
-  const build = (summary: string) =>
-    yamlSafe(
-      `Build plan and full ideation context for ${name}, a new product for ${summary}. Use this skill whenever the user works on ${name} in any way, including validating demand, writing specs or supplier briefs, costing, listings, pre-orders, packaging, or launch planning, even if they don't name the product.`,
-    );
-  // Seller summary: the first sentence of "What do you sell now, and to whom?", trailing
-  // punctuation removed; "We sell X" becomes "a seller of X".
-  const first = (s.answers.q1 ?? "").split(/(?<=[.!?])\s|\n/)[0] ?? "";
-  let summary = line(first.replace(/[.!?\s]+$/, ""));
-  if (summary !== MISSING) {
-    summary = summary.replace(/^(we|i)\s+(sell|make|run)\s+/i, "");
-    summary = /^(a|an|the|our|my)\s/i.test(summary) ? summary : `a seller of ${summary}`;
-  }
-  // Truncate the seller summary first if the description is too long.
-  while (build(summary).length > MAX_DESCRIPTION && summary.length > 20) summary = summary.slice(0, summary.length - 20).trimEnd() + "…";
-  return build(summary).slice(0, MAX_DESCRIPTION);
+  return `Kick off validation and a first build for ${line(chosenIdea(s)?.name).slice(0,160)}. Use when turning this chosen product into a scoped specification, prototype, supplier brief, cost model or pilot plan. Includes seller constraints and Shark feedback; not for unrelated products.`;
 }
 
 // ---------- templates ----------
@@ -86,9 +72,9 @@ name: {{slug}}
 description: {{description}}
 ---
 
-# {{product_name}}: build skill
+# {{product_name}}: builder kickoff skill
 
-Exported on {{export_date}} from an AI-assisted ideation session ({{session_id}}). This is the source of truth for what has been decided. Do not re-ideate the product unless the user asks.
+Exported on {{export_date}} from an AI-assisted ideation session ({{session_id}}). This records the selected direction, not proof of product feasibility or demand. Do not re-ideate the product unless the user asks.
 
 ## The product
 - One-line pitch: {{pitch}}
@@ -119,8 +105,13 @@ Open questions from the Sharks (see references/assumptions.md):
 - {{question_2}}
 - {{question_3}}
 
+## First response and execution
+Read [kickoff context](references/kickoff.md), [work packages](references/build-plan.md), and [risk tests](references/assumptions.md). Produce an initial version-1 scope, risk-ranked validation plan and first three work packages immediately. Ask only questions that block progress; do not repeat the discovery questionnaire.
+
+Create PRODUCT-SPEC.md, VALIDATION-PLAN.md, BUILD-PLAN.md and DECISIONS.md as the initial working artifacts. Distinguish session facts, user decisions, proposed requirements and unknowns. Each task needs a deliverable, dependency and acceptance check. Keep external actions within the user's actual authorization.
+
 ## How to work on this product
-Work through these stages in order. At the end of each stage, show the output and get the user's go-ahead before moving on. The user makes every decision; you draft, check and flag.
+Follow the dependencies in the work packages. Continue reversible drafting; obtain decisions when scope, evidence or external commitments require them.
 
 1. Resolve the open questions. Turn each into a testable assumption, ranked by risk (references/assumptions.md).
    [IF SWEPT] Helper skill: {{helper_stage_1}}
@@ -178,7 +169,9 @@ const helperLine = (c: Candidate | undefined, name: string) =>
 
 export function buildFiles(s: Session, opt: ExportOptions): ExportFile[] {
   const idea = chosenIdea(s);
-  if (!idea || !s.panel || !s.gate3) throw new Error("Finish Gate 3 before exporting.");
+  if (!idea || !s.panel || !s.gate3) throw new Error("Choose your product before exporting.");
+  const error = validateSlug(opt.slug) || validateDescription(opt.description);
+  if (error) throw new Error(error);
   const ranked = results(s);
   const mine = ranked.find((r) => r.idea.id === idea.id);
   const rec = s.ideas.find((i) => i.id === s.panel!.recommendation.idea_id);
@@ -188,7 +181,7 @@ export function buildFiles(s: Session, opt: ExportOptions): ExportFile[] {
 
   const vars: Record<string, string> = {
     slug: opt.slug,
-    description: opt.description,
+    description: JSON.stringify(opt.description),
     product_name: line(idea.name),
     export_date: isoDate(),
     session_id: s.id,
@@ -235,6 +228,8 @@ export function buildFiles(s: Session, opt: ExportOptions): ExportFile[] {
 
   const files: ExportFile[] = [
     { path: "SKILL.md", content: fill(SKILL_TEMPLATE, vars, { SWEPT: !!sweep, OVERRIDE: override }) },
+    { path: "references/kickoff.md", content: kickoffReference(s, idea) },
+    { path: "references/build-plan.md", content: buildPlanReference(s, idea) },
     { path: "references/shark-panel.md", content: sharkPanelMd(s, idea.id) },
     { path: "references/assumptions.md", content: assumptionsMd(s, idea.id) },
   ];
@@ -292,17 +287,31 @@ ${otherTable}
 }
 
 function assumptionsMd(s: Session, ideaId: string): string {
-  const idea = s.ideas.find((i) => i.id === ideaId)!;
-  const qs = SHARKS.map((sh) => s.panel!.evaluations.find((x) => x.idea_id === ideaId && x.shark_id === sh.id)?.question).filter(Boolean) as string[];
-  // Deterministic rewrite of a question as an assumption statement (no AI).
-  const asStatement = (q: string) => `${line(q).replace(/\?+$/, "")}: we assume the answer supports launching ${line(idea.name)}.`;
-  return `# Assumptions to test: ${line(idea.name)}
+  const idea = s.ideas.find(i => i.id === ideaId)!;
+  const tests = {
+    ecommerce: { method: "Compare competing listings and test a prototype proposition with target buyers; record alternatives, objections and purchase intent.", evidence: "Competitor sources, participant notes and observed preference", risk: "The product may not stand out enough for customers to switch." },
+    opsfin: { method: "Draft an RFQ for the existing sourcing setup; obtain authorised supplier quotes and test a cost model under price, volume and freight changes.", evidence: "Supplier quotations, BOM assumptions and margin sensitivity model", risk: "Cost, reliability or fulfilment constraints may make the product unviable." },
+    market: { method: "Run a small user task or repeat-use prototype trial with the target customer; observe actual use and record barriers to continued use.", evidence: "Observed task outcomes, repeat-use notes and customer objections", risk: "Initial interest may not translate into sustained demand." },
+  };
+  return `# Validation backlog: ${line(idea.name)}
 
-One row per open question from the Shark Panel. The empty columns are deliberate: fill them in with Claude at stage 1, then record results as tests come back.
+Proposed tests, not completed research. Questions remain open; do not assume favourable answers. Target customer: ${line(idea.target_customer)}. Proposed price: ${line(idea.price_point)}. Seller constraints: ${line(s.answers.q6)}.
 
-| Assumption | Risk if wrong | How to test | Success threshold | Result |
-|---|---|---|---|---|
-${qs.length ? qs.map((q) => `| ${cell(asStatement(q))} |  |  |  |  |`).join("\n") : `| ${MISSING} |  |  |  |  |`}
+${SHARKS.map((sh, i) => {
+  const e = s.panel!.evaluations.find(x => x.idea_id === ideaId && x.shark_id === sh.id);
+  const t = tests[sh.id];
+  return `## A${i + 1} — ${sh.name}: ${sh.role}
+- Open question: ${line(e?.question)}
+- Risk if unresolved: ${t.risk}
+- Proposed test: ${t.method} Adapt the test to answer this exact question rather than substituting a generic survey.
+- Evidence required: ${t.evidence}.
+- Decision rule: proceed only when evidence answers the question and meets the seller's constraints; otherwise revise or stop. Agree a measurable threshold before collecting evidence; it is not captured in the session.
+- Owner: builder drafts; seller or relevant specialist runs/approves the real-world test.
+- Status: untested. Evidence and result: not yet collected.`;
+}).join("\n\n")}
+
+## Prioritisation
+Rank by severity if wrong and uncertainty. Start with risks that could invalidate demand, safety, feasibility or the budget. The order above identifies judges, not a validated risk ranking. Estimate effort and a test-spend cap with the seller before execution.
 `;
 }
 

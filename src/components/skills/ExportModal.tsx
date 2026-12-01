@@ -1,7 +1,7 @@
 "use client";
 // GATE 5: preview every generated file, edit the skill name and description, then download.
 import { Download, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@/lib/schemas";
 import { buildFiles, defaultDescription, defaultSlug, validateDescription, validateSlug } from "@/lib/skills/buildSkill";
 import { chosenIdea } from "@/lib/skills/needs";
@@ -26,6 +26,8 @@ export default function ExportModal({
   onClose: () => void;
   onLogged: (e: ExportBlock) => void;
 }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { dialog.current?.showModal(); }, []);
   const slug0 = defaultSlug(chosenIdea(session)?.name ?? "product");
   const desc0 = defaultDescription(session);
   const [slug, setSlug] = useState(slug0);
@@ -38,6 +40,7 @@ export default function ExportModal({
   const descError = validateDescription(desc);
   const files = useMemo(() => buildFiles(session, { slug: slugError ? slug0 : slug, description: descError ? desc0 : desc, swept }), [session, slug, desc, swept, slugError, descError, slug0, desc0]);
   const skillMd = files[0].content;
+  const standalone = skillMd + "\n\n# Bundled references\n\nThese references are included below for standalone use.\n\n" + files.slice(1).map(f => `## ${f.path}\n\n${f.content}`).join("\n\n");
   const ok = !slugError && !descError;
 
   const log = (format: ExportBlock["format"]) =>
@@ -64,14 +67,14 @@ export default function ExportModal({
     }
   }
   function downloadMd() {
-    save("SKILL.md", skillMd, "text/markdown");
-    setMsg("Downloaded SKILL.md");
+    save(`${slug}-complete.md`, standalone, "text/markdown");
+    setMsg("Downloaded complete kickoff prompt with all references");
     log("md");
   }
   async function copy() {
     try {
-      await navigator.clipboard.writeText(skillMd);
-      setMsg("SKILL.md copied to clipboard");
+      await navigator.clipboard.writeText(standalone);
+      setMsg("Complete kickoff prompt copied");
       log("clipboard");
     } catch {
       setMsg("Copy failed: your browser blocked clipboard access. Use Download SKILL.md instead.");
@@ -83,14 +86,14 @@ export default function ExportModal({
   const content = tab === "Folder" ? tree : files.find((f) => f.path === tab)?.content ?? "";
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" role="dialog" aria-modal="true" aria-label="Export build skill">
+    <dialog ref={dialog} onCancel={onClose} className="fixed inset-0 m-auto max-h-[94vh] w-[calc(100%-2rem)] max-w-5xl bg-transparent p-0 text-ink backdrop:bg-ink/40" aria-label="Builder kickoff skill">
       <div className="card w-full max-w-5xl max-h-[92vh] overflow-y-auto space-y-4 border-ink">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="label">Your build brief · Export preview</div>
-            <h2 className="heading text-[28px] mt-1">Your build skill</h2>
+            <div className="label">Ready to build · Review your handoff</div>
+            <h2 className="heading text-[28px] mt-1">Your builder kickoff skill</h2>
             <p className="text-sm text-slate">
-              Review every file before downloading. {swept ? "Includes your confirmed skill map." : "Exported without helper skills."}
+              Includes the selected product, seller constraints, validation tests, build tasks and Shark feedback. {swept ? "Includes your confirmed skill map." : "Exported without helper skills."}
             </p>
           </div>
           <button className="btn" onClick={onClose} aria-label="Close">
@@ -122,22 +125,21 @@ export default function ExportModal({
 
         <div className="flex flex-wrap gap-2">
           <button className="btn-primary" disabled={!ok} onClick={downloadZip}>
-            <Download className="h-4 w-4" aria-hidden /> Download skill (.zip)
+            <Download className="h-4 w-4" aria-hidden /> Download kickoff skill (.zip)
           </button>
           <button className="btn" disabled={!ok} onClick={downloadMd}>
-            Download SKILL.md only
+            Download complete prompt (.md)
           </button>
           <button className="btn" disabled={!ok} onClick={copy}>
-            Copy SKILL.md
+            Copy complete prompt
           </button>
           {msg && <span className="self-center text-sm text-strong">{msg}</span>}
         </div>
-        {zipFailed && <p className="text-sm text-weak">Couldn&apos;t create the .zip in this browser. Use Download SKILL.md only or Copy instead.</p>}
+        {zipFailed && <p className="text-sm text-weak">Couldn&apos;t create the .zip in this browser. Use Download complete prompt (.md) or Copy instead.</p>}
         <p className="text-xs text-slate">
-          Upload the .zip to Claude under Settings → Capabilities → Skills, or paste SKILL.md into any chat as a prompt. Helper skills are installed
-          separately from their source links.
+          Use the ZIP in a skill-capable assistant, or use the complete prompt in a chat. Start with: “Use this skill to kick off the chosen product. Draft the version-1 scope, validation plan and first three work packages.” Helper skills, if selected, are optional and installed separately.
         </p>
       </div>
-    </div>
+    </dialog>
   );
 }

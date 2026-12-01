@@ -21,3 +21,7 @@ Verification: 8 journey/export regression tests pass; ESLint and production buil
 ## Minimalist welcome and usability pass
 
 Restored the earlier split pitch-room welcome with compact Meet the Sharks / How it works sections. Actual cartoon shark avatars orbit upright. Added sticky plain-language stages, working status, stage scroll reset, and persistent one-step undo with guarded stage rollback. Autosave failures now surface recovery guidance. Nielsen review and remaining gaps: docs/usability-review.md.
+
+## Builder kickoff skill
+
+Primary finish download now previews a substantive skill ZIP rather than HTML. Includes SKILL.md plus kickoff context, six work packages, proposed Shark-specific validation tests and the full score record. Markdown/copy exports bundle all references. Descriptions use quoted YAML; preview uses a native modal dialog. Tests cover session-specific context, override decisions, frontmatter and ZIP file membership.

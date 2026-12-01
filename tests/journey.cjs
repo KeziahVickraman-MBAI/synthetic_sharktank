@@ -54,3 +54,39 @@ test('persisted undo clears optional build data created after the checkpoint', (
  checkpoint(s,'confirm product'); s=JSON.parse(JSON.stringify(s)); s.sweep={mode:'cached'}; s.export={slug:'later'};
  undoLast(s); assert.equal(s.sweep,undefined); assert.equal(s.export,undefined);
 });
+function buildFixture() {
+ const {SHARKS}=require('../config/sharks.ts');
+ const {SCORE_KEYS}=require('../src/lib/schemas.ts');
+ return {id:'kickoff-test',kind:'flow',answers:{q1:'Plant gadgets for apartment dwellers',q2:'SGD 60–150',q3:'Plants die unnoticed',q4:'Two existing OEM suppliers',q5:'40% gross margin and repeat purchases',q6:'Budget SGD 30000; no medical claims'},problem:{confirmed:true,text:'Help apartment owners keep plants alive'},ideas:[{id:'chosen',name:'Plant Pal',pitch:'Offline plant monitor',target_customer:'Apartment plant owners',problem_solved:'Missed watering',differentiation:'Works offline',price_point:'SGD 89',method:'Analogy',method_detail:'Pet care for plants'}],gate3:{chosen_id:'chosen',decision:'accepted',reason:''},panel:{recommendation:{idea_id:'chosen',rationale:'Fits current suppliers'},evaluations:SHARKS.map(sh=>({shark_id:sh.id,idea_id:'chosen',scores:Object.fromEntries(SCORE_KEYS.map(k=>[k,3])),verdict:'Promising but untested',question:sh.id==='opsfin'?'What is landed cost at 500 units?':'Will customers keep using it?'}))},outputs_by:[]};
+}
+test('builder kickoff includes executable work packages and session-specific constraints',()=>{
+ const {buildFiles,defaultDescription}=require('../src/lib/skills/buildSkill.ts');
+ const s=buildFixture(); const files=buildFiles(s,{slug:'plant-pal-build',description:defaultDescription(s),swept:false});
+ const get=p=>files.find(f=>f.path===p)?.content;
+ assert.ok(get('references/kickoff.md')?.includes('SGD 30000'));
+ assert.ok(get('references/build-plan.md')?.includes('Acceptance'));
+ assert.ok(get('references/assumptions.md')?.includes('What is landed cost at 500 units?'));
+ assert.ok(!get('references/assumptions.md').includes('we assume the answer supports launching'));
+ assert.ok(get('SKILL.md').includes('First response'));
+});
+test('skill frontmatter safely quotes custom descriptions',()=>{
+ const {buildFiles}=require('../src/lib/skills/buildSkill.ts');
+ const files=buildFiles(buildFixture(),{slug:'plant-pal-build',description:'Build: "Plant Pal" # kickoff',swept:false});
+ assert.ok(files[0].content.includes('description: "Build: \\"Plant Pal\\" # kickoff"'));
+});
+test('kickoff ZIP contains every referenced file under the skill folder',()=>{
+ const {buildFiles,defaultDescription}=require('../src/lib/skills/buildSkill.ts');
+ const {skillZip}=require('../src/lib/skills/zip.ts');
+ const s=buildFixture();const files=buildFiles(s,{slug:'plant-pal-build',description:defaultDescription(s),swept:false});
+ const bytes=skillZip('plant-pal-build',files);const data=new TextDecoder().decode(bytes);
+ assert.equal(new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint32(0,true),0x04034b50);
+ for(const f of files) assert.ok(data.includes(`plant-pal-build/${f.path}`));
+ assert.ok(files.every(f=>!f.content.includes('{{')&&!f.content.includes('[IF ')));
+});
+test('kickoff carries the actual chosen override and reason, not the panel pick',()=>{
+ const {buildFiles,defaultDescription}=require('../src/lib/skills/buildSkill.ts');
+ const s=buildFixture();s.ideas.push({...s.ideas[0],id:'other',name:'Other Product'});s.panel.recommendation.idea_id='other';s.gate3={chosen_id:'chosen',decision:'override',reason:'Better match to my suppliers'};
+ const files=buildFiles(s,{slug:'plant-pal-build',description:defaultDescription(s),swept:false});
+ assert.ok(files[0].content.includes('Better match to my suppliers'));
+ assert.ok(files.find(f=>f.path==='references/kickoff.md').content.startsWith('# Builder kickoff: Plant Pal'));
+});
