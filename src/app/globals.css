@@ -102,3 +102,20 @@ body {
 body { line-height: 1.6; }
 button, summary { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
+
+/* Consistent category colours across all product pitches; labels retain meaning without colour. */
+.pitch-detail {
+  border-left: 3px solid var(--detail-accent);
+  background: var(--detail-background);
+  border-radius: 0 6px 6px 0;
+  padding: 12px 14px;
+}
+.pitch-detail-customer { --detail-accent: #285d8a; --detail-background: #eff5fb; }
+.pitch-detail-problem { --detail-accent: #875607; --detail-background: #fcf5e7; }
+.pitch-detail-method { --detail-accent: #704399; --detail-background: #f6f0fb; }
+.pitch-detail-label {
+  color: var(--detail-accent);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}

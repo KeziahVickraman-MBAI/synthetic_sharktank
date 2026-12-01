@@ -42,13 +42,13 @@ export default function IdeaCard({
         <details className="border-t border-rule pt-3"><summary className="text-sm font-medium text-slate">Explore this pitch</summary>
         <dl className="mt-4 space-y-3">
           {CARD_FIELDS.filter(([k]) => k !== "price_point" && k !== "differentiation").map(([k, label]) => (
-            <div key={k}>
-              <dt className="label">{label}</dt>
+            <div key={k} className={`pitch-detail ${k === "target_customer" ? "pitch-detail-customer" : "pitch-detail-problem"}`}>
+              <dt className="pitch-detail-label">{label}</dt>
               <dd className={k === "price_point" ? "num text-lg font-semibold" : ""}>{(idea[k] as string) || "Not given"}</dd>
             </div>
           ))}
-          <div>
-            <dt className="label">Ideation method</dt>
+          <div className="pitch-detail pitch-detail-method">
+            <dt className="pitch-detail-label">Ideation method</dt>
             <dd>
               {idea.method}
               {idea.method_detail ? `: ${idea.method_detail}` : ""}
