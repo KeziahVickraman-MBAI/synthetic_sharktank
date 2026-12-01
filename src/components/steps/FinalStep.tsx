@@ -166,7 +166,7 @@ function Recommendation({
           <div className="lg:text-right">
             <p className="label">Panel score</p>
             <p className="num leading-none">
-              <span className="text-[56px] font-bold sm:text-[80px]">{r.total.toFixed(1)}</span>
+              <span className="text-3xl font-semibold">{r.total.toFixed(1)}</span>
               <span className="text-2xl text-slate"> / 45</span>
             </p>
             <p className="num mt-1 text-lg text-slate">
@@ -176,8 +176,7 @@ function Recommendation({
         )}
       </section>
 
-      {/* 2. Scorecard */}
-      <Scorecard session={session} ideaId={chosen.id} />
+
 
       {/* 3. Idea card + 4. rationale and main risk */}
       <section className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -213,6 +212,11 @@ function Recommendation({
         </div>
       </section>
 
+      <details className="border-t border-rule pt-5">
+        <summary className="font-medium">Review the full panel scorecard</summary>
+        <div className="mt-4"><Scorecard session={session} ideaId={chosen.id} /></div>
+      </details>
+
       {needsDebrief(session) && (
         <aside role="note" className="prose-width space-y-1 border-l-4 border-action bg-sheet p-4 text-[15px]">
           <p className="font-semibold">Debrief</p>
@@ -226,10 +230,12 @@ function Recommendation({
 
       {/* 5. Actions */}
       <section className="space-y-3 border-t border-rule pt-6">
+        <h3 className="heading text-2xl">Take your pitch forward</h3>
+        <p className="text-sm text-slate max-w-xl">Export a build brief as a Claude skill, or optionally find helper skills for the next stage. Session data and scores are available below.</p>
         <div className="flex flex-wrap gap-3">
           <button className="btn-primary" disabled={busy} onClick={swept ? onExportSwept : onExportWithout}>
             <PackageOpen className="h-4 w-4" aria-hidden />
-            Export build skill
+            Export your build brief
           </button>
           <button className="btn" disabled={busy} onClick={onFind}>
             <Search className="h-4 w-4" aria-hidden />

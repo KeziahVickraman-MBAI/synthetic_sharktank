@@ -1,31 +1,28 @@
 @import "tailwindcss";
 
-/* Synthetic Shark Tank, v4.1 visual design: "the tank at night".
-   Deep navy water; one loud object (the judges' scorecard); colour only for meaning:
-   action aqua = actions and selection (never data); strong / weak = score strength; split = disagreement.
-   Token names are semantic: "paper" = page background, "sheet" = panel, "ink" = main text. */
+/* Pitch room: warm reading surfaces, navy framing, restrained teal actions. */
 @theme {
-  --color-paper: #0d1b26;
-  --color-sheet: #15283a;
-  --color-raised: #213a50;
-  --color-ink: #eaf2f7;
-  --color-slate: #a3b6c4;
-  --color-rule: #2b4256;
-  --color-action: #3fd0c9;
-  --color-action-hover: #6fe0da;
-  --color-action-soft: #123f49;
-  --color-strong: #5fd39a;
-  --color-strong-soft: #123a2b;
-  --color-weak: #ff8aa0;
-  --color-weak-soft: #4a1a2b;
-  --color-split: #4a3a12;
-  --color-split-ink: #f5cf6b;
+  --color-paper: #f7f6f2;
+  --color-sheet: #ffffff;
+  --color-raised: #eeefeb;
+  --color-ink: #152c40;
+  --color-slate: #596771;
+  --color-rule: #d9dedc;
+  --color-action: #176c68;
+  --color-action-hover: #105550;
+  --color-action-soft: #e8f2ef;
+  --color-strong: #24704c;
+  --color-strong-soft: #eaf4ed;
+  --color-weak: #a13748;
+  --color-weak-soft: #fbedef;
+  --color-split: #fbf2dc;
+  --color-split-ink: #826015;
   --font-sans: var(--font-plex), "Helvetica Neue", Arial, sans-serif;
   --font-condensed: var(--font-plex-condensed), "Arial Narrow", sans-serif;
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
@@ -59,30 +56,33 @@ body {
 @layer components {
   /* Buttons: soft, rounded, filled. At least 44px tall. */
   .btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-raised px-5 py-2.5 text-[15px] font-medium text-ink shadow-sm shadow-black/30 transition-colors hover:bg-[#29465f] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-raised;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-raised px-5 py-2.5 text-[15px] font-medium text-ink border border-rule transition-colors hover:bg-rule active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-raised;
+  }
+  .btn-quiet {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-2 py-2 text-sm text-slate transition-colors hover:bg-raised hover:text-ink disabled:opacity-45;
   }
   .btn-selected {
     @apply bg-action-soft text-ink ring-2 ring-action ring-inset hover:bg-action-soft;
   }
   .btn-primary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-action px-6 py-2.5 text-[15px] font-semibold text-paper shadow-md shadow-action/20 transition-colors hover:bg-action-hover active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-action;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-action px-6 py-2.5 text-[15px] font-semibold text-paper  transition-colors hover:bg-action-hover active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-action;
   }
   .link {
     @apply inline-flex min-h-11 items-center gap-1.5 font-medium text-action underline decoration-action/40 underline-offset-4 hover:decoration-action;
   }
   /* Panel: the default container. */
   .card {
-    @apply rounded-xl border border-rule bg-sheet p-5;
+    @apply rounded-lg border border-rule bg-sheet p-5;
   }
   .input {
-    @apply w-full rounded-[10px] border border-rule bg-paper px-3 py-2.5 text-[15px] text-ink placeholder:text-slate/80 focus:border-action focus:outline-none;
+    @apply w-full rounded-md border border-rule bg-paper px-3 py-2.5 text-[15px] text-ink placeholder:text-slate/80 focus:border-action focus:outline-none;
   }
   /* Small label: normal case, lighter, not tracked. */
   .label {
     @apply text-[13px] font-medium text-slate;
   }
   .heading {
-    @apply font-condensed font-semibold tracking-tight leading-[1.1] text-ink;
+    @apply font-sans font-semibold tracking-tight leading-[1.1] text-ink;
   }
   .num {
     @apply font-condensed tabular-nums;
@@ -95,12 +95,10 @@ body {
   }
 }
 
-/* Shark Panel waiting animation (SharksSwirling) */
-@keyframes bob {
-  0%, 100% { margin-top: 0; }
-  50% { margin-top: -5px; }
-}
-@keyframes ripple {
-  0% { transform: scale(0.85); opacity: 0.9; }
-  100% { transform: scale(1.25); opacity: 0; }
-}
+/* Dark framing is limited to the pitch-room identity. */
+.pitch-frame { background: var(--color-ink); color: var(--color-paper); }
+.pitch-frame .label { color: #b8c9d1; }
+.pitch-frame .heading { color: inherit; }
+body { line-height: 1.6; }
+button, summary { cursor: pointer; }
+button:disabled { cursor: not-allowed; }

@@ -58,7 +58,7 @@ export default function SkillMap({
   return (
     <div className="space-y-5">
       <div className="max-w-3xl">
-        <div className="label">Gate 4b · Your decision</div>
+        <div className="label">Choose optional helper skills</div>
         <h2 className="heading text-[2rem] sm:text-[40px] mt-1">Skill Map</h2>
         <p className="text-sm text-slate mt-2">
           For every need, pick a helper skill or decide how to handle it. Nothing is pre-selected: this is your call.

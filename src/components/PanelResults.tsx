@@ -57,7 +57,7 @@ export function closeness(ranked: IdeaResult[]) {
       : ranked.length === 3 && spread <= 3
         ? `all three ideas are within ${fmt1(spread)} points.`
         : `${ranked[0].idea.name} leads ${ranked[1].idea.name} by ${fmt1(gap)} points.`;
-  return `Close call: ${lead} Your judgement at Gate 3 matters.`;
+  return `Close call: ${lead} Consider the trade-offs before choosing.`;
 }
 
 // ---------- d) verdicts for one idea ----------
@@ -260,7 +260,7 @@ export default function PanelResults({ session }: { session: Session }) {
       <section className="space-y-4" aria-labelledby="pick">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
           <div>
-            <p className="label">Phase 2 · Shark Panel · the Panel&apos;s pick</p>
+            <p className="label">THE VERDICT / THE PANEL&apos;S PICK</p>
             <h2 id="pick" className="heading mt-1 text-[2rem] sm:text-[44px]">
               Start with {rec.name}
             </h2>

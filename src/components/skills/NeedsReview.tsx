@@ -51,7 +51,7 @@ export default function NeedsReview({
   return (
     <div className="space-y-6">
       <div className="max-w-3xl">
-        <div className="label">Gate 4a · Your decision</div>
+        <div className="label">Plan your next steps</div>
         <h2 className="heading text-[2rem] sm:text-[40px] mt-1">What will you need to build it?</h2>
         <p className="text-sm text-slate mt-2">
           We listed the build needs for your product from the six build stages, the Sharks&apos; open questions and the product itself.

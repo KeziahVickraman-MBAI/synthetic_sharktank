@@ -41,17 +41,17 @@ export default function PanelStep({ session, onUpdate }: StepProps) {
           <PanelResults session={session} />
           <div className="space-y-2 border-t border-rule pt-6">
             <button className="btn-primary" onClick={() => patch(session, { action: "panel_reviewed" }).then(onUpdate).catch((e) => setError(e.message))}>
-              Continue to Gate 3
+              Choose your product
               <ArrowRight className="h-4 w-4" aria-hidden />
             </button>
-            <p className="text-sm text-slate">At Gate 3 you accept the Panel&apos;s pick or choose another idea.</p>
+            <p className="text-sm text-slate">The panel has weighed in. Accept its pick or choose another product.</p>
             {error && <p className="text-sm text-weak">{error}</p>}
           </div>
         </>
       ) : (
         <div className="space-y-6">
           <div>
-            <div className="label">Phase 2 · Shark Panel</div>
+            <div className="label">The judging room</div>
             <h2 className="heading text-[2rem] sm:text-[40px] mt-1">Face the Sharks</h2>
             <p className="text-sm text-slate mt-2">Judging: {panelIdeas(session).map((i) => i.name).join(" · ")}</p>
           </div>
@@ -63,7 +63,7 @@ export default function PanelStep({ session, onUpdate }: StepProps) {
               </button>
             </p>
           ) : (
-            <SharksSwirling text="The Sharks are circling your ideas, scoring each one on desirability, viability and feasibility." />
+            <SharksSwirling text="The panel is reviewing customer demand, business potential and how each product could be delivered." />
           )}
         </div>
       )}

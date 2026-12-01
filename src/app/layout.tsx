@@ -12,32 +12,33 @@ export const metadata: Metadata = {
   description: "Pitch three product ideas to a panel of Sharks and leave with one to build",
 };
 
-export const viewport: Viewport = { themeColor: "#0d1b26" };
+export const viewport: Viewport = { themeColor: "#152c40" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${plex.variable} ${plexCondensed.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col overflow-x-hidden">
-        <header className="border-b border-rule bg-sheet">
+        <header className="pitch-frame">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 px-4 py-2">
-            <Link href="/" className="flex min-h-11 items-center gap-2 text-ink">
+            <Link href="/" className="flex min-h-11 items-center gap-2">
               <Fin className="h-6 w-6" />
               <span className="heading text-xl">Synthetic Shark Tank</span>
             </Link>
-            <nav className="flex gap-5 text-[15px] text-slate">
-              <Link href="/" className="flex min-h-11 items-center hover:text-ink">
+            <nav className="flex gap-5 text-sm text-white/75">
+              <Link href="/" className="flex min-h-11 items-center hover:text-white">
                 Home
               </Link>
-              <Link href="/score" className="flex min-h-11 items-center hover:text-ink">
+              <Link href="/score" className="flex min-h-11 items-center hover:text-white">
                 Score an idea
               </Link>
-              <Link href="/history" className="flex min-h-11 items-center hover:text-ink">
-                Process history
+              <Link href="/history" className="flex min-h-11 items-center hover:text-white">
+                Behind the project
               </Link>
             </nav>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:py-10">{children}</main>
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:p-3">Skip to content</a>
+        <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:py-10">{children}</main>
       </body>
     </html>
   );

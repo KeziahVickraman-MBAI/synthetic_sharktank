@@ -87,7 +87,7 @@ export default function ExportModal({
       <div className="card w-full max-w-5xl max-h-[92vh] overflow-y-auto space-y-4 border-ink">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="label">Gate 5 · Export preview</div>
+            <div className="label">Your build brief · Export preview</div>
             <h2 className="heading text-[28px] mt-1">Your build skill</h2>
             <p className="text-sm text-slate">
               Review every file before downloading. {swept ? "Includes your confirmed skill map." : "Exported without helper skills."}

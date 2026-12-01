@@ -9,7 +9,7 @@ import IdeaForm from "../IdeaForm";
 import Generating from "../Generating";
 import { generate, patch, type StepProps } from "./common";
 
-const STATUS_LABEL: Record<string, string> = { kept: "Kept", edited: "Edited", discarded: "Discarded", new: "" };
+const STATUS_LABEL: Record<string, string> = { kept: "", edited: "Edited", discarded: "Set aside", new: "" };
 
 export default function Gate2Step({ session, onUpdate }: StepProps) {
   const [editing, setEditing] = useState<string | null>(null);
@@ -36,10 +36,10 @@ export default function Gate2Step({ session, onUpdate }: StepProps) {
   return (
     <div className="space-y-6">
       <div className="max-w-3xl">
-        <div className="label">Gate 2 · Your decision</div>
+        <div className="label">Your contenders</div>
         <h2 className="heading text-[2rem] sm:text-[40px] mt-1">Which ideas face the Sharks?</h2>
         <p className="text-sm text-slate mt-2">
-          Keep, edit, discard or regenerate any card. Then select one to three ideas for the Shark Panel.
+          Select the pitches you want the panel to review. You can edit an idea or ask for a replacement.
         </p>
       </div>
 
@@ -77,26 +77,24 @@ export default function Gate2Step({ session, onUpdate }: StepProps) {
               ) : (
                 <>
                   <button
-                    className={`btn ${selected ? "btn-selected" : ""}`}
+                    aria-pressed={selected}
+                    className={`btn w-full ${selected ? "btn-selected" : ""}`}
                     disabled={busy || (!selected && n >= 3)}
                     onClick={() => run(() => patch(session, { action: "toggle_select", ideaId: i.id }))}
                   >
                     {selected ? <><Check className="h-4 w-4" aria-hidden /> Selected for panel</> : "Select for panel"}
                   </button>
-                  <button className={`btn ${i.status === "kept" ? "btn-selected" : ""}`} disabled={busy} onClick={() => run(() => patch(session, { action: "idea_keep", ideaId: i.id }))}>
-                    Keep
-                  </button>
-                  <button className="btn" disabled={busy} onClick={() => setEditing(i.id)}>
+                  <button className="btn-quiet" disabled={busy} onClick={() => setEditing(i.id)}>
                     Edit
                   </button>
-                  <button className="btn" disabled={busy || !!session.pending} onClick={() => {
+                  <button className="btn-quiet" disabled={busy || !!session.pending} onClick={() => {
                       setRegenLocal(i.id);
                       run(() => generate(session, "regen", i.id)).finally(() => setRegenLocal(null));
                     }}>
-                    <RefreshCw className="h-4 w-4" aria-hidden /> Regenerate
+                    <RefreshCw className="h-4 w-4" aria-hidden /> Replace idea
                   </button>
-                  <button className="btn hover:border-weak! hover:text-weak!" disabled={busy} onClick={() => run(() => patch(session, { action: "idea_discard", ideaId: i.id }))}>
-                    Discard
+                  <button className="btn-quiet hover:text-weak!" disabled={busy} onClick={() => run(() => patch(session, { action: "idea_discard", ideaId: i.id }))}>
+                    Set aside
                   </button>
                 </>
               )}

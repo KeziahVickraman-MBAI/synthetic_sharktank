@@ -49,7 +49,7 @@ export function StartButton() {
         {kind === "flow" && (
           <button className="link" disabled={busy} onClick={() => start(true)}>
             <Play className="h-4 w-4" aria-hidden />
-            Or watch the built-in demo
+            Try an example pitch
           </button>
         )}
       </div>

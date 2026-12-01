@@ -56,7 +56,7 @@ export default function IdeasStep({ session, onUpdate }: StepProps) {
         ))}
       </div>
       <button className="btn-primary" onClick={() => patch(session, { action: "ideas_reviewed" }).then(onUpdate).catch((e) => setError(e.message))}>
-        Review them at Gate 2
+        Choose your contenders
         <ArrowRight className="h-4 w-4" aria-hidden />
       </button>
     </div>

@@ -42,7 +42,7 @@ export default function Gate1Step({ session, onUpdate }: StepProps) {
   return (
     <div className="space-y-6">
       <div className="max-w-3xl">
-        <div className="label">Gate 1 · Your decision</div>
+        <div className="label">Your pitch brief</div>
         <h2 className="heading text-[2rem] sm:text-[40px] mt-1">Is this the right problem?</h2>
         <p className="text-sm text-slate mt-2">
           We turned your answers into a problem statement. Edit any part until it is right. Ideas are only generated once you confirm.

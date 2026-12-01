@@ -29,8 +29,8 @@ export default function Gate3Step({ session, onUpdate }: StepProps) {
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <div className="label">Gate 3 · Your decision</div>
-        <h2 className="heading text-[2rem] sm:text-[40px] mt-1">Your call, not the Sharks&apos;</h2>
+        <div className="label">The final call</div>
+        <h2 className="heading text-[2rem] sm:text-[40px] mt-1">Which product will you pursue?</h2>
         <p className="text-sm text-slate mt-2">Accept the panel&apos;s recommendation, or choose differently.</p>
       </div>
       <div className="space-y-3">
@@ -40,8 +40,9 @@ export default function Gate3Step({ session, onUpdate }: StepProps) {
           return (
             <button
               key={i.id}
+              aria-pressed={on}
               onClick={() => setChoice(i.id)}
-              className={`card flex w-full items-center gap-4 text-left transition hover:border-action ${on ? "border-action! " : ""}`}
+              className={`card flex w-full flex-wrap sm:flex-nowrap items-center gap-4 text-left transition hover:border-action ${on ? "border-action! " : ""}`}
             >
               <span className={`grid h-6 w-6 place-items-center rounded-full border ${on ? "border-action bg-action text-paper" : "border-rule"}`}>{on ? <Check className="h-4 w-4" aria-hidden /> : null}</span>
               <span className="flex-1">
@@ -60,7 +61,7 @@ export default function Gate3Step({ session, onUpdate }: StepProps) {
         </label>
       )}
       <button className="btn-primary" disabled={busy || (override && !reason.trim())} onClick={submit}>
-        {override ? "Override and continue" : "Accept recommendation"}
+        {override ? "Choose this product" : "Accept recommendation"}
         <ArrowRight className="h-4 w-4" aria-hidden />
       </button>
       {error && <p className="text-sm text-weak">{error}</p>}
