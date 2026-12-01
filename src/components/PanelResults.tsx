@@ -26,7 +26,6 @@ const SHORT: Partial<Record<CriterionId, string>> = {
   F2: "Regulatory/safety complexity",
 };
 const critName = (id: CriterionId) => SHORT[id] ?? RUBRIC.find((c) => c.id === id)!.label;
-const firstSentence = (t: string) => t.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? t;
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 /** Criteria where the Sharks are 2+ points apart for one idea, largest split first (max 3). */
@@ -241,7 +240,7 @@ function IdeaTabs({ session, ranked, recId }: { session: Session; ranked: IdeaRe
 
 // ---------- the whole results block (a–e) ----------
 
-export default function PanelResults({ session }: { session: Session }) {
+export default function PanelResults({ session, decision }: { session: Session; decision?: React.ReactNode }) {
   const panel = session.panel!;
   const ranked = results(session);
   const rec = session.ideas.find((i) => i.id === panel.recommendation.idea_id)!;
@@ -255,43 +254,48 @@ export default function PanelResults({ session }: { session: Session }) {
   const ideasWithSplits = ranked.map((r) => ({ idea: r.idea, items: splits(session, r.idea.id) }));
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-5">
+      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       {/* a) Verdict */}
       <section className="space-y-4" aria-labelledby="pick">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
           <div>
             <p className="label">THE VERDICT / THE PANEL&apos;S PICK</p>
-            <h2 id="pick" className="heading mt-1 text-[2rem] sm:text-[44px]">
-              Start with {rec.name}
+            <h2 id="pick" className="heading mt-2 text-2xl sm:text-3xl">
+              {rec.name}
             </h2>
           </div>
           {recResult && (
             <p className="num pb-1">
-              <span className="text-[32px] font-semibold leading-none">{fmt1(recResult.total)}</span>
+              <span className="text-xl font-semibold leading-none">{fmt1(recResult.total)}</span>
               <span className="text-lg text-slate"> / 45</span>
             </p>
           )}
         </div>
-        <p className="prose-width text-[17px] leading-relaxed">{firstSentence(panel.recommendation.rationale)}</p>
+        <div><h3 className="mb-1 text-sm font-semibold text-slate">Why this product</h3><p className="max-w-[60ch] text-base leading-relaxed">{panel.recommendation.rationale}</p></div>
         {risk && riskShark && (
-          <p className="prose-width flex gap-2 border-l-4 border-ink pl-3">
+          <p className="flex gap-2 rounded-md border-l-[3px] border-split-ink bg-split p-3 text-sm leading-relaxed">
             <MessageCircleQuestion className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
             <span>
-              <span className="font-semibold">Main risk:</span> {risk.question}{" "}
-              <span className="text-slate">({shortName(riskShark.name)}, {riskShark.role})</span>
+              <span className="mb-1 block font-semibold">Check this before you commit</span> {risk.question}{" "}
+              <span className="mt-2 block text-xs text-slate">Question from {shortName(riskShark.name)}</span>
             </span>
           </p>
         )}
         {close && (
-          <p className="prose-width flex items-start gap-2 rounded-md bg-raised px-3 py-2.5 font-medium">
+          <p className="flex items-start gap-2 text-sm leading-relaxed text-slate">
             <Scale className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
             {close}
           </p>
         )}
       </section>
 
-      {/* b) Comparison */}
-      <Comparison ranked={ranked} recId={rec.id} />
+      {decision && <aside className="rounded-lg border border-rule bg-sheet p-5" aria-label="Your product choice">{decision}</aside>}
+      </div>
+      <details className="border-t border-rule pt-2">
+        <summary className="min-h-11 py-2 font-medium">Compare all {ranked.length} products · scores and trade-offs</summary>
+        <div className="mt-3"><Comparison ranked={ranked} recId={rec.id} /></div>
+      </details>
 
       <details className="border-t border-rule pt-4">
         <summary className="min-h-11 py-2 font-medium">Explore the Sharks’ feedback and detailed scores</summary>

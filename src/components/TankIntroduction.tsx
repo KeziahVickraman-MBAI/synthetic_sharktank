@@ -8,10 +8,10 @@ import { StartButton } from "./StartSession";
 import Fin from "./Fin";
 
 const STAGES = [
-  { name: "Discover", direction: "Explore the problem", text: "Bring what you know about your customers, their frustrations and your store’s constraints." },
-  { name: "Define", direction: "Focus the brief", text: "Choose the customer need worth solving. Review and confirm the brief before generating ideas." },
-  { name: "Develop", direction: "Explore possibilities", text: "Review three product pitches. Edit or replace them, then select the contenders for the panel." },
-  { name: "Deliver", direction: "Choose what to test", text: "Compare the Sharks’ critiques and choose a product to validate. Real customer testing comes next." },
+  { name: "Discover", direction: "Explore the problem", text: "Understand your customers, their frustrations and your store’s constraints." },
+  { name: "Define", direction: "Focus the brief", text: "Choose the customer need worth solving and confirm your brief." },
+  { name: "Develop", direction: "Explore possibilities", text: "Explore three pitches. Edit, replace and select your contenders." },
+  { name: "Deliver", direction: "Choose what to test", text: "Hear the Sharks, choose a product and decide what to test next." },
 ];
 const VOICES = {
   ecommerce: { title: "The marketplace strategist", mentor: "Why would a shopper choose this over the next listing?", tv: "You’ve got one scroll to win them. Why your product?", bio: "Mei Lin examines marketplace fit, competing listings and whether the product gives buyers a clear reason to choose your store." },
@@ -32,22 +32,22 @@ export default function TankIntroduction() {
   }
 
   return (
-    <div className="space-y-7">
-      <section className="grid gap-8 py-2 lg:grid-cols-[1.2fr_1fr] lg:items-center">
-        <div className="space-y-5">
-          <p className="label">THE PITCH ROOM / FOR E-COMMERCE SELLERS</p>
-          <h1 className="heading max-w-[16ch] text-4xl sm:text-5xl">Your next product.<br />Put it to the Sharks.</h1>
-          <p className="max-w-lg text-lg text-slate">Explore three product ideas. Hear the Sharks’ verdicts. Leave with one product to test and a clear brief.</p>
+    <div className={section === "journey" ? "space-y-4" : "space-y-7"}>
+      <section className={section === "journey" ? "py-1" : "grid gap-8 py-2 lg:grid-cols-[1.2fr_1fr] lg:items-center"}>
+        <div className={section === "journey" ? "flex flex-wrap items-center justify-between gap-4" : "space-y-5"}>
+          {section === "sharks" && <p className="label">THE PITCH ROOM / FOR E-COMMERCE SELLERS</p>}
+          <h1 className={section === "journey" ? "heading text-2xl" : "heading max-w-[16ch] text-4xl sm:text-5xl"}>{section === "journey" ? "Your journey through the tank" : <>Your next product.<br />Put it to the Sharks.</>}</h1>
+          {section === "sharks" && <p className="max-w-lg text-lg text-slate">Explore three product ideas. Hear the Sharks’ verdicts. Leave with one product to test and a clear brief.</p>}
           <StartButton />
-          <p className="text-sm text-slate">You set the brief. You make the final call.</p>
+          {section === "sharks" && <p className="text-sm text-slate">You set the brief. You make the final call.</p>}
         </div>
-        <aside className="pitch-frame rounded-lg p-6 sm:p-8">
+        {section === "sharks" && <aside className="pitch-frame rounded-lg p-6 sm:p-8">
           <div className="flex items-center justify-between"><p className="label">AT THE TABLE</p><Fin className="h-7 w-7" /></div>
           <h2 className="heading mt-4 text-2xl">Three perspectives.<br />A stronger pitch.</h2>
           <ul className="mt-5 space-y-3 text-sm text-white/80">
             <li>Will customers want it?</li><li>Can the business work?</li><li>Can you deliver it?</li>
           </ul>
-        </aside>
+        </aside>}
       </section>
       <section className="border-t border-rule pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -76,7 +76,22 @@ export default function TankIntroduction() {
         ) : (
           <div className="mt-4 rounded-lg border border-rule bg-sheet p-5">
             <h2 className="font-semibold">The Double Diamond: explore, then focus</h2>
-            <div className="my-3 grid grid-cols-2 gap-3 text-center text-xs text-slate"><span>◇ Find the right problem</span><span>◇ Explore the solution</span></div>
+            <div className="my-4 grid gap-3 sm:grid-cols-2 sm:gap-0">
+              {["Find the right problem", "Explore the solution"].map((label, diamond) => (
+                <figure key={label}>
+                  <figcaption className="mb-2 text-center text-sm font-medium text-slate">{label}</figcaption>
+                  <svg viewBox="0 0 480 210" className="mx-auto w-full max-w-[480px]" role="img" aria-label={`${label}: ${STAGES[diamond * 2].name} expands possibilities; ${STAGES[diamond * 2 + 1].name} narrows them into a decision.`}>
+                    <path d="M8 105 L240 12 L240 198 Z" fill={diamond ? "#e8f2ef" : "#eff5fb"} stroke={diamond ? "#176c68" : "#285d8a"} strokeWidth="2" />
+                    <path d="M240 12 L472 105 L240 198 Z" fill={diamond ? "#176c68" : "#152c40"} />
+                    <path d="M8 105 H472" stroke={diamond ? "#176c68" : "#285d8a"} strokeOpacity="0.2" strokeDasharray="4 5" />
+                    <text x="155" y="95" textAnchor="middle" fill="#152c40" fontSize="21" fontWeight="600">{STAGES[diamond * 2].name}</text>
+                    <text x="155" y="122" textAnchor="middle" fill="#596771" fontSize="14">Explore widely</text>
+                    <text x="318" y="95" textAnchor="middle" fill="white" fontSize="21" fontWeight="600">{STAGES[diamond * 2 + 1].name}</text>
+                    <text x="318" y="122" textAnchor="middle" fill="white" fontSize="14">Choose deliberately</text>
+                  </svg>
+                </figure>
+              ))}
+            </div>
             <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{STAGES.map((stage, i) => <li key={stage.name}><p className="text-xs font-medium text-action">0{i + 1} · {stage.name}</p><h3 className="mt-1 text-sm font-semibold">{stage.direction}</h3><p className="mt-2 text-sm text-slate">{stage.text}</p></li>)}</ol>
             <p className="mt-4 text-xs text-slate">Adapted from the <a href="https://www.designcouncil.org.uk/resources/the-double-diamond/" className="underline">Design Council’s Double Diamond</a> (CC BY 4.0). A recommendation is a starting point for customer testing.</p>
             {score && <p className="mt-2 text-sm text-slate">With your own ideas, you’ll go from store context to your pitches and the panel.</p>}

@@ -54,16 +54,14 @@ export default function PanelStep({ session, onUpdate }: StepProps) {
   }, [ready]);
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-6">
       {ready ? (
         <>
           <div ref={reveal} tabIndex={-1} aria-label="The Sharks’ verdicts" className="verdict-reveal outline-none">
-            <p className="mb-5 text-sm font-semibold uppercase tracking-widest text-action">The Sharks have spoken.</p>
-            <PanelResults session={session} />
+
+            <PanelResults session={session} decision={<Gate3Step session={session} onUpdate={onUpdate} />} />
           </div>
-          <section className="border-t border-rule pt-8" aria-label="Choose your product">
-            <Gate3Step session={session} onUpdate={onUpdate} />
-          </section>
+
         </>
       ) : (
         <div className="space-y-6">

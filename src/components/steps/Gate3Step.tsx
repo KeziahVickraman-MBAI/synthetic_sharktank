@@ -27,10 +27,10 @@ export default function Gate3Step({ session, onUpdate }: StepProps) {
   }
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-4">
       <div>
-        <div className="label">The final call</div>
-        <h2 className="heading text-[2rem] sm:text-[40px] mt-1">Which product will you pursue?</h2>
+
+        <h2 className="heading text-xl">Make your choice</h2>
         <p className="text-sm text-slate mt-2">Accept the panel&apos;s recommendation, or choose differently.</p>
       </div>
       <div className="space-y-3">
@@ -42,14 +42,14 @@ export default function Gate3Step({ session, onUpdate }: StepProps) {
               key={i.id}
               aria-pressed={on}
               onClick={() => setChoice(i.id)}
-              className={`card flex w-full flex-wrap sm:flex-nowrap items-center gap-4 text-left transition hover:border-action ${on ? "border-action! " : ""}`}
+              className={`flex w-full items-start gap-3 rounded-md border border-rule p-3 text-left transition hover:border-action ${on ? "border-action! " : ""}`}
             >
               <span className={`grid h-6 w-6 place-items-center rounded-full border ${on ? "border-action bg-action text-paper" : "border-rule"}`}>{on ? <Check className="h-4 w-4" aria-hidden /> : null}</span>
               <span className="flex-1">
-                <span className="heading text-2xl">{i.name}</span>
-                {i.id === rec && <span className="chip ml-2 border-ink! text-ink!">Panel&apos;s recommendation</span>}
+                <span className="block text-base font-semibold leading-snug">{i.name}</span>
+                {i.id === rec && <span className="mt-1 block text-xs text-action">Panel’s pick</span>}
               </span>
-              <span className="tabular-nums text-slate">{r?.total.toFixed(1)} / 45</span>
+              <span className="shrink-0 text-sm tabular-nums text-slate">{r?.total.toFixed(1)} / 45</span>
             </button>
           );
         })}
@@ -60,7 +60,7 @@ export default function Gate3Step({ session, onUpdate }: StepProps) {
           <textarea className="input mt-1" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
         </label>
       )}
-      <button className="btn-primary" disabled={busy || (override && !reason.trim())} onClick={submit}>
+      <button className="btn-primary w-full" disabled={busy || (override && !reason.trim())} onClick={submit}>
         {busy ? "Confirming…" : "Confirm my product"}
         <ArrowRight className="h-4 w-4" aria-hidden />
       </button>
