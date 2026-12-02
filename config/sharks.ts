@@ -2,22 +2,22 @@
 export const SHARKS = [
   {
     id: "ecommerce",
-    name: "Mei Lin Tan",
-    role: "E-commerce Specialist",
+    name: "Parks",
+    role: "Marketplace Shark",
     focus: "Marketplace fit, trends, listing competition",
     avatar: "🛒",
   },
   {
     id: "opsfin",
-    name: "Arjun Rao",
-    role: "Operations & Finance Shark",
+    name: "Bucks",
+    role: "Finance Shark",
     focus: "Sourcing, unit cost, margin, shipping/returns risk",
     avatar: "📦",
   },
   {
     id: "market",
-    name: "Sofia Reyes",
-    role: "Market Acceptance Shark",
+    name: "Sparks",
+    role: "Customer Shark",
     focus: "Customer demand, sentiment, go-to-market",
     avatar: "📣",
   },

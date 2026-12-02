@@ -15,7 +15,7 @@ import { SharkBadge } from "./SharkAvatar";
 export { SharkBadge };
 
 const fmt1 = (n: number) => n.toFixed(1);
-/** "Mei Lin Tan" -> "Mei Lin", "Arjun Rao" -> "Arjun". */
+/** Keep single-word mascot names intact; shorten multi-part display names. */
 export const shortName = (name: string) => name.split(" ").slice(0, -1).join(" ") || name;
 // Short criterion names for one-line sentences (the full labels stay in the scorecard).
 const SHORT: Partial<Record<CriterionId, string>> = {

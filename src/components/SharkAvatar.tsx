@@ -2,9 +2,9 @@ import Image from "next/image";
 import { SHARKS } from "../../config/sharks";
 
 const AVATARS = {
-  ecommerce: { src: "/sharks/mei-lin-v1.png", alt: "Mei Lin, a cute blue shark holding a shopping bag" },
-  opsfin: { src: "/sharks/arjun-v1.png", alt: "Arjun, a cute teal shark with glasses holding a gold dollar coin" },
-  market: { src: "/sharks/sofia-v1.png", alt: "Sofia, a cute lavender shark holding a heart speech bubble" },
+  ecommerce: { src: "/sharks/mei-lin-v1.png", alt: "Parks, a cute blue shark holding a shopping bag" },
+  opsfin: { src: "/sharks/arjun-v1.png", alt: "Bucks, a cute teal shark with glasses holding a gold dollar coin" },
+  market: { src: "/sharks/sofia-v1.png", alt: "Sparks, a cute lavender shark holding a heart speech bubble" },
 } as const;
 const SIZES = { sm: 48, md: 80, lg: 160 } as const;
 
