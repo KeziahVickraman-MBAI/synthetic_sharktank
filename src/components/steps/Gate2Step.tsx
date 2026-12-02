@@ -32,6 +32,8 @@ export default function Gate2Step({ session, onUpdate }: StepProps) {
   const ideas = visibleIdeas(session);
   const regenId = session.pending?.slot === "regen" ? session.pending.idea_id : regenLocal;
   const n = session.selected.length;
+  const selectable = ideas.filter(i => i.status !== "discarded");
+  const allSelected = selectable.length > 0 && selectable.every(i => session.selected.includes(i.id));
 
   return (
     <div className="space-y-6">
@@ -41,6 +43,17 @@ export default function Gate2Step({ session, onUpdate }: StepProps) {
         <p className="text-sm text-slate mt-2">
           Select the pitches you want the panel to review. You can edit an idea or ask for a replacement.
         </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          className="btn"
+          disabled={busy || !!session.pending || !!regenLocal || !!editing || selectable.length === 0 || selectable.length > 3 || allSelected}
+          onClick={() => run(() => patch(session, { action: "select_all" }))}
+        >
+          {allSelected ? <><Check className="h-4 w-4" aria-hidden /> All selected</> : "Select all"}
+        </button>
+        <span className="text-sm text-slate" role="status">{n} of 3 selected</span>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">

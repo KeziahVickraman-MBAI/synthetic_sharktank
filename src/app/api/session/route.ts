@@ -88,7 +88,7 @@ export async function PATCH(req: NextRequest) {
     const undoLabels: Record<string, string> = {
       load_demo: "load example", confirm_answers: "build brief", confirm_problem: "confirm brief",
       idea_edit: "edit pitch", idea_discard: "set pitch aside", idea_restore: "restore pitch",
-      toggle_select: "change selection", confirm_gate2: "send pitches to panel", gate3: "confirm product",
+      select_all: "select all pitches", toggle_select: "change selection", confirm_gate2: "send pitches to panel", gate3: "confirm product",
       add_idea: "add pitch", remove_idea: "remove pitch", confirm_entry: "send pitches to panel",
     };
     if (undoLabels[body.action]) {
@@ -169,6 +169,13 @@ export async function PATCH(req: NextRequest) {
         idea().status = "kept";
         logEvent(s, "idea_restored", { idea: idea().name });
         break;
+      case "select_all": {
+        const eligible = s.ideas.filter(i => i.status !== "discarded" && i.status !== "replaced");
+        if (eligible.length < 1 || eligible.length > 3) throw new Error("Select 1 to 3 ideas for the Shark Panel.");
+        s.selected = eligible.map(i => i.id);
+        logEvent(s, "ideas_selected", { selected: s.selected });
+        break;
+      }
       case "toggle_select": {
         const i = idea();
         if (i.status === "discarded") throw new Error("Restore the idea before selecting it.");
