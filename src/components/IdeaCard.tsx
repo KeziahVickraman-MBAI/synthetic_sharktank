@@ -25,13 +25,13 @@ export default function IdeaCard({
 }) {
   const edge = tone === "selected" ? "border-action ring-1 ring-action" : "border-rule";
   return (
-    <div className={`${edge} h-full rounded-lg border bg-sheet`}>
-      <article className={`relative flex h-full flex-col gap-4 p-6 text-[15px] ${tone === "dim" ? "opacity-60" : ""}`}>
+    <div className={`${edge} pitch-board h-full border ${tone === "selected" ? "pitch-board-selected" : "bg-sheet"}`}>
+      <article className={`relative flex h-full flex-col gap-4 p-5 text-[15px] ${tone === "dim" ? "opacity-60" : ""}`}>
         <header className="space-y-2">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              {number !== undefined && <p className="label">PITCH 0{number}</p>}
-              <h3 className={`heading text-2xl ${tone === "dim" ? "line-through decoration-2" : ""}`}>{idea.name}</h3>
+              {number !== undefined && <p className="label mb-2">PITCH 0{number}</p>}
+              <h3 className={`heading text-[22px] ${tone === "dim" ? "line-through decoration-2" : ""}`}>{idea.name}</h3>
             </div>
             {badge}
           </div>

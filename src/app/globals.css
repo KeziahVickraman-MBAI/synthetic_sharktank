@@ -2,12 +2,12 @@
 
 /* Pitch room: warm reading surfaces, navy framing, restrained teal actions. */
 @theme {
-  --color-paper: #f7f6f2;
+  --color-paper: #f7f5f0;
   --color-sheet: #ffffff;
   --color-raised: #eeefeb;
-  --color-ink: #152c40;
+  --color-ink: #172e40;
   --color-slate: #596771;
-  --color-rule: #d9dedc;
+  --color-rule: #dedcd5;
   --color-action: #176c68;
   --color-action-hover: #105550;
   --color-action-soft: #e8f2ef;
@@ -17,8 +17,8 @@
   --color-weak-soft: #fbedef;
   --color-split: #fbf2dc;
   --color-split-ink: #826015;
-  --font-sans: var(--font-plex), "Helvetica Neue", Arial, sans-serif;
-  --font-condensed: var(--font-plex-condensed), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-figtree), "Helvetica Neue", Arial, sans-serif;
+  --font-condensed: var(--font-figtree), sans-serif;
 }
 
 html {
@@ -123,7 +123,7 @@ button:disabled { cursor: not-allowed; }
 /* A short theatrical interlude before the readable verdict workspace. */
 .shark-theatre {
   background: radial-gradient(ellipse at 50% 30%, #254d63 0%, #102b3d 45%, #091b29 100%);
-  color: #f7f6f2;
+  color: #f7f5f0;
   overflow: hidden;
 }
 .shark-pool { position: relative; width: 240px; height: 240px; }
@@ -164,4 +164,27 @@ button:disabled { cursor: not-allowed; }
   .shark-swimmer { animation: none; }
   .shark-swimmer-1 { transform: rotate(-120deg); }
   .shark-swimmer-2 { transform: rotate(-240deg); }
+}
+
+/* Editorial pitch studio: quiet controls and expressive milestone headings. */
+.display-heading {
+  font-family: var(--font-fraunces), Georgia, serif;
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.btn, .btn-primary, .input { border-radius: 10px; transition-duration: 180ms; }
+.btn { background: var(--color-sheet); }
+.btn-selected { background: var(--color-action-soft); }
+.card { border-radius: 12px; }
+.label { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+.input { background: var(--color-sheet); border-color: #b7bfbd; }
+.input:focus-visible { outline: 3px solid var(--color-action-soft); outline-offset: 2px; }
+.pitch-board { transition: border-color 180ms, box-shadow 180ms; border-radius: 12px; }
+.pitch-board-selected { background: #f4f9f6; }
+.shark-lineup img { max-width: 100%; height: auto !important; }
+.shark-lineup figure:nth-child(2) { padding-top: 36px; }
+@media (max-width: 639px) {
+  .shark-lineup figure:nth-child(2) { padding-top: 20px; }
 }

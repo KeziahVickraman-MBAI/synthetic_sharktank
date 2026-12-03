@@ -261,7 +261,7 @@ export default function PanelResults({ session, decision }: { session: Session; 
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
           <div>
             <p className="label">THE VERDICT / THE PANEL&apos;S PICK</p>
-            <h2 id="pick" className="heading mt-2 text-2xl sm:text-3xl">
+            <h2 id="pick" className="display-heading mt-2 text-3xl sm:text-[40px]">
               {rec.name}
             </h2>
           </div>

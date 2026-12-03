@@ -32,35 +32,33 @@ export default function TankIntroduction() {
 
   return (
     <div className={section === "journey" ? "space-y-4" : "space-y-7"}>
-      <section className={section === "journey" ? "py-1" : "grid gap-8 py-2 lg:grid-cols-[1.2fr_1fr] lg:items-center"}>
+      <section className={section === "journey" ? "py-1" : "grid gap-8 py-4 sm:py-8 lg:grid-cols-[1.1fr_1fr] lg:items-center"}>
         <div className={section === "journey" ? "flex flex-wrap items-center justify-between gap-4" : "space-y-5"}>
           {section !== "journey" && <p className="label">THE PITCH ROOM / FOR E-COMMERCE SELLERS</p>}
-          <h1 className={section === "journey" ? "heading text-2xl" : "heading max-w-[16ch] text-4xl sm:text-5xl"}>{section === "journey" ? "Your journey through the tank" : <>Your next product.<br />Put it to the Sharks.</>}</h1>
-          {section !== "journey" && <p className="max-w-lg text-lg text-slate">Explore three product ideas. Hear the Sharks’ verdicts. Leave with one product to test and a clear brief.</p>}
+          <h1 className={section === "journey" ? "heading text-2xl" : "display-heading max-w-[17ch] text-[40px] sm:text-[56px]"}>{section === "journey" ? "Your journey through the tank" : <>Find your next product<br /><span className="text-action">worth testing.</span></>}</h1>
+          {section !== "journey" && <p className="max-w-lg text-lg text-slate">Three ideas. Three opinionated Sharks. Explore the possibilities, hear their verdicts and choose what to test.</p>}
           <StartButton />
           {section !== "journey" && <p className="text-sm text-slate">You set the brief. You make the final call.</p>}
         </div>
-        {section !== "journey" && <aside className="pitch-frame rounded-xl px-5 py-6 sm:px-7" aria-labelledby="panel-intro-title">
-          <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#b8c9d1]">Your pitch. Their toughest questions.</p>
-          <h2 id="panel-intro-title" className="mt-2 text-2xl font-semibold tracking-tight">Small fins. Big opinions.</h2>
-          <ul className="mt-4 divide-y divide-white/15">
+        {section !== "journey" && <aside aria-label="Your Shark panel" className="py-4">
+          <div className="shark-lineup grid grid-cols-3 items-start gap-2">
             {([
-              { id: "opsfin", name: "Bucks", role: "Finance", question: "Will the numbers add up?", color: "text-[#f3cf85]" },
-              { id: "ecommerce", name: "Parks", role: "Marketplace", question: "Why yours over the next listing?", color: "text-[#9ed5ee]" },
-              { id: "market", name: "Sparks", role: "Customer", question: "Will customers come back for more?", color: "text-[#dfc4ef]" },
-            ] as const).map(shark => <li key={shark.id} className="flex items-center gap-3 py-3">
-              <SharkAvatar id={shark.id} />
-              <div className="min-w-0">
-                <p className="flex flex-wrap items-baseline gap-x-2"><span className="text-lg font-semibold">{shark.name}</span><span className={`text-xs font-medium ${shark.color}`}>{shark.role}</span></p>
-                <p className="mt-0.5 text-sm leading-snug text-white/85">{shark.question}</p>
-              </div>
-            </li>)}
-          </ul>
-          <p className="border-t border-white/15 pt-3 text-xs text-[#b8c9d1]">Three AI perspectives. The final call is yours.</p>
+              { id: "opsfin", name: "Bucks", role: "Finance", color: "text-[#866020]" },
+              { id: "ecommerce", name: "Parks", role: "Marketplace", color: "text-[#285d8a]" },
+              { id: "market", name: "Sparks", role: "Customer", color: "text-[#704399]" },
+            ] as const).map(shark => <figure key={shark.id} className="text-center">
+              <div className="flex justify-center"><SharkAvatar id={shark.id} size="lg" /></div>
+              <figcaption className="mt-3"><span className="block text-lg font-semibold">{shark.name}</span><span className={`text-xs font-medium ${shark.color}`}>{shark.role}</span></figcaption>
+            </figure>)}
+          </div>
+          <p className="mt-7 text-center text-xs text-slate">Three AI perspectives. The final call is yours.</p>
         </aside>}
 
       </section>
-      <section className="border-t border-rule pt-5">
+      {section !== "journey" && <ol aria-label="How your pitch progresses" className="grid grid-cols-2 gap-4 border-y border-rule py-5 sm:grid-cols-4">
+        {["Your brief", "Three ideas", "Shark review", "Your next move"].map((label, i) => <li key={label} className="flex items-center gap-3 text-sm"><span className="text-xs tabular-nums text-action">0{i + 1}</span><span className="font-medium">{label}</span></li>)}
+      </ol>}
+      <section className="pt-1">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex gap-2" role="group" aria-label="Explore the platform">
             <button className={`btn ${section === "sharks" ? "btn-selected" : ""}`} aria-pressed={section === "sharks"} onClick={() => setSection(section === "sharks" ? null : "sharks")}>Meet the Sharks</button>
