@@ -1,0 +1,30 @@
+[project]
+name = "tank-backend"
+version = "0.1.0"
+description = "Local Python service for the Deep Tank platform: sentence embeddings and a parametric CAD engine."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "numpy>=1.26",
+    "manifold3d>=3.0",
+    "fastembed>=0.4",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "httpx>=0.27",
+    # FastAPI's TestClient now asks for httpx2; plain httpx still works there but is deprecated.
+    "httpx2>=2",
+]
+
+[tool.uv]
+# An application, not an installable package. Run it with:
+#   uv run --project backend uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8787
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

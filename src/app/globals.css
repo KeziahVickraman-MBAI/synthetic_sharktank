@@ -19,6 +19,26 @@
   --color-split-ink: #826015;
   --font-sans: var(--font-figtree), "Helvetica Neue", Arial, sans-serif;
   --font-condensed: var(--font-figtree), sans-serif;
+
+  /* ---- The Deep Tank (DESIGN.md). Used by everything under src/app/(tank). ---- */
+  --color-abyss: #050b1a;
+  --color-navy: #0b1a33;
+  --color-ocean: #12305c;
+  --color-ocean-hi: #1b4380;
+  --color-cyan: #3ef2e0;
+  --color-cyan-soft: rgb(62 242 224 / 0.12);
+  --color-coral: #ff6b5b;
+  --color-coral-soft: rgb(255 107 91 / 0.14);
+  --color-foam: #e6f1ff;
+  --color-mist: #7c93b5;
+  --color-mist-hi: #9db2d0;
+  --color-faded: #4a6a9c;
+  --color-line: rgb(230 241 255 / 0.1);
+  --color-line-strong: rgb(230 241 255 / 0.22);
+  --color-glass: rgb(11 26 51 / 0.58);
+  --font-display: var(--font-space-grotesk), "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html {
@@ -187,4 +207,175 @@ button:disabled { cursor: not-allowed; }
 .shark-lineup figure:nth-child(2) { padding-top: 36px; }
 @media (max-width: 639px) {
   .shark-lineup figure:nth-child(2) { padding-top: 20px; }
+}
+
+
+/* =====================================================================================
+   THE DEEP TANK (DESIGN.md). Everything below applies only inside <html class="deep-tank">,
+   which is set by src/app/(tank)/layout.tsx. The legacy pages above are unaffected.
+   ===================================================================================== */
+html.deep-tank {
+  color-scheme: dark;
+  background: var(--color-abyss);
+  --font-sans: var(--font-inter), "Helvetica Neue", Arial, sans-serif;
+}
+html.deep-tank body {
+  background: var(--color-abyss);
+  color: var(--color-foam);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+/* Focus is an outline, never a glow: glow is reserved for novelty. */
+html.deep-tank :focus-visible {
+  outline: 2px solid var(--color-cyan);
+  outline-offset: 2px;
+}
+html.deep-tank ::selection {
+  background: var(--color-cyan);
+  color: var(--color-abyss);
+}
+html.deep-tank h1,
+html.deep-tank h2,
+html.deep-tank h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+@layer components {
+  /* Small uppercase label. */
+  .dt-label {
+    @apply text-xs font-medium uppercase text-mist;
+    letter-spacing: 0.14em;
+  }
+  /* Scores, distances, dimensions, model ids. */
+  .dt-num {
+    @apply font-mono tabular-nums;
+    font-feature-settings: "zero" 1;
+  }
+  /* The glass panel: semi-transparent navy, blur, 1px light border, 16px radius. */
+  .dt-glass {
+    @apply rounded-2xl border border-line bg-glass backdrop-blur-xl;
+  }
+  .dt-solid {
+    @apply rounded-2xl border border-line bg-navy;
+  }
+  /* Reading and form width. */
+  .dt-prose {
+    @apply max-w-[720px];
+  }
+  .dt-link {
+    @apply font-medium text-cyan underline decoration-cyan/40 underline-offset-4 transition-colors hover:decoration-cyan;
+  }
+}
+
+/* ---- Glow: the signal of novelty. Used nowhere else. --glow runs from 0 to 1. ---- */
+.dt-glow {
+  --glow: 0.7;
+  box-shadow:
+    0 0 0 1px rgb(62 242 224 / calc(0.25 + 0.4 * var(--glow))),
+    0 0 24px rgb(62 242 224 / calc(0.12 + 0.3 * var(--glow))),
+    0 0 64px rgb(62 242 224 / calc(0.04 + 0.16 * var(--glow)));
+}
+.dt-glow-text {
+  --glow: 0.7;
+  color: var(--color-cyan);
+  text-shadow: 0 0 18px rgb(62 242 224 / calc(0.2 + 0.4 * var(--glow)));
+}
+/* Ideas near the baseline: muted blue at half strength, no glow. */
+.dt-faded {
+  color: var(--color-faded);
+  opacity: 0.5;
+}
+
+/* ---- Background: light falling through water. Kept subtle so content stays readable. ---- */
+.dt-rays {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -12%, rgb(62 242 224 / 0.1), transparent 62%),
+    radial-gradient(ellipse 60% 40% at 18% -8%, rgb(18 48 92 / 0.55), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 85% -10%, rgb(18 48 92 / 0.45), transparent 70%);
+}
+.dt-rays::before,
+.dt-rays::after {
+  content: "";
+  position: absolute;
+  top: -10%;
+  width: 46%;
+  height: 95%;
+  background: linear-gradient(180deg, rgb(230 241 255 / 0.05), transparent 78%);
+  filter: blur(28px);
+  transform-origin: top center;
+  animation: dt-ray 26s ease-in-out infinite alternate;
+}
+.dt-rays::before {
+  left: 8%;
+  transform: skewX(-14deg);
+}
+.dt-rays::after {
+  left: 44%;
+  width: 34%;
+  transform: skewX(11deg);
+  animation-duration: 34s;
+  animation-delay: -9s;
+}
+@keyframes dt-ray {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+/* A Shark gliding in the dark at the edge of the screen. Decorative only. */
+.dt-glide {
+  position: absolute;
+  pointer-events: none;
+  color: var(--color-ocean);
+  opacity: 0.26;
+  animation: dt-glide 58s linear infinite;
+}
+.dt-glide-back {
+  animation-name: dt-glide-back;
+  animation-duration: 74s;
+  opacity: 0.16;
+}
+@keyframes dt-glide {
+  from { transform: translateX(-30vw); }
+  to { transform: translateX(130vw); }
+}
+@keyframes dt-glide-back {
+  from { transform: translateX(130vw) scaleX(-1); }
+  to { transform: translateX(-30vw) scaleX(-1); }
+}
+
+/* Sonar: the loading state. */
+.dt-sonar-ring {
+  animation: dt-sonar 2.4s var(--ease-out-soft) infinite;
+}
+@keyframes dt-sonar {
+  from { transform: scale(0.35); opacity: 0.9; }
+  to { transform: scale(1); opacity: 0; }
+}
+
+/* A slow vertical drift for floating idea "creatures" on the landing page. */
+.dt-float {
+  animation: dt-float 9s ease-in-out infinite alternate;
+}
+@keyframes dt-float {
+  from { transform: translateY(6px); }
+  to { transform: translateY(-8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-rays::before,
+  .dt-rays::after,
+  .dt-glide,
+  .dt-sonar-ring,
+  .dt-float {
+    animation: none;
+  }
+  .dt-glide { display: none; }
 }

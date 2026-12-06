@@ -16,14 +16,17 @@ npm run dev                         # http://localhost:3000
 
 ## The participant journey
 
-One entrance → **Discover → Define → Develop → Deliver** → Product brief.
+Two main functions, matching the process-flow PDF: **Ideate** (Discover → Define → Develop) then
+**Evaluate** (Deliver: Shark review → Refine & test). The plan for the full alignment is in
+[documentation/IDEATION.md](documentation/IDEATION.md).
 
-- **Home:** the Double Diamond explainer, cute Shark introductions, Start my pitch and Try an example. Mentor/TV presentation options live in a collapsed team-preview section. Old `/welcome` links redirect here with their query parameters preserved.
+- **Home:** "Find a product idea worth pursuing.", the Shark line-up (Bucks, Parks, Sparks), a compact journey (Ideate: Your brief → Three ideas; Evaluate: Shark review → Refine & test) and one start button. "Meet the Sharks" and "How it works" (the Double Diamond with the refine loop) are optional expandable sections. Mentor/TV presentation options live in a collapsed team-preview section. Old `/welcome` links redirect here with their query parameters preserved.
+- **Progress bar:** stages grouped under Ideate and Evaluate, with completed, current, loading and error states.
 - **Discover:** six questions about the seller, customers and constraints. Build my brief advances to Define.
 - **Define:** confirm or edit the customer, problem and desired outcome. Original answers and the full statement are expandable.
 - **Develop:** generate three pitches directly into the selection screen. Edit, replace, set aside or select 1–3 pitches, then send them to the Sharks.
 - **Deliver:** the swirling-shark intro reveals the recommendation, risk and compact comparison. Detailed critiques and scores are expandable. Accept the pick or choose another with a reason, directly on this screen.
-- **Product brief:** chosen product, customer, problem, selection rationale and questions to validate. Download a builder kickoff skill ZIP with the chosen product, seller constraints, Shark feedback, validation backlog and six build work packages. A complete Markdown prompt includes all references for chat use. Optional helper-skill discovery can enrich the same bundle.
+- **Refine & test** (currently the product brief screen): chosen product, customer, problem, selection rationale and questions to validate. Download a builder kickoff skill ZIP with the chosen product, seller constraints, Shark feedback, validation backlog and six build work packages. A complete Markdown prompt includes all references for chat use. Optional helper-skill discovery can enrich the same bundle.
 
 Research tools (external-idea scoring, conditions, process history, JSON and CSV exports) are available from `/operator`, outside participant navigation. The condition query (`?condition=tool|human|chatgpt`) still works; the latter two use seller context → entered ideas → panel and decision → brief.
 

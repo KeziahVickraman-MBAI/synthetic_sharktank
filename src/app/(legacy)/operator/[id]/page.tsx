@@ -11,8 +11,8 @@ import { sampleEvaluation, sampleExtra, sampleIdeas, sampleRationale } from "@/l
 import { IdeaFieldsEditor, EMPTY_IDEA } from "@/components/IdeaForm";
 import { Criterion } from "@/components/Rubric";
 import { SharkBadge } from "@/components/PanelResults";
-import { SHARKS } from "../../../../config/sharks";
-import { QUESTIONS } from "../../../../config/questions";
+import { SHARKS } from "../../../../../config/sharks";
+import { QUESTIONS } from "../../../../../config/questions";
 import { CONDITIONS } from "@/lib/schemas";
 
 const op = (s: Session, body: object) => api<Session>("/api/operator", "POST", { id: s.id, snapshot: s, ...body });

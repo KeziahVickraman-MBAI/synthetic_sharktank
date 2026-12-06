@@ -6,21 +6,29 @@ import type { Idea, ProblemParts, Session } from "./schemas";
 
 export type StepId = "questions" | "gate1" | "ideas" | "gate2" | "entry" | "panel" | "gate3" | "final";
 
-// Progress bar. Phase 1 = ideation, Phase 2 = Shark Panel evaluation.
-export const FLOW_STEPS: { id: StepId; label: string; gate?: boolean; phase: 1 | 2 }[] = [
-  { id: "questions", label: "Discover", phase: 1 },
-  { id: "gate1", label: "Define", gate: true, phase: 1 },
-  { id: "ideas", label: "Develop", phase: 1 },
-  { id: "panel", label: "Deliver", phase: 2 },
-  { id: "final", label: "Product brief", phase: 2 },
+// Two main functions (the process-flow PDF's Function 1 and 2), each holding Double Diamond stages.
+// phase 1 = Ideate (Discover, Define, Develop); phase 2 = Evaluate (Deliver).
+export type Stage = "Discover" | "Define" | "Develop" | "Deliver";
+export const FUNCTIONS = [
+  { phase: 1, name: "Ideate" },
+  { phase: 2, name: "Evaluate" },
+] as const;
+export const FLOW_STEPS: { id: StepId; label: string; stage: Stage; gate?: boolean; phase: 1 | 2 }[] = [
+  { id: "questions", label: "Your context", stage: "Discover", phase: 1 },
+  { id: "gate1", label: "Your brief", stage: "Define", gate: true, phase: 1 },
+  { id: "ideas", label: "Three ideas", stage: "Develop", phase: 1 },
+  { id: "panel", label: "Shark review", stage: "Deliver", phase: 2 },
+  { id: "final", label: "Refine & test", stage: "Deliver", phase: 2 },
 ];
 // "Score an idea": the same panel and rubric for ideas made outside the tool.
 export const SCORE_STEPS: typeof FLOW_STEPS = [
-  { id: "questions", label: "Seller context", phase: 1 },
-  { id: "entry", label: "Your ideas", phase: 1 },
-  { id: "panel", label: "Deliver", phase: 2 },
-  { id: "final", label: "Product brief", phase: 2 },
+  { id: "questions", label: "Your context", stage: "Discover", phase: 1 },
+  { id: "entry", label: "Your ideas", stage: "Develop", phase: 1 },
+  { id: "panel", label: "Shark review", stage: "Deliver", phase: 2 },
+  { id: "final", label: "Refine & test", stage: "Deliver", phase: 2 },
 ];
+/** Legacy step ids (gate2, gate3) shown as the step that now contains them. */
+export const displayStep = (id: StepId): StepId => (id === "gate2" ? "ideas" : id === "gate3" ? "panel" : id);
 export const stepsFor = (s: Session) => (s.kind === "score" ? SCORE_STEPS : FLOW_STEPS);
 
 export function currentStep(s: Session): StepId {

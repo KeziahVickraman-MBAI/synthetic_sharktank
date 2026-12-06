@@ -38,7 +38,7 @@ export default function Gate2Step({ session, onUpdate }: StepProps) {
   return (
     <div className="space-y-6">
       <div className="max-w-3xl">
-        <div className="label">Your contenders</div>
+        <div className="label">Ideate · Three ideas</div>
         <h2 className="heading text-[28px] sm:text-[32px] mt-1">Which ideas face the Sharks?</h2>
         <p className="text-sm text-slate mt-2">
           Select the pitches you want the panel to review. You can edit an idea or ask for a replacement.

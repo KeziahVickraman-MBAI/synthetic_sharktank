@@ -150,7 +150,7 @@ function Recommendation({
       {/* 1. Decision + total score */}
       <section className="grid gap-6 lg:grid-cols-[2fr_1fr] lg:items-end">
         <div className="space-y-3">
-          <p className="label">Complete · Your product brief</p>
+          <p className="label">Evaluate · Refine &amp; test</p>
           <h2 className="heading text-[2rem] sm:text-5xl">{chosen.name}</h2>
           <p className="prose-width text-[17px] text-slate">
             {g.decision === "accepted" ? "You accepted the Shark Panel's pick." : `You overruled the Panel, which preferred ${rec.name}.`}
@@ -243,7 +243,7 @@ function Recommendation({
           </div>
           {swept && <p className="label mt-2">Your confirmed skill map will be included.</p>}
         </details>
-        <Link className="link" href="/">Start a new pitch</Link>
+        <Link className="link" href="/classic">Start a new pitch</Link>
         {error && <p role="alert" className="text-sm text-weak">{error}</p>}
       </section>
       {exportModal}
