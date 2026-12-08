@@ -28,6 +28,13 @@ npm run dev:all                    # web app on http://localhost:3000 + Python s
 and distances fall back to a word-based measure. Open the app at `http://localhost:3000`, not
 `127.0.0.1` (the dev server blocks scripts for that address).
 
+**Running it somewhere else (for example Vercel).** Nothing depends on a particular port or on the
+Python service being up. The browser keeps a copy of your session and hands it back if the server
+loses it, so a host with no shared disk no longer answers "Session … was not found". For several
+people or several server instances at once, attach Upstash Redis (`KV_REST_API_URL` and
+`KV_REST_API_TOKEN`), which the app picks up by itself. Without the Python service, 3D models are
+off and distances use the word-based measure.
+
 With no models connected, the whole journey runs on scripted sample ideas ("sample run"), so you can
 always demonstrate it.
 

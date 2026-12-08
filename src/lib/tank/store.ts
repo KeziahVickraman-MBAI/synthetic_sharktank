@@ -52,6 +52,21 @@ export async function saveTank(s: TankSession) {
   await kv.add("tank", s.id);
 }
 
+/**
+ * Put back a session the browser kept a copy of (see clientSession.ts). The copy is saved only
+ * when the server has no copy, or an older one, so a stale browser tab cannot undo newer work.
+ */
+export async function restoreTank(copy: unknown): Promise<TankSession> {
+  const s = copy as Partial<TankSession> | null;
+  if (!s || s.kind !== "tank" || s.version !== TANK_VERSION || typeof s.id !== "string" || !/^tank_[0-9a-z_]{6,40}$/i.test(s.id) || typeof s.updated_at !== "string" || !Array.isArray(s.ideas) || !Array.isArray(s.events))
+    throw new Error("That is not a session this version of the app can restore.");
+  const existing = await kv.get<TankSession>(key(s.id));
+  if (existing && existing.version === TANK_VERSION && existing.updated_at >= s.updated_at) return existing;
+  await kv.set(key(s.id), s);
+  await kv.add("tank", s.id);
+  return s as TankSession;
+}
+
 export async function listTanks(): Promise<TankSession[]> {
   const ids = await kv.list("tank");
   const all = await Promise.all(ids.map((id) => kv.get<TankSession>(key(id)).catch(() => null)));

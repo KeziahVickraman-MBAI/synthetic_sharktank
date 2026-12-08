@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { api } from "@/lib/client";
+import { rememberTank } from "@/lib/tank/clientSession";
 import type { TankSession, TankStatus } from "@/lib/tank/types";
 import { Button } from "@/components/ui/button";
 
@@ -31,6 +32,7 @@ export default function EnterButtons({ showHint = true }: { showHint?: boolean }
     setError("");
     try {
       const s = await api<TankSession>("/api/tank/session", "POST", example ? { mode: "demo", example: true } : {});
+      rememberTank(s);
       router.push(`/tank/${s.id}/brief`);
     } catch (e) {
       setError((e as Error).message);

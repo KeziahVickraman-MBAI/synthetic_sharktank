@@ -7,6 +7,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/client";
+import { rememberTank, tankApi } from "@/lib/tank/clientSession";
 import { baselineIdeas, platformIdeas, type TankSession, type TankStatus } from "@/lib/tank/types";
 import { Button } from "@/components/ui/button";
 import { Sonar } from "@/components/ui/sonar";
@@ -50,7 +51,10 @@ export function TankProvider({ id, children }: { id: string; children: React.Rea
   const [inFlight, setInFlight] = useState<Record<string, number>>({});
 
   // Replies can arrive out of order: the newest saved copy always wins.
-  const setSession = useCallback((s: TankSession) => setSessionState((prev) => (!prev || s.updated_at >= prev.updated_at ? s : prev)), []);
+  const setSession = useCallback((s: TankSession) => {
+    rememberTank(s); // the browser's copy can put the session back if the server loses it
+    setSessionState((prev) => (!prev || s.updated_at >= prev.updated_at ? s : prev));
+  }, []);
 
   const track = useCallback(async <T,>(key: string, quiet: boolean, work: () => Promise<T>): Promise<T> => {
     setInFlight((m) => ({ ...m, [key]: (m[key] ?? 0) + 1 }));
@@ -73,7 +77,7 @@ export function TankProvider({ id, children }: { id: string; children: React.Rea
   const act = useCallback<TankContextValue["act"]>(
     (action, payload = {}, opts = {}) =>
       track(opts.key ?? action, !!opts.quiet, async () => {
-        const s = await api<TankSession>("/api/tank/session", "PATCH", { id, action, ...payload });
+        const s = await tankApi<TankSession>("/api/tank/session", "PATCH", { id, action, ...payload });
         setSession(s);
         return s;
       }),
@@ -83,18 +87,18 @@ export function TankProvider({ id, children }: { id: string; children: React.Rea
   const call = useCallback<TankContextValue["call"]>(
     (path, body = {}, opts = {}) =>
       track(opts.key ?? (typeof body.action === "string" ? `${path}:${body.action}` : path), !!opts.quiet, async () => {
-        const s = await api<TankSession>(`/api/tank/${path}`, "POST", { id, ...body });
+        const s = await tankApi<TankSession>(`/api/tank/${path}`, "POST", { id, ...body });
         setSession(s);
         return s;
       }),
     [id, setSession, track],
   );
 
-  const refresh = useCallback(async () => setSession(await api<TankSession>(`/api/tank/session?id=${id}`)), [id, setSession]);
+  const refresh = useCallback(async () => setSession(await tankApi<TankSession>(`/api/tank/session?id=${id}`)), [id, setSession]);
 
   useEffect(() => {
     let off = false;
-    api<TankSession>(`/api/tank/session?id=${id}`)
+    tankApi<TankSession>(`/api/tank/session?id=${id}`)
       .then((s) => !off && setSession(s))
       .catch((e) => !off && setLoadError(e.message));
     api<TankStatus>("/api/tank/status")

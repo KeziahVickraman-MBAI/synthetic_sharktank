@@ -5,7 +5,7 @@ import { applyAction } from "@/lib/tank/actions";
 import { tankHandle, UserError } from "@/lib/tank/api";
 import { fixtureSession } from "@/lib/tank/demo/fixture";
 import { liveProviders } from "@/lib/tank/llm";
-import { blankTank, getTank, listTanks, logTankEvent, mutateTank, newId, saveTank } from "@/lib/tank/store";
+import { blankTank, getTank, listTanks, logTankEvent, mutateTank, newId, restoreTank, saveTank } from "@/lib/tank/store";
 
 export async function GET(req: NextRequest) {
   return tankHandle(async () => {
@@ -35,6 +35,14 @@ export async function POST(req: NextRequest) {
     logTankEvent(s, "session_created", { mode: s.mode, requested: body.mode ?? null, example: s.example, live_providers: live });
     await saveTank(s);
     return s;
+  });
+}
+
+/** The browser hands back its copy of a session the server has lost (no shared storage, or a cleared data folder). */
+export async function PUT(req: NextRequest) {
+  return tankHandle(async () => {
+    const body = (await req.json().catch(() => ({}))) as { session?: unknown };
+    return restoreTank(body.session);
   });
 }
 
