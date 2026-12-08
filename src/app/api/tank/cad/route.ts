@@ -21,5 +21,5 @@ export async function POST(req: NextRequest) {
       default:
         throw new UserError(`Unknown action: ${String(body.action)}`);
     }
-  });
+  }, req);
 }

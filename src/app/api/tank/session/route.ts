@@ -51,5 +51,5 @@ export async function PATCH(req: NextRequest) {
     const body = (await req.json()) as Record<string, unknown>;
     if (typeof body.id !== "string") throw new UserError("Missing session id");
     return mutateTank(body.id, (s) => applyAction(s, body));
-  });
+  }, req);
 }

@@ -9,5 +9,5 @@ export async function POST(req: NextRequest) {
     const body = (await req.json().catch(() => ({}))) as { id?: unknown };
     if (typeof body.id !== "string") throw new UserError("Missing session id");
     return measureNovelty(body.id);
-  });
+  }, req);
 }

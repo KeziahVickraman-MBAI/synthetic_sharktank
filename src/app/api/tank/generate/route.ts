@@ -47,5 +47,5 @@ export async function POST(req: NextRequest) {
         failRun(s, { run, message });
       });
     }
-  });
+  }, req);
 }

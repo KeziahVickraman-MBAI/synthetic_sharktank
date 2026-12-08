@@ -13,5 +13,5 @@ export async function POST(req: NextRequest) {
     if (typeof body.id !== "string") throw new UserError("Missing session id");
     if (body.action !== "run") throw new UserError(`Unknown action: ${String(body.action)}`);
     return runPanel(body.id, { control: body.control !== false, force: body.force === true });
-  });
+  }, req);
 }

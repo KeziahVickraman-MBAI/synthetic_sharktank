@@ -4,12 +4,25 @@ import { connection } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { UserError } from "./errors";
 import { TankLLMError } from "./llm";
+import { restoreTank } from "./store";
 
 export { UserError };
 
-export async function tankHandle(fn: () => Promise<unknown>) {
+/**
+ * The browser sends its newest copy of the session with every change ("_session" in the body).
+ * A server instance that has no copy, or an older one, adopts it before doing the work. This is
+ * what lets the journey run on a host where instances do not share a disk.
+ */
+async function adoptCopy(req: Request) {
+  if (req.method === "GET") return;
+  const body = (await req.clone().json().catch(() => null)) as { _session?: unknown } | null;
+  if (body && body._session) await restoreTank(body._session).catch(() => {});
+}
+
+export async function tankHandle(fn: () => Promise<unknown>, req?: Request) {
   try {
     await connection(); // every route reads local files: always run per request, never at build time
+    if (req) await adoptCopy(req);
     const out = await fn();
     return out instanceof Response ? out : Response.json(out);
   } catch (err) {

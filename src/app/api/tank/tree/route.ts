@@ -50,5 +50,5 @@ export async function POST(req: NextRequest) {
       applyBranches(fresh, plan, grown);
       if (failures.length) logTankEvent(fresh, "branch_failed", { op: plan.op, errors: failures });
     });
-  });
+  }, req);
 }

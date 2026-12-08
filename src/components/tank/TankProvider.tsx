@@ -7,7 +7,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/client";
-import { rememberTank, tankApi } from "@/lib/tank/clientSession";
+import { rememberTank, serverForgets, tankApi } from "@/lib/tank/clientSession";
 import { baselineIdeas, platformIdeas, type TankSession, type TankStatus } from "@/lib/tank/types";
 import { Button } from "@/components/ui/button";
 import { Sonar } from "@/components/ui/sonar";
@@ -102,7 +102,10 @@ export function TankProvider({ id, children }: { id: string; children: React.Rea
       .then((s) => !off && setSession(s))
       .catch((e) => !off && setLoadError(e.message));
     api<TankStatus>("/api/tank/status")
-      .then((s) => !off && setStatus(s))
+      .then((s) => {
+        serverForgets(s.shared_storage === false);
+        if (!off) setStatus(s);
+      })
       .catch(() => {});
     return () => {
       off = true;

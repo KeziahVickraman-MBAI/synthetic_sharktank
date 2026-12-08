@@ -37,6 +37,8 @@ export interface TankStatus {
   live_count: number;
   forced_demo: boolean; // MOCK_AI=true
   backend: BackendHealth | null; // null = the Python service is not running
+  /** False on a host where server instances do not share a disk: the browser then carries the session. */
+  shared_storage?: boolean;
 }
 
 // ---------- Stage 1: guided ideation ----------

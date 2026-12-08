@@ -10,5 +10,5 @@ export async function POST(req: NextRequest) {
     if (body.action === "deal") return dealCards(body.id);
     if (body.action === "wildcard") return dealWildcard(body.id);
     throw new UserError(`Unknown action: ${String(body.action)}`);
-  });
+  }, req);
 }
