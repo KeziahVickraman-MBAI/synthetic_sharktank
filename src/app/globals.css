@@ -19,6 +19,29 @@
   --color-split-ink: #826015;
   --font-sans: var(--font-figtree), "Helvetica Neue", Arial, sans-serif;
   --font-condensed: var(--font-figtree), sans-serif;
+
+  /* ---- Synthetic Shark Tank journey (DESIGN.md). Used by everything under src/app/(tank).
+     Light and quiet: an off-white page, white panels, near-black text, one blue accent.
+     The token names are historical (they date from an earlier dark theme); DESIGN.md section 2
+     says what each one means. ---- */
+  --color-abyss: #fafaf9; /* page */
+  --color-navy: #ffffff; /* panel */
+  --color-ocean: #f1f1ef; /* raised surface, input, hover */
+  --color-ocean-hi: #e6e6e3; /* hover on a raised surface */
+  --color-cyan: #1557d6; /* the one accent */
+  --color-cyan-soft: rgb(21 87 214 / 0.08);
+  --color-coral: #c2362b; /* warnings, errors, the Contrarian */
+  --color-coral-soft: rgb(194 54 43 / 0.08);
+  --color-foam: #17191c; /* main text */
+  --color-mist: #62676f; /* muted text */
+  --color-mist-hi: #474c54; /* stronger muted text */
+  --color-faded: #70757c; /* ideas close to the baseline */
+  --color-line: rgb(23 25 28 / 0.1);
+  --color-line-strong: rgb(23 25 28 / 0.22);
+  --color-glass: #ffffff;
+  --font-display: var(--font-geist), "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html {
@@ -187,4 +210,98 @@ button:disabled { cursor: not-allowed; }
 .shark-lineup figure:nth-child(2) { padding-top: 36px; }
 @media (max-width: 639px) {
   .shark-lineup figure:nth-child(2) { padding-top: 20px; }
+}
+
+
+/* =====================================================================================
+   THE TANK JOURNEY (DESIGN.md). Everything below applies only inside <html class="tank">,
+   which is set by src/app/(tank)/layout.tsx. The legacy pages above are unaffected.
+   ===================================================================================== */
+html.tank {
+  color-scheme: light;
+  background: var(--color-abyss);
+  --font-sans: var(--font-geist), "Helvetica Neue", Arial, sans-serif;
+}
+html.tank body {
+  background: var(--color-abyss);
+  color: var(--color-foam);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+html.tank :focus-visible {
+  outline: 2px solid var(--color-cyan);
+  outline-offset: 2px;
+}
+html.tank ::selection {
+  background: var(--color-cyan);
+  color: var(--color-navy);
+}
+html.tank h1,
+html.tank h2,
+html.tank h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+@layer components {
+  /* Small label above a heading or a value. Sentence case, never tracked capitals. */
+  .dt-label {
+    @apply text-[13px] font-medium text-mist;
+  }
+  /* Scores, distances, dimensions, model ids. */
+  .dt-num {
+    @apply font-mono tabular-nums;
+  }
+  /* The panel: white, a hairline border, 12px radius. No blur, no shadow. */
+  .dt-glass,
+  .dt-solid {
+    @apply rounded-xl border border-line bg-navy;
+  }
+  /* Reading and form width. */
+  .dt-prose {
+    @apply max-w-[720px];
+  }
+  .dt-link {
+    @apply font-medium text-cyan underline decoration-cyan/40 underline-offset-4 transition-colors hover:decoration-cyan;
+  }
+}
+
+/* ---- Novelty (DESIGN.md section 4). A far-from-average idea gets an accent outline; a
+   near-average idea goes grey. No glow. --glow runs from 0 to 1 and sets the outline strength. ---- */
+.dt-glow {
+  --glow: 0.7;
+  box-shadow: 0 0 0 1.5px rgb(21 87 214 / calc(0.45 + 0.55 * var(--glow)));
+}
+.dt-glow-text {
+  color: var(--color-cyan);
+}
+.dt-faded {
+  color: var(--color-faded);
+}
+
+/* ---- Loading ---- */
+.dt-spin {
+  animation: dt-spin 0.9s linear infinite;
+}
+@keyframes dt-spin {
+  to { transform: rotate(360deg); }
+}
+/* A soft pulse for "still forming" placeholders. */
+.dt-sonar-ring {
+  animation: dt-pulse 1.6s ease-in-out infinite alternate;
+}
+@keyframes dt-pulse {
+  from { opacity: 0.25; }
+  to { opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-spin,
+  .dt-sonar-ring {
+    animation: none;
+  }
 }

@@ -42,7 +42,7 @@ export default function Gate1Step({ session, onUpdate }: StepProps) {
   return (
     <div className="mx-auto max-w-[760px] space-y-6">
       <header>
-        <p className="label">Your pitch brief</p>
+        <p className="label">Ideate · Your brief</p>
         <h2 className="heading mt-2 text-3xl">Check the brief before we pitch</h2>
         <p className="mt-3 text-base text-slate">
           Review these three points. Edit anything that doesn’t match what you have in mind.

@@ -1,0 +1,149 @@
+// The shared three.js stage: colours read from the theme's CSS variables, plain neutral lighting,
+// a print-bed grid, and one offscreen renderer for every thumbnail on a page.
+// Z is up, as in the STL files the CAD engine writes; a model stands on the bed at z = 0.
+import * as THREE from "three";
+import { STLLoader } from "three/addons/loaders/STLLoader.js";
+import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
+
+export const BED_MM = 220;
+export const BED_PITCH = 250; // centre to centre when two beds stand side by side
+
+export interface Palette {
+  background: THREE.Color;
+  grid: THREE.Color;
+  edge: THREE.Color;
+  model: THREE.Color;
+  baseline: THREE.Color;
+}
+
+/** Any CSS colour (hex, rgb, oklch…) as a three.js colour, by letting a canvas paint it. */
+function cssColor(names: string[]): THREE.Color {
+  const style = getComputedStyle(document.documentElement);
+  const value = names.map((n) => style.getPropertyValue(n).trim()).find(Boolean);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext("2d");
+  if (!ctx || !value) return new THREE.Color(0.5, 0.5, 0.5);
+  ctx.fillStyle = value;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+  return new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
+}
+
+/** The scene's colours, from the theme tokens in globals.css. Read at mount so the viewer follows the theme. */
+export function readPalette(): Palette {
+  const background = cssColor(["--color-abyss"]);
+  const model = cssColor(["--color-mist"]); // the muted mid-tone reads as a solid on a light or a dark page
+  return {
+    background,
+    grid: cssColor(["--color-ocean"]),
+    edge: model,
+    model,
+    baseline: model.clone().lerp(background, 0.5), // the baseline is the same colour, washed out
+  };
+}
+
+const loader = new STLLoader();
+
+/** Binary STL bytes to a geometry: curved faces shade smoothly, real edges stay crisp. */
+export function parseStl(bytes: ArrayBuffer): THREE.BufferGeometry {
+  const raw = loader.parse(bytes);
+  const geometry = toCreasedNormals(raw, THREE.MathUtils.degToRad(25));
+  if (geometry !== raw) raw.dispose();
+  geometry.computeBoundingBox();
+  return geometry;
+}
+
+export const modelMaterial = (color: THREE.Color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0 });
+
+/** Plain neutral light: a soft sky, a key light from above and a weak fill from the other side. */
+export function addLights(scene: THREE.Scene): void {
+  scene.add(new THREE.HemisphereLight(new THREE.Color(1, 1, 1), new THREE.Color(0.45, 0.45, 0.45), 1.3));
+  const key = new THREE.DirectionalLight(new THREE.Color(1, 1, 1), 2.2);
+  key.position.set(-180, -260, 420);
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(new THREE.Color(1, 1, 1), 0.7);
+  fill.position.set(260, 220, 160);
+  scene.add(fill);
+}
+
+/** `beds` print beds of 220 mm side by side along X, as a faint 10 mm grid with a stronger outline. */
+export function bedGrid(palette: Palette, beds: number): THREE.Group {
+  const group = new THREE.Group();
+  const half = BED_MM / 2;
+  for (let b = 0; b < beds; b++) {
+    const cx = (b - (beds - 1) / 2) * BED_PITCH;
+    const lines: number[] = [];
+    for (let k = -half + 10; k < half; k += 10) lines.push(cx + k, -half, 0, cx + k, half, 0, cx - half, k, 0, cx + half, k, 0);
+    const grid = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(lines, 3)), new THREE.LineBasicMaterial({ color: palette.grid }));
+    const corners = [cx - half, -half, 0, cx + half, -half, 0, cx + half, -half, 0, cx + half, half, 0, cx + half, half, 0, cx - half, half, 0, cx - half, half, 0, cx - half, -half, 0];
+    const edge = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(corners, 3)), new THREE.LineBasicMaterial({ color: palette.edge, transparent: true, opacity: 0.6 }));
+    group.add(grid, edge);
+  }
+  return group;
+}
+
+export function disposeGroup(group: THREE.Object3D): void {
+  group.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    mesh.geometry?.dispose();
+    const m = mesh.material;
+    if (Array.isArray(m)) m.forEach((x) => x.dispose());
+    else m?.dispose();
+  });
+}
+
+/** Put the camera on a three-quarter view that shows the whole box. Returns the distance used. */
+export function frame(camera: THREE.PerspectiveCamera, box: THREE.Box3, target: THREE.Vector3, margin = 1.25): number {
+  const sphere = box.getBoundingSphere(new THREE.Sphere());
+  target.copy(sphere.center);
+  const fov = THREE.MathUtils.degToRad(camera.fov);
+  const fit = Math.min(fov, 2 * Math.atan(Math.tan(fov / 2) * camera.aspect)); // the narrower of the two angles
+  const distance = (Math.max(sphere.radius, 10) / Math.sin(fit / 2)) * margin;
+  const azimuth = THREE.MathUtils.degToRad(-55);
+  const elevation = THREE.MathUtils.degToRad(26);
+  camera.position.set(target.x + distance * Math.cos(elevation) * Math.cos(azimuth), target.y + distance * Math.cos(elevation) * Math.sin(azimuth), target.z + distance * Math.sin(elevation));
+  camera.near = Math.max(1, distance / 100);
+  camera.far = distance * 20;
+  camera.up.set(0, 0, 1);
+  camera.lookAt(target);
+  camera.updateProjectionMatrix();
+  return distance;
+}
+
+// ---------- thumbnails: one renderer for the whole page ----------
+
+let thumb: { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; material: THREE.MeshStandardMaterial } | null | false = null;
+
+/** A mesh as a small transparent PNG (a data URL) from a three-quarter view, or null when WebGL is unavailable. */
+export function renderThumb(bytes: ArrayBuffer, size: number): string | null {
+  if (thumb === false) return null;
+  if (!thumb) {
+    try {
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setClearColor(new THREE.Color(0, 0, 0), 0);
+      const scene = new THREE.Scene();
+      addLights(scene);
+      const camera = new THREE.PerspectiveCamera(30, 1, 1, 5000);
+      thumb = { renderer, scene, camera, material: modelMaterial(readPalette().model) };
+    } catch {
+      thumb = false;
+      return null;
+    }
+  }
+  const { renderer, scene, camera, material } = thumb;
+  const geometry = parseStl(bytes);
+  const mesh = new THREE.Mesh(geometry, material);
+  scene.add(mesh);
+  try {
+    const px = Math.round(Math.max(32, Math.min(512, size)) * 2); // twice the size, for sharp screens
+    renderer.setPixelRatio(1);
+    renderer.setSize(px, px, false);
+    frame(camera, geometry.boundingBox!, new THREE.Vector3(), 1.08);
+    renderer.render(scene, camera);
+    return renderer.domElement.toDataURL("image/png");
+  } finally {
+    scene.remove(mesh);
+    geometry.dispose();
+  }
+}

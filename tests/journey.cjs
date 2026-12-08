@@ -90,3 +90,17 @@ test('kickoff carries the actual chosen override and reason, not the panel pick'
  assert.ok(files[0].content.includes('Better match to my suppliers'));
  assert.ok(files.find(f=>f.path==='references/kickoff.md').content.startsWith('# Builder kickoff: Plant Pal'));
 });
+test('stages are grouped into Ideate then Evaluate, and legacy gate steps map to their screen', () => {
+ const { FLOW_STEPS, SCORE_STEPS, FUNCTIONS, displayStep } = require('../src/lib/flow.ts');
+ assert.deepEqual(FUNCTIONS.map(f => f.name), ['Ideate', 'Evaluate']);
+ assert.deepEqual(FLOW_STEPS.map(s => s.label), ['Your context', 'Your brief', 'Three ideas', 'Shark review', 'Refine & test']);
+ assert.deepEqual(FLOW_STEPS.map(s => s.phase), [1, 1, 1, 2, 2]);
+ assert.deepEqual(FLOW_STEPS.map(s => s.stage), ['Discover', 'Define', 'Develop', 'Deliver', 'Deliver']);
+ for (const steps of [FLOW_STEPS, SCORE_STEPS]) {
+  const phases = steps.map(s => s.phase);
+  assert.deepEqual(phases, [...phases].sort(), 'Ideate steps always come before Evaluate steps');
+ }
+ assert.equal(displayStep('gate2'), 'ideas');
+ assert.equal(displayStep('gate3'), 'panel');
+ assert.equal(displayStep('questions'), 'questions');
+});

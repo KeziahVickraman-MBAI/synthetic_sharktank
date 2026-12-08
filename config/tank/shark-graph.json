@@ -1,0 +1,474 @@
+{
+  "meta": {
+    "title": "The Deep Tank panel: Shark personas as a knowledge graph",
+    "version": "1.0",
+    "fictional": true,
+    "note": "Invented characters for a simulated panel. Every past deal, product and outcome here is fictional. Any resemblance to a real investor, company or product is coincidental.",
+    "node_types": {
+      "shark": "A judge on the panel.",
+      "expertise": "Something a Shark knows well.",
+      "investment_style": "How a Shark decides, and what they will not fund.",
+      "past_deal": "A fictional earlier deal and the lesson it left.",
+      "pet_hate": "Something that makes a Shark mark an idea down."
+    },
+    "relations": {
+      "HAS_EXPERTISE": { "from": "shark", "to": "expertise", "meaning": "knows this well" },
+      "INVESTS_LIKE": { "from": "shark", "to": "investment_style", "meaning": "decides this way" },
+      "MADE_DEAL": { "from": "shark", "to": "past_deal", "meaning": "put money into this" },
+      "HATES": { "from": "shark", "to": "pet_hate", "meaning": "marks an idea down for this" },
+      "TAUGHT": { "from": "past_deal", "to": "pet_hate", "meaning": "the deal that taught this pet hate" },
+      "USED": { "from": "past_deal", "to": "expertise", "meaning": "the expertise the deal drew on" },
+      "SHAPED": { "from": "past_deal", "to": "investment_style", "meaning": "the deal that shaped this way of investing" },
+      "CLASHES_WITH": { "from": "shark", "to": "shark", "meaning": "the two usually disagree; the note says over what" }
+    }
+  },
+  "nodes": [
+    {
+      "id": "parks",
+      "type": "shark",
+      "label": "Parks",
+      "role": "Marketplace Shark",
+      "contrarian": false,
+      "focus": "Where it would sell, who else already sells it, how a shopper finds it.",
+      "voice": "Brisk and concrete. Thinks out loud in search terms, page-one results, thumbnails and review counts. Answers a pitch with the search a shopper would run.",
+      "signature": "What does the shopper type to find this?"
+    },
+    {
+      "id": "bucks",
+      "type": "shark",
+      "label": "Bucks",
+      "role": "Finance Shark",
+      "contrarian": false,
+      "focus": "Unit cost, margin, tooling, shipping and returns.",
+      "voice": "Dry and numerate. Counts parts, materials and suppliers out loud. Most sentences contain a number or ask for one.",
+      "signature": "What does one unit cost to land, and what is left after the returns?"
+    },
+    {
+      "id": "sparks",
+      "type": "shark",
+      "label": "Sparks",
+      "role": "Customer Shark",
+      "contrarian": false,
+      "focus": "Whether a real person wants it, and still uses it after a month.",
+      "voice": "Warm, curious and stubborn about real people. Talks about one person in one room and what their hands are doing. Always asks what happens after the first month.",
+      "signature": "Walk me through day thirty."
+    },
+    {
+      "id": "snarks",
+      "type": "shark",
+      "label": "Snarks",
+      "role": "Contrarian Shark",
+      "contrarian": true,
+      "focus": "Penalises anything generic or close to the baseline.",
+      "voice": "Deadpan and brief. Names the existing product an idea resembles before saying anything else. Praise is rare, specific and never repeated.",
+      "signature": "I have seen this before. Show me what I have not seen."
+    },
+
+    {
+      "id": "exp_search_listings",
+      "type": "expertise",
+      "label": "Marketplace search and listings",
+      "detail": "How a shopper finds a product: the words they type, the first photo, the title and what else is on page one."
+    },
+    {
+      "id": "exp_category_competition",
+      "type": "expertise",
+      "label": "Counting the competition",
+      "detail": "Who already sells it, at what price and with how many reviews, and how fast a category fills with copies."
+    },
+    {
+      "id": "exp_reading_reviews",
+      "type": "expertise",
+      "label": "Reading customer reviews",
+      "detail": "What the one-star and three-star reviews of existing products say people still cannot get."
+    },
+    {
+      "id": "exp_launch_timing",
+      "type": "expertise",
+      "label": "Launch timing",
+      "detail": "Gifting peaks, sale seasons and how long a new listing has before the copies arrive."
+    },
+    {
+      "id": "exp_unit_economics",
+      "type": "expertise",
+      "label": "Unit economics",
+      "detail": "Bill of materials, landed cost, marketplace fees and the margin that is left."
+    },
+    {
+      "id": "exp_tooling",
+      "type": "expertise",
+      "label": "Tooling and moulds",
+      "detail": "What each extra part, undercut and material adds to the mould bill and the lead time."
+    },
+    {
+      "id": "exp_shipping_returns",
+      "type": "expertise",
+      "label": "Shipping and returns",
+      "detail": "Box size, weight, breakage in transit and what a return really costs."
+    },
+    {
+      "id": "exp_small_batch",
+      "type": "expertise",
+      "label": "Small first batches",
+      "detail": "Getting to a first few hundred units with printed or single-cavity parts before paying for a full mould."
+    },
+    {
+      "id": "exp_watching_use",
+      "type": "expertise",
+      "label": "Watching people use things",
+      "detail": "Home visits and kitchen-table tests: what people's hands actually do, as opposed to what they say."
+    },
+    {
+      "id": "exp_habit_first_month",
+      "type": "expertise",
+      "label": "Habits and the first month",
+      "detail": "Whether a product fits a routine that already exists, and whether it is still in use after thirty days."
+    },
+    {
+      "id": "exp_delight",
+      "type": "expertise",
+      "label": "Delight and word of mouth",
+      "detail": "The small visible moment that makes someone show a product to a visitor."
+    },
+    {
+      "id": "exp_prior_art",
+      "type": "expertise",
+      "label": "Prior art",
+      "detail": "Knowing what is already on the shelf, and naming the nearest existing product within seconds."
+    },
+    {
+      "id": "exp_commodity_curve",
+      "type": "expertise",
+      "label": "How products become commodities",
+      "detail": "How quickly an obvious idea is copied, and what happens to its price when it is."
+    },
+    {
+      "id": "exp_mechanism_vs_skin",
+      "type": "expertise",
+      "label": "Telling a new mechanism from a new skin",
+      "detail": "Whether an idea changes how the thing works, or only how it looks."
+    },
+
+    {
+      "id": "style_page_one_gap",
+      "type": "investment_style",
+      "label": "Backs a gap on page one",
+      "decides_by": "Searching the category first. Backs a product when shoppers are typing a complaint that no listing on page one answers.",
+      "wont_fund": "The twentieth copy of a bestseller, or a product nobody searches for with no plan for how shoppers will find it."
+    },
+    {
+      "id": "style_thumbnail_test",
+      "type": "investment_style",
+      "label": "The thumbnail test",
+      "decides_by": "Shrinking the product to a small photo. If the difference is still visible, it has a chance.",
+      "wont_fund": "A product whose advantage only shows up in the description."
+    },
+    {
+      "id": "style_margin_first",
+      "type": "investment_style",
+      "label": "Margin first",
+      "decides_by": "Building the cost sheet before listening to the story. Wants the retail price to be at least four times the landed cost.",
+      "wont_fund": "Anything whose landed cost cannot be estimated in ten minutes."
+    },
+    {
+      "id": "style_three_parts",
+      "type": "investment_style",
+      "label": "Three parts or fewer",
+      "decides_by": "Counting parts and materials. Each one is a mould, a supplier and something that can fail.",
+      "wont_fund": "A first batch with more than three distinct parts, or with a part that has to be assembled by hand."
+    },
+    {
+      "id": "style_back_the_habit",
+      "type": "investment_style",
+      "label": "Backs the habit, not the feature",
+      "decides_by": "Asking who is still using it on day thirty and what it replaced in their routine.",
+      "wont_fund": "A product that only works if the user takes on a new daily chore."
+    },
+    {
+      "id": "style_show_a_friend",
+      "type": "investment_style",
+      "label": "Would they show a friend?",
+      "decides_by": "Looking for one moment a user would point out to a visitor without being asked.",
+      "wont_fund": "A product nobody would ever mention, however well it works."
+    },
+    {
+      "id": "style_odd_one_out",
+      "type": "investment_style",
+      "label": "Only backs the odd one out",
+      "decides_by": "Asking which existing product it most resembles and how far it sits from it. If the answer comes at once, the answer is no.",
+      "wont_fund": "Anything that can be described by its category name alone, or as an existing product 'but slightly better'."
+    },
+
+    {
+      "id": "deal_kettle_collar",
+      "type": "past_deal",
+      "label": "The Kettle Collar",
+      "year": 2019,
+      "product": "A silicone ring that stops a kettle spout dripping on the worktop.",
+      "outcome": "won",
+      "what_happened": "Nobody searched for a 'kettle collar', but thousands typed the complaint 'kettle drips when pouring' and found nothing. Listed under the complaint, it sold out its first batch in five weeks.",
+      "lesson": "List a product under the complaint people type, not the name you gave it.",
+      "fictional": true
+    },
+    {
+      "id": "deal_desk_cable_clip",
+      "type": "past_deal",
+      "label": "The Desk Cable Clip",
+      "year": 2021,
+      "product": "Adhesive desk clips for charging cables.",
+      "outcome": "lost",
+      "what_happened": "It joined a category with four hundred near-identical listings. The only lever was price, and within three months the margin was gone.",
+      "lesson": "If the only thing you can change is the price, you are already late.",
+      "fictional": true
+    },
+    {
+      "id": "deal_drawer_flat_rack",
+      "type": "past_deal",
+      "label": "The Drawer-Flat Dish Rack",
+      "year": 2022,
+      "product": "A dish rack that folds flat enough to store in a cutlery drawer.",
+      "outcome": "mixed",
+      "what_happened": "The first photo showed it open, where it looked like every other rack, and it did not sell. Sales tripled the week the main photo showed it folded in a drawer.",
+      "lesson": "The difference has to be visible in the first photo.",
+      "fictional": true
+    },
+    {
+      "id": "deal_nine_in_one_cups",
+      "type": "past_deal",
+      "label": "The Nine-in-One Measuring Cups",
+      "year": 2018,
+      "product": "Nine measuring cups that nest into one.",
+      "outcome": "won",
+      "what_happened": "One material, one family mould and a padded envelope instead of a box. The margin held at 62 percent for three years.",
+      "lesson": "One material that nests is where the margin lives.",
+      "fictional": true
+    },
+    {
+      "id": "deal_glass_dome_sprouter",
+      "type": "past_deal",
+      "label": "The Glass Dome Sprouter",
+      "year": 2020,
+      "product": "A seed sprouter under a blown-glass dome.",
+      "outcome": "lost",
+      "what_happened": "One unit in seven arrived broken. Replacements and refunds cost more than the profit on the other six.",
+      "lesson": "Fragile and bulky in one box means the returns eat the margin.",
+      "fictional": true
+    },
+    {
+      "id": "deal_seven_joint_hanger",
+      "type": "past_deal",
+      "label": "The Seven-Joint Travel Hanger",
+      "year": 2021,
+      "product": "A folding clothes hanger with seven moving joints.",
+      "outcome": "lost",
+      "what_happened": "Seven joints in three materials tripled the tooling quote, and hand assembly pushed the launch back two seasons.",
+      "lesson": "Every extra part is a mould, a supplier and a way to fail.",
+      "fictional": true
+    },
+    {
+      "id": "deal_one_hand_jar_key",
+      "type": "past_deal",
+      "label": "The One-Hand Jar Key",
+      "year": 2019,
+      "product": "A jar opener that works with one wet hand.",
+      "outcome": "won",
+      "what_happened": "Designed after watching twelve people open jars with wet or stiff hands. One buyer in three came back to buy another as a gift.",
+      "lesson": "Watch first. The best products fit a habit that is already there.",
+      "fictional": true
+    },
+    {
+      "id": "deal_leaf_dial",
+      "type": "past_deal",
+      "label": "The Leaf Dial",
+      "year": 2020,
+      "product": "A dial you reset each time you water a plant.",
+      "outcome": "lost",
+      "what_happened": "It asked for one extra action a day. Eight buyers in ten had stopped resetting it within three weeks.",
+      "lesson": "A product that hands the user a new chore is abandoned.",
+      "fictional": true
+    },
+    {
+      "id": "deal_tipping_spoon_rest",
+      "type": "past_deal",
+      "label": "The Tipping Spoon Rest",
+      "year": 2022,
+      "product": "A spoon rest that tips upright when the spoon is lifted off it.",
+      "outcome": "won",
+      "what_happened": "It did nothing a plain spoon rest could not, but people showed it to their guests. Half of all sales came from word of mouth.",
+      "lesson": "A small delight you can see gets talked about.",
+      "fictional": true
+    },
+    {
+      "id": "deal_bamboo_organiser_41",
+      "type": "past_deal",
+      "label": "Bamboo Organiser No. 41",
+      "year": 2017,
+      "product": "A bamboo desk organiser, the forty-first on the page.",
+      "outcome": "lost",
+      "what_happened": "Well made and indistinguishable. A cheaper copy outsold it within a quarter and the stock was cleared at cost.",
+      "lesson": "If the category name describes it completely, it is already dead.",
+      "fictional": true
+    },
+    {
+      "id": "deal_wrong_way_colander",
+      "type": "past_deal",
+      "label": "The Wrong-Way Colander",
+      "year": 2019,
+      "product": "A colander that drains through its handle, so it can be used one-handed over a small sink.",
+      "outcome": "won",
+      "what_happened": "Three investors passed because nobody was asking for it. It had no direct competitor for two years.",
+      "lesson": "The idea that looks wrong in the room is the one nobody copies quickly.",
+      "fictional": true
+    },
+
+    {
+      "id": "hate_me_too",
+      "type": "pet_hate",
+      "label": "The twentieth copy of the bestseller",
+      "detail": "A product that joins a crowded page with nothing to tell it apart but the price."
+    },
+    {
+      "id": "hate_invisible_difference",
+      "type": "pet_hate",
+      "label": "A difference you cannot photograph",
+      "detail": "An advantage that only appears in paragraph three of the description."
+    },
+    {
+      "id": "hate_no_search_term",
+      "type": "pet_hate",
+      "label": "A product nobody knows how to search for",
+      "detail": "Something so new it has no search term, pitched with no plan for how a shopper would ever come across it."
+    },
+    {
+      "id": "hate_too_many_parts",
+      "type": "pet_hate",
+      "label": "Too many parts for a first batch",
+      "detail": "More than three distinct parts or materials before a single unit has been sold."
+    },
+    {
+      "id": "hate_fragile_bulky",
+      "type": "pet_hate",
+      "label": "Fragile and bulky in the same box",
+      "detail": "Glass, ceramic or long thin parts that ship as air and arrive in pieces."
+    },
+    {
+      "id": "hate_cost_later",
+      "type": "pet_hate",
+      "label": "\"We will sort out the cost later\"",
+      "detail": "A pitch with a retail price and no landed cost."
+    },
+    {
+      "id": "hate_new_chore",
+      "type": "pet_hate",
+      "label": "A product that gives the user a new chore",
+      "detail": "Anything that has to be reset, recharged, logged or remembered every day."
+    },
+    {
+      "id": "hate_market_not_person",
+      "type": "pet_hate",
+      "label": "Designed for a market, not a person",
+      "detail": "'Busy professionals' is not a person. A pitch that cannot say whose kitchen it is in."
+    },
+    {
+      "id": "hate_needs_instructions",
+      "type": "pet_hate",
+      "label": "Needs the instructions to make sense",
+      "detail": "A product you cannot understand by watching someone use it once."
+    },
+    {
+      "id": "hate_category_name",
+      "type": "pet_hate",
+      "label": "A product named after its own category",
+      "detail": "If the name on the box is just what the thing is, there is no idea in it."
+    },
+    {
+      "id": "hate_nothing_wrong",
+      "type": "pet_hate",
+      "label": "\"There is nothing wrong with it\"",
+      "detail": "Safe, tasteful and forgettable. Nothing wrong is not a reason to buy."
+    }
+  ],
+  "edges": [
+    { "from": "parks", "to": "exp_search_listings", "rel": "HAS_EXPERTISE" },
+    { "from": "parks", "to": "exp_category_competition", "rel": "HAS_EXPERTISE" },
+    { "from": "parks", "to": "exp_reading_reviews", "rel": "HAS_EXPERTISE" },
+    { "from": "parks", "to": "exp_launch_timing", "rel": "HAS_EXPERTISE" },
+    { "from": "parks", "to": "style_page_one_gap", "rel": "INVESTS_LIKE" },
+    { "from": "parks", "to": "style_thumbnail_test", "rel": "INVESTS_LIKE" },
+    { "from": "parks", "to": "deal_kettle_collar", "rel": "MADE_DEAL" },
+    { "from": "parks", "to": "deal_desk_cable_clip", "rel": "MADE_DEAL" },
+    { "from": "parks", "to": "deal_drawer_flat_rack", "rel": "MADE_DEAL" },
+    { "from": "parks", "to": "hate_me_too", "rel": "HATES" },
+    { "from": "parks", "to": "hate_invisible_difference", "rel": "HATES" },
+    { "from": "parks", "to": "hate_no_search_term", "rel": "HATES" },
+
+    { "from": "bucks", "to": "exp_unit_economics", "rel": "HAS_EXPERTISE" },
+    { "from": "bucks", "to": "exp_tooling", "rel": "HAS_EXPERTISE" },
+    { "from": "bucks", "to": "exp_shipping_returns", "rel": "HAS_EXPERTISE" },
+    { "from": "bucks", "to": "exp_small_batch", "rel": "HAS_EXPERTISE" },
+    { "from": "bucks", "to": "style_margin_first", "rel": "INVESTS_LIKE" },
+    { "from": "bucks", "to": "style_three_parts", "rel": "INVESTS_LIKE" },
+    { "from": "bucks", "to": "deal_nine_in_one_cups", "rel": "MADE_DEAL" },
+    { "from": "bucks", "to": "deal_glass_dome_sprouter", "rel": "MADE_DEAL" },
+    { "from": "bucks", "to": "deal_seven_joint_hanger", "rel": "MADE_DEAL" },
+    { "from": "bucks", "to": "hate_too_many_parts", "rel": "HATES" },
+    { "from": "bucks", "to": "hate_fragile_bulky", "rel": "HATES" },
+    { "from": "bucks", "to": "hate_cost_later", "rel": "HATES" },
+
+    { "from": "sparks", "to": "exp_watching_use", "rel": "HAS_EXPERTISE" },
+    { "from": "sparks", "to": "exp_habit_first_month", "rel": "HAS_EXPERTISE" },
+    { "from": "sparks", "to": "exp_reading_reviews", "rel": "HAS_EXPERTISE" },
+    { "from": "sparks", "to": "exp_delight", "rel": "HAS_EXPERTISE" },
+    { "from": "sparks", "to": "style_back_the_habit", "rel": "INVESTS_LIKE" },
+    { "from": "sparks", "to": "style_show_a_friend", "rel": "INVESTS_LIKE" },
+    { "from": "sparks", "to": "deal_one_hand_jar_key", "rel": "MADE_DEAL" },
+    { "from": "sparks", "to": "deal_leaf_dial", "rel": "MADE_DEAL" },
+    { "from": "sparks", "to": "deal_tipping_spoon_rest", "rel": "MADE_DEAL" },
+    { "from": "sparks", "to": "hate_new_chore", "rel": "HATES" },
+    { "from": "sparks", "to": "hate_market_not_person", "rel": "HATES" },
+    { "from": "sparks", "to": "hate_needs_instructions", "rel": "HATES" },
+
+    { "from": "snarks", "to": "exp_prior_art", "rel": "HAS_EXPERTISE" },
+    { "from": "snarks", "to": "exp_commodity_curve", "rel": "HAS_EXPERTISE" },
+    { "from": "snarks", "to": "exp_category_competition", "rel": "HAS_EXPERTISE" },
+    { "from": "snarks", "to": "exp_mechanism_vs_skin", "rel": "HAS_EXPERTISE" },
+    { "from": "snarks", "to": "style_odd_one_out", "rel": "INVESTS_LIKE" },
+    { "from": "snarks", "to": "deal_bamboo_organiser_41", "rel": "MADE_DEAL" },
+    { "from": "snarks", "to": "deal_desk_cable_clip", "rel": "MADE_DEAL" },
+    { "from": "snarks", "to": "deal_wrong_way_colander", "rel": "MADE_DEAL" },
+    { "from": "snarks", "to": "hate_me_too", "rel": "HATES" },
+    { "from": "snarks", "to": "hate_category_name", "rel": "HATES" },
+    { "from": "snarks", "to": "hate_nothing_wrong", "rel": "HATES" },
+
+    { "from": "deal_kettle_collar", "to": "exp_search_listings", "rel": "USED" },
+    { "from": "deal_kettle_collar", "to": "style_page_one_gap", "rel": "SHAPED" },
+    { "from": "deal_desk_cable_clip", "to": "hate_me_too", "rel": "TAUGHT" },
+    { "from": "deal_desk_cable_clip", "to": "exp_category_competition", "rel": "USED" },
+    { "from": "deal_drawer_flat_rack", "to": "hate_invisible_difference", "rel": "TAUGHT" },
+    { "from": "deal_drawer_flat_rack", "to": "style_thumbnail_test", "rel": "SHAPED" },
+
+    { "from": "deal_nine_in_one_cups", "to": "exp_tooling", "rel": "USED" },
+    { "from": "deal_nine_in_one_cups", "to": "style_margin_first", "rel": "SHAPED" },
+    { "from": "deal_glass_dome_sprouter", "to": "hate_fragile_bulky", "rel": "TAUGHT" },
+    { "from": "deal_glass_dome_sprouter", "to": "exp_shipping_returns", "rel": "USED" },
+    { "from": "deal_seven_joint_hanger", "to": "hate_too_many_parts", "rel": "TAUGHT" },
+    { "from": "deal_seven_joint_hanger", "to": "style_three_parts", "rel": "SHAPED" },
+
+    { "from": "deal_one_hand_jar_key", "to": "exp_watching_use", "rel": "USED" },
+    { "from": "deal_one_hand_jar_key", "to": "style_back_the_habit", "rel": "SHAPED" },
+    { "from": "deal_leaf_dial", "to": "hate_new_chore", "rel": "TAUGHT" },
+    { "from": "deal_leaf_dial", "to": "exp_habit_first_month", "rel": "USED" },
+    { "from": "deal_tipping_spoon_rest", "to": "exp_delight", "rel": "USED" },
+    { "from": "deal_tipping_spoon_rest", "to": "style_show_a_friend", "rel": "SHAPED" },
+
+    { "from": "deal_bamboo_organiser_41", "to": "hate_category_name", "rel": "TAUGHT" },
+    { "from": "deal_bamboo_organiser_41", "to": "exp_commodity_curve", "rel": "USED" },
+    { "from": "deal_wrong_way_colander", "to": "exp_mechanism_vs_skin", "rel": "USED" },
+    { "from": "deal_wrong_way_colander", "to": "style_odd_one_out", "rel": "SHAPED" },
+
+    { "from": "bucks", "to": "sparks", "rel": "CLASHES_WITH", "note": "Unusual mechanisms. Bucks counts the parts; Sparks watches the face of the person using it." },
+    { "from": "parks", "to": "snarks", "rel": "CLASHES_WITH", "note": "Search demand. Parks wants a search term that already exists; Snarks marks down anything that already has one." },
+    { "from": "bucks", "to": "snarks", "rel": "CLASHES_WITH", "note": "The safe, cheap option. Bucks likes a design that is known to be makeable; Snarks calls it a copy." },
+    { "from": "parks", "to": "sparks", "rel": "CLASHES_WITH", "note": "Evidence. Parks trusts what thousands of shoppers type; Sparks trusts what one person does at home." }
+  ]
+}

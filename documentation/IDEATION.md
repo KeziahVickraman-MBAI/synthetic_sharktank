@@ -1,6 +1,6 @@
 # Ideation plan: aligning Synthetic Shark Tank with the process flow
 
-**Status:** plan, not yet implemented · **Date:** 2026-12-03 · **Baseline:** commit `8824b7b` · **Team decisions:** recorded 2026-12-03 (§9)
+**Status:** Pass 1 done (2026-12-03); Passes 2 and 3 to do · **Date:** 2026-12-03 · **Baseline:** commit `8824b7b` · **Team decisions:** recorded 2026-12-03 (§9)
 
 **Sources:**
 - `MGMT6114 Idea Generation Process Flow.pdf` (v2, "the PDF"): Function 1, Idea Generation (8 steps) and Function 2, Evaluation & Refinement (6 steps).
@@ -125,6 +125,9 @@ The colour-coded labels for customer, problem and ideation method stay.
 
 - **Kept:** the 9 criterion scores (`D1`–`F3`, 1–5) stay as the scoring internals.
 - **New fields:** `strength`, `concern` and `improvement`.
+  - `concern` and `improvement` each carry an optional `dimension`: `desirability`, `viability` or `feasibility`. This lets responses be coded by dimension (§9).
+  - The prompt asks for the dimension; the operator form offers it as an optional dropdown.
+  - It appears as a small label on screen and as its own column in the CSV and JSON.
 - **Old sessions:** their `verdict` and `tough_question` still render. The verdict shows as the strength or summary, and the question as the concern.
 
 ### Score display (F2.4)
@@ -206,7 +209,7 @@ Following the repository convention (copy to a new version, update the header, l
 
 ## 5. Build passes
 
-### Pass 1: landing page, terminology and progress
+### Pass 1: landing page, terminology and progress (done 2026-12-03)
 
 1. **Home:**
    - headline "Find a product idea worth pursuing.";
@@ -267,7 +270,9 @@ Following the repository convention (copy to a new version, update the header, l
    - **one idea:** an assessment and no winner;
    - **two or more:** a justified holistic recommendation, with an explanation whenever it differs from the score leader;
    - the user still accepts it or chooses another direction.
-4. **Next step:** Refine this idea / Explore new ideas / Prepare to test, with exactly one presented as the primary button.
+4. **Next step:** Refine this idea / Explore new ideas / Prepare to test.
+   - After the first review, **Refine this idea** is primary, and Prepare to test is a visible secondary link.
+   - Once a reiterated version has been reassessed, **Prepare to test** becomes primary.
 5. **Refine:**
    - **Reiterate**, pre-filled with the Sharks' suggestions (and editable), or edit the idea directly, then reassess;
    - no limit on rounds;
@@ -343,6 +348,10 @@ Following the repository convention (copy to a new version, update the header, l
    - end with two exports: the build skill and an **ideation log** that documents the session as a flow diagram (Mermaid in Markdown);
    - the ideation log gives the team process documentation for the write-up.
 
-**Still open:**
-- Which next step is the primary button after the first assessment? The proposal is "Refine this idea", switching to "Prepare to test" once a reiterated version has been reassessed.
-- Does the strength/concern/improvement wording fit the research protocol's coding scheme?
+5. **Primary next step:**
+   - after the first Shark review, **"Refine this idea"** is the primary button;
+   - once a reiterated version has been reassessed, **"Prepare to test"** becomes primary;
+   - "Prepare to test" is always visible as a secondary link from the first review onwards, so nobody is forced to reiterate.
+6. **Shark feedback wording:** keep **strength / concern / improvement**. Each concern and each improvement gets an optional `dimension` field (`desirability`, `viability` or `feasibility`) so responses can be coded by dimension (§4).
+
+**Pending confirmation from the study owner:** whether strength / concern / improvement with the optional dimension tag fits the research protocol's coding scheme. Build as decided; adjust if the study owner asks.

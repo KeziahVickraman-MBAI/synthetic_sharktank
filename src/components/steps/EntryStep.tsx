@@ -28,7 +28,7 @@ export default function EntryStep({ session, onUpdate }: StepProps) {
   return (
     <div className="space-y-6">
       <div className="max-w-3xl">
-        <div className="label">Score an idea</div>
+        <div className="label">Ideate · Your ideas</div>
         <h2 className="heading text-[2rem] sm:text-[40px] mt-1">Enter your ideas</h2>
         <p className="text-sm text-slate mt-2">
           Add one to three product ideas, exactly as they were written. They face the same Shark Panel and rubric as ideas from our tool.

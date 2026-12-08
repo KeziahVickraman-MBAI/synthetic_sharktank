@@ -7,10 +7,11 @@ Help a small e-commerce seller come up with a **new physical product** for their
 seller sells AI-powered consumer gadgets (voice transcribers and pet companions are examples of that
 space, not products we picked).
 
-## Two phases, three human gates
-- **Phase 1, Ideation:** six questions → **Gate 1** (confirm or edit the problem statement) → three
+## Two functions, three human gates
+The app follows the process-flow PDF: **Ideate** (Function 1) then **Evaluate** (Function 2).
+- **Ideate (Discover, Define, Develop):** six questions → **Gate 1** (confirm or edit the problem statement) → three
   product proposals → **Gate 2** (keep, edit, discard or regenerate cards; choose 1–3 for the panel).
-- **Phase 2, Shark Panel:** three Sharks judge the ideas → **Gate 3** (accept the recommendation or
+- **Evaluate (Deliver: Shark review, then Refine & test):** three Sharks judge the ideas → **Gate 3** (accept the recommendation or
   override it and say why) → final recommendation.
 
 The gates are where the human stays in charge. Everything decided at a gate is logged, which gives us
@@ -22,8 +23,7 @@ Each of the three ideas must use a different creative method, named on the card:
 unrelated domain), or **Random word** (force a connection with a random word).
 
 ## The Shark Panel and the DVF rubric
-Three fixed Sharks: **Mei Lin Tan** (E-commerce Specialist), **Arjun Rao** (Operations & Finance),
-**Sofia Reyes** (Market Acceptance). Each scores every idea 1–5 on nine criteria:
+Three fixed Sharks: **Parks** (Marketplace), **Bucks** (Finance) and **Sparks** (Customer). Each scores every idea 1–5 on nine criteria:
 
 - **Desirability:** D1 clear customer pain · D2 differentiation from existing listings · D3 fit with current customers
 - **Viability:** V1 margin potential · V2 repeat purchase / bundling · V3 shipping & returns risk (higher = lower risk)

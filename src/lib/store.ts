@@ -188,3 +188,9 @@ export async function readRunLog(sessionId?: string): Promise<Record<string, unk
     .filter((e) => !sessionId || e.session_id === sessionId)
     .reverse();
 }
+
+// ---------- generic access for other modules ----------
+
+/** The Deep Tank journey (src/lib/tank) keeps its own records here, e.g. "tank:<id>" -> data/tank/<id>.json. */
+export const kv = { get: getJSON, set: setJSON, del, list: listIds, add: addId, remove: removeId };
+export { DATA_DIR };

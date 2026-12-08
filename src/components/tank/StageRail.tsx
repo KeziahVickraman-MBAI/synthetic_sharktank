@@ -1,0 +1,93 @@
+"use client";
+// The top of every stage screen: the mark, the eight stages with their state, and the session's mode.
+import { useEffect, useRef } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Check, Lock, X } from "lucide-react";
+import { STAGES, isStageId, lockReason, stagePath, stageStates } from "@/lib/tank/flow";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { FinMark } from "./Fin";
+import { useTank } from "./TankProvider";
+
+export default function StageRail() {
+  const { session, status, error, clearError } = useTank();
+  const segment = usePathname().split("/")[3] ?? "";
+  const current = isStageId(segment) ? segment : null;
+  const states = stageStates(session);
+  const live = status?.live_count ?? 0;
+
+  // On narrow screens the stages scroll sideways: keep the current one in view.
+  const activeRef = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [current]);
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-line bg-abyss">
+      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-6 pt-3 lg:px-8">
+        <Link href="/" className="flex min-h-11 items-center gap-2.5 text-foam">
+          <FinMark className="size-6" />
+          <span className="text-[17px] font-semibold tracking-tight">Synthetic Shark Tank</span>
+        </Link>
+        <div className="flex items-center gap-3">
+          {session.mode === "demo" ? (
+            <Badge tone="outline" title="Scripted sample output. No model is being called.">
+              Sample run
+            </Badge>
+          ) : (
+            <Badge tone="outline" title="Ideas come from the connected models.">
+              Live run{status ? ` · ${live} of 3 models` : ""}
+            </Badge>
+          )}
+          <Link href={`/tank/${session.id}/log`} className="hidden min-h-11 items-center text-sm text-mist transition-colors hover:text-foam sm:flex">
+            Run log
+          </Link>
+        </div>
+      </div>
+
+      <nav aria-label="Stages" className="mx-auto max-w-[1200px] overflow-x-auto px-4 lg:px-6">
+        <ol className="flex min-w-max gap-1">
+          {STAGES.map((st) => {
+            const state = states[st.id];
+            const active = st.id === current;
+            const inner = (
+              <>
+                <span className={cn("dt-num text-xs", active ? "text-foam" : state === "locked" ? "text-faded" : "text-mist")}>{st.n}</span>
+                <span className={cn("text-sm font-medium", active ? "text-foam" : state === "locked" ? "text-faded" : "text-mist-hi", !active && "hidden md:inline")}>{st.title}</span>
+                {state === "done" && !active && <Check className="size-3.5 text-mist" aria-hidden />}
+                {state === "locked" && <Lock className="size-3 text-faded" aria-hidden />}
+                <span className="sr-only">{state === "done" ? " (done)" : state === "locked" ? " (locked)" : active ? " (current)" : ""}</span>
+              </>
+            );
+            const cls = cn("flex min-h-11 items-center gap-2 border-b-2 px-3 transition-colors duration-200", active ? "border-foam" : "border-transparent");
+            return (
+              <li key={st.id} ref={active ? activeRef : undefined}>
+                {state === "locked" ? (
+                  <span className={cn(cls, "cursor-not-allowed")} aria-disabled title={lockReason(st.id, session) ?? undefined}>
+                    {inner}
+                  </span>
+                ) : (
+                  <Link href={stagePath(session.id, st.id)} aria-current={active ? "step" : undefined} className={cn(cls, !active && "hover:border-line-strong")}>
+                    {inner}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+
+      {error && (
+        <div role="alert" className="border-t border-coral/40 bg-coral-soft">
+          <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-6 py-2 text-sm text-foam lg:px-8">
+            <span>{error}</span>
+            <button onClick={clearError} className="grid size-9 shrink-0 place-items-center rounded-lg text-mist-hi hover:bg-ocean hover:text-foam" aria-label="Dismiss">
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}
