@@ -63,11 +63,11 @@ export function applyAction(s: TankSession, body: Record<string, unknown>): void
     // ---------- Stage 2: play ----------
     case "choose_provocation": {
       if (!s.brief) throw new UserError("Confirm your brief first.");
-      if (started) throw new UserError("The provocation is locked once ideas exist. Start a new session to try another.");
+      if (started) throw new UserError("Your what-if is locked once ideas exist. Start a new session to try another.");
       let card: Provocation;
       if (typeof body.text === "string") {
-        if (text(body.text).length < 8) throw new UserError("Write a sentence describing the rule you want to break.");
-        card = { id: `card_${shortId()}`, kind: "custom", title: "Your own rule-break", text: text(body.text, 400), source: "user" };
+        if (text(body.text).length < 8) throw new UserError("Write a sentence describing the what-if you want to explore.");
+        card = { id: `card_${shortId()}`, kind: "custom", title: "Your own what-if", text: text(body.text, 400), source: "user" };
       } else {
         const c = (body.card ?? {}) as Partial<Provocation>;
         const dealt = s.play.cards.find((x) => x.id === c.id);
@@ -75,7 +75,7 @@ export function applyAction(s: TankSession, body: Record<string, unknown>): void
         else if (text(c.title) && text(c.text)) {
           const kind = (RULE_BREAK_KINDS as readonly string[]).includes(String(c.kind)) ? (c.kind as RuleBreakKind) : "custom";
           card = { id: text(c.id, 40) || `card_${shortId()}`, kind, title: text(c.title, 80), text: text(c.text, 400), source: c.source === "ai" ? "ai" : c.source === "user" ? "user" : "deck" };
-        } else throw new UserError("Pick a rule-break card, or write your own.");
+        } else throw new UserError("Pick a what-if card, or write your own.");
       }
       s.brief.provocation = card;
       event(s, "provocation_chosen", card);
@@ -111,19 +111,19 @@ export function applyAction(s: TankSession, body: Record<string, unknown>): void
       break;
     }
 
-    // ---------- shortlist (used by the tree, the map and the studio) ----------
+    // ---------- keep: the shortlist (Ideas, Prototype and the Sharks all read this flag) ----------
     case "shortlist": {
       const idea = ideaOf(s, body.ideaId);
       const on = body.on !== false;
-      if (on && !idea.shortlisted && shortlist(s).length >= MAX_SHORTLIST) throw new UserError(`The shortlist holds ${MAX_SHORTLIST} ideas. Remove one first.`);
+      if (on && !idea.shortlisted && shortlist(s).length >= MAX_SHORTLIST) throw new UserError(`You can keep ${MAX_SHORTLIST} ideas. Take one out of Kept first.`);
       idea.shortlisted = on;
-      event(s, on ? "idea_shortlisted" : "idea_unshortlisted", { idea: idea.name });
+      event(s, on ? "idea_shortlisted" : "idea_unshortlisted", { id: idea.id, idea: idea.name, industry: idea.industry ?? null });
       break;
     }
 
     // ---------- Stage 7: the winning concept ----------
     case "crown": {
-      if (!s.panel) throw new UserError("Let the Sharks judge your shortlist first.");
+      if (!s.panel) throw new UserError("Let the Sharks judge your kept ideas first.");
       const idea = ideaOf(s, body.ideaId);
       if (!s.panel.option_ids.includes(idea.id)) throw new UserError("Choose one of the ideas the Sharks judged.");
       const accepted = idea.id === s.panel.recommendation.idea_id;
@@ -132,7 +132,7 @@ export function applyAction(s: TankSession, body: Record<string, unknown>): void
       const baseline = body.baselineId ? ideaOf(s, body.baselineId) : (s.ideas.find((i) => i.id === s.panel!.control_id) ?? typicalBaseline(s));
       if (baseline && baseline.set !== "baseline") throw new UserError("The comparison design must be one of the baseline ideas.");
       s.winner = { idea_id: idea.id, decision: accepted ? "accepted" : "override", reason, baseline_id: baseline?.id ?? null, decided_at: new Date().toISOString() };
-      event(s, "winner_crowned", { idea: idea.name, decision: s.winner.decision, reason, baseline: baseline?.name });
+      event(s, "winner_crowned", { id: idea.id, idea: idea.name, decision: s.winner.decision, reason, baseline: baseline?.name });
       break;
     }
     case "uncrown":

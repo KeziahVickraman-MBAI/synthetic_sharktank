@@ -1,5 +1,5 @@
 "use client";
-// "Write your own rule to break": a blank card with one line to get people started.
+// "Write your own what-if": a blank card with one line to get people started.
 import { useState } from "react";
 import { Check, PenLine } from "lucide-react";
 import type { Provocation } from "@/lib/tank/types";
@@ -35,7 +35,7 @@ export default function OwnRule({ chosen, dimmed }: { chosen: Provocation | null
         Your own
       </p>
       <label htmlFor="own-rule" className="mt-4 block text-xl leading-tight font-semibold text-foam">
-        Write your own rule to break
+        Write your own what-if
       </label>
       <p id="own-rule-help" className="mt-3 text-[15px] text-mist-hi">
         Start with “What if it did not have to…” or “What if it was not allowed to…”.
@@ -55,12 +55,12 @@ export default function OwnRule({ chosen, dimmed }: { chosen: Provocation | null
       />
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button variant={saved ? "secondary" : "outline"} disabled={busy || saved || !text.trim()} onClick={use}>
-          {busy ? "Saving…" : mine ? "Use my new wording" : "Use my rule"}
+          {busy ? "Saving…" : mine ? "Use my new wording" : "Use my what-if"}
         </Button>
         {saved && (
           <span className="flex items-center gap-1.5 text-sm font-semibold text-foam">
             <Check className="size-4" aria-hidden />
-            Your provocation
+            Your what-if
           </span>
         )}
       </div>

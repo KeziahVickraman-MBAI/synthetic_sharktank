@@ -134,9 +134,9 @@ export function failRun(s: TankSession, a: { run: GenRun; message: string; now?:
 
 /** The three domains forced on a platform run in the scripted example, so they match the hand-written ideas. */
 export const EXAMPLE_DOMAINS: Record<ProviderId, string[]> = {
-  claude: ["Self-righting buoys", "Rain chains", "Sundials"],
-  gpt: ["Tide pools", "The abacus", "Sail trim"],
-  open: ["Railway signalling", "Origami", "Beekeeping"],
+  claude: ["Self-righting buoys", "Music boxes", "Sundials"],
+  gpt: ["Spider webs", "The abacus", "Pine cones"],
+  open: ["Railway signalling", "Venus flytraps", "Weather glasses"],
 };
 
 /** Three different distant domains for a platform run, picked by the platform (never by the model). */
@@ -265,7 +265,7 @@ function phrases(b: Brief) {
     .slice(0, 9)
     .join(" ");
   const limits = b.constraints.slice(0, 2).map(lowerFirst).join("; ");
-  // The tightest size named in the constraints ("fits a 12 cm sill") caps the width of every demo idea.
+  // The tightest size named in the constraints ("fits a 12 cm shelf") caps the width of every demo idea.
   const sizes = [...b.constraints.join(" ").matchAll(/(\d+(?:\.\d+)?)\s*(mm|cm)\b/gi)].map((m) => Number(m[1]) * (m[2].toLowerCase() === "cm" ? 10 : 1)).filter((n) => n >= 40 && n <= 600);
   return {
     who: who || "the people in the brief",
@@ -343,7 +343,7 @@ const CARRIERS: Record<ProviderId, { noun: string; dims: [number, number, number
   ],
 };
 
-/** PLATFORM in demo mode: three visibly less usual products, each built on its forced domain, the rule-break and the persona. */
+/** PLATFORM in demo mode: three visibly less usual products, each built on its forced domain, the what-if and the persona. */
 export function customPlatformIdeas(b: Brief, provider: ProviderId, domains: readonly AnalogyDomain[]): (IdeaReply & { analogy: string })[] {
   const p = phrases(b);
   return domains.slice(0, IDEAS_PER_RUN).map((d, k) => {
@@ -356,7 +356,7 @@ export function customPlatformIdeas(b: Brief, provider: ProviderId, domains: rea
       description: [
         `The idea borrows from ${lowerFirst(d.name)}, where ${d.principle}.`,
         `Built into the ${c.noun}, that principle goes to work on the problem in the brief: ${p.pain}.`,
-        b.provocation ? `It takes the chosen rule-break literally: ${clause(b.provocation.text)}.` : "",
+        b.provocation ? `It takes the chosen what-if literally: ${clause(b.provocation.text)}.` : "",
         b.persona ? `${b.persona.name} would recognise it: ${clause(b.persona.lens)}.` : "",
         `It is sized for where it will be used: ${p.place}.${p.limits}`,
       ].filter(Boolean).join(" "),

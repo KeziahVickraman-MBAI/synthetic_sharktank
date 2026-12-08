@@ -1,7 +1,7 @@
 // Stage 6: the Shark panel pipeline. Server-side only.
-// One model call per Shark (persona from the knowledge graph, the frameworks, the brief, the
-// options with no word of who wrote them), then ranking and splits in plain code (panel.ts),
-// then one call for the recommendation paragraph. The slow calls happen outside mutateTank;
+// One model call per Shark (persona from the knowledge graph, the three lenses, the brief, the
+// options with no word of who wrote them), then the ranking, the splits and the three call-outs
+// in plain code (panel.ts), then one call for the recommendation paragraph. The slow calls happen outside mutateTank;
 // the result is applied inside it.
 import "server-only";
 import { TANK_SHARKS } from "../../../config/tank/sharks";
@@ -11,15 +11,15 @@ import { briefText } from "./brief";
 import { demoRecommendation, demoSharkReply } from "./demo/panel";
 import { ideaPromptText } from "./ideas";
 import { callModel, pickProvider } from "./llm";
-import { CONTRARIAN_ID, PANEL_EVENT, checkSharkReply, findSplits, lensLabel, panelOptions, rankPanel, toEvaluations } from "./panel";
+import { CALLOUT_INFO, CONTRARIAN_ID, PANEL_EVENT, calloutsFor, checkSharkReply, findSplits, lensLabel, panelOptions, rankPanel, toEvaluations } from "./panel";
 import { personaText } from "./sharks";
 import { getTank, logTankEvent, mutateTank, newId } from "./store";
-import { baselineIdeas, LENS_IDS, RecommendationOutput, SharkEvalOutput, TOTAL_MAX, type Idea, type PanelRank, type PanelSplit, type PanelState, type SharkEvaluation, type TankSession } from "./types";
+import { baselineIdeas, LENS_IDS, RecommendationOutput, SharkEvalOutput, TOTAL_MAX, type Idea, type PanelCallout, type PanelRank, type PanelSplit, type PanelState, type SharkEvaluation, type TankSession } from "./types";
 
 const PENALTY_RULE = {
   other: "generic_penalty: you are not the Contrarian. Always return 0.",
   contrarian:
-    'generic_penalty (0 to 10) is your job: points taken off the panel\'s total for being generic or close to the baseline. Use the measured evidence in the user message. Give 0 to an idea that sits far from the baseline (novelty index about 70 or more) and that you cannot name an existing product for; 3 to 5 to a familiar product with one twist; 8 to 10 to something that already exists or sits inside the baseline cluster. Your five scores must reflect the same view. In novelty_why, name exactly which existing product the idea most resembles, starting "Resembles ...", or say "Nothing I can name" when nothing does.',
+    'generic_penalty (0 to 10) is your job: points taken off the panel\'s total for being generic or close to the baseline. Use the measured evidence in the user message. Give 0 to an idea that sits far from the baseline (novelty index about 70 or more) and that you cannot name an existing product for; 3 to 5 to a familiar product with one twist; 8 to 10 to something that already exists or sits inside the baseline cluster. Your three scores must reflect the same view. Your verdict must name the existing product the idea most resembles, in the words "Resembles ...", or say "Nothing I can name" when nothing does.',
 };
 
 /** The measured novelty, shown to the Contrarian only. Names of ideas being judged are left out of the cluster description, so no option is revealed as a baseline idea. */
@@ -42,7 +42,7 @@ export function evidenceText(s: TankSession, options: Idea[]): string {
 
 const optionsText = (options: Idea[]) => options.map((idea, k) => `OPTION ${k + 1}\n${ideaPromptText(idea)}`).join("\n\n");
 
-function recommendVars(s: TankSession, ranking: PanelRank[], evaluations: SharkEvaluation[], splits: PanelSplit[], controlId: string | null): Record<string, string> {
+function recommendVars(s: TankSession, ranking: PanelRank[], evaluations: SharkEvaluation[], splits: PanelSplit[], callouts: PanelCallout[], controlId: string | null): Record<string, string> {
   const nameOf = (id: string) => s.ideas.find((i) => i.id === id)?.name ?? id;
   const shark = (id: string) => TANK_SHARKS.find((x) => x.id === id)?.name ?? id;
   const tag = (id: string) => (id === controlId ? " [BASELINE CONTROL]" : "");
@@ -61,6 +61,7 @@ function recommendVars(s: TankSession, ranking: PanelRank[], evaluations: SharkE
           .map((x) => `- ${lensLabel(x.lens)} of ${nameOf(x.idea_id)}: ${shark(x.low.shark_id)} ${x.low.score}, ${shark(x.high.shark_id)} ${x.high.score}`)
           .join("\n")
       : "- None of 3 points or more.",
+    callouts: callouts.map((c) => `- ${CALLOUT_INFO[c.id].label}: ${nameOf(c.idea_id)}`).join("\n"),
     top_name: nameOf(ranking[0].idea_id),
     honesty:
       ranking[0].idea_id === controlId
@@ -119,7 +120,7 @@ async function judge(id: string, opts: { control?: boolean; force?: boolean }): 
         provider,
         stage: `panel:${shark.id}`,
         promptId: "tank_shark",
-        vars: { ...shared, shark_name: shark.name, shark_role: shark.role, persona: personaText(shark.id), home_lenses: shark.home.map(lensLabel).join(" and "), penalty_rule: contrarian ? PENALTY_RULE.contrarian : PENALTY_RULE.other, evidence: contrarian ? evidence : "" },
+        vars: { ...shared, shark_name: shark.name, shark_role: shark.role, modelled_on: shark.modelled_on.join(" and "), persona: personaText(shark.id), home_lenses: shark.home.map(lensLabel).join(" and "), penalty_rule: contrarian ? PENALTY_RULE.contrarian : PENALTY_RULE.other, evidence: contrarian ? evidence : "" },
         schema: SharkEvalOutput,
         check: (d) => checkSharkReply(d, options.length, contrarian),
         demo: () => demoSharkReply(s, shark.id, options),
@@ -133,6 +134,7 @@ async function judge(id: string, opts: { control?: boolean; force?: boolean }): 
     const ranking = rankPanel(evaluations, optionIds);
     const splits = findSplits(evaluations);
     const controlId = control?.id ?? null;
+    const callouts = calloutsFor(ranking, s.novelty, controlId);
 
     const rec = await callModel({
       sessionId: id,
@@ -140,7 +142,7 @@ async function judge(id: string, opts: { control?: boolean; force?: boolean }): 
       provider,
       stage: "panel:recommend",
       promptId: "tank_recommend",
-      vars: recommendVars(s, ranking, evaluations, splits, controlId),
+      vars: recommendVars(s, ranking, evaluations, splits, callouts, controlId),
       schema: RecommendationOutput,
       check: (d) => (d.rationale.trim().length >= 40 ? null : "Write the full paragraph: 3 to 5 sentences."),
       demo: () => demoRecommendation(s, { ranking, evaluations, splits, controlId }),
@@ -154,6 +156,8 @@ async function judge(id: string, opts: { control?: boolean; force?: boolean }): 
       evaluations,
       ranking,
       splits,
+      callouts,
+      lens_count: LENS_IDS.length,
       // The code decides which idea is recommended; the model only explains it.
       recommendation: { idea_id: ranking[0].idea_id, rationale: rec.data.rationale.replace(/\s+/g, " ").trim() },
       provider: demo ? null : provider,
@@ -169,7 +173,7 @@ async function judge(id: string, opts: { control?: boolean; force?: boolean }): 
       t.winner = null;
       t.prompt_versions_used.tank_shark = replies[0].res.prompt_version;
       t.prompt_versions_used.tank_recommend = rec.prompt_version;
-      logTankEvent(t, PANEL_EVENT.judged, { run: runId, replaced, winner_cleared: cleared, demo, model: panel.model, ranking: ranking.map((r) => ({ idea_id: r.idea_id, total: r.total, penalty: r.penalty })), splits: splits.length, recommended: ranking[0].idea_id });
+      logTankEvent(t, PANEL_EVENT.judged, { run: runId, replaced, winner_cleared: cleared, demo, model: panel.model, ranking: ranking.map((r) => ({ idea_id: r.idea_id, total: r.total, penalty: r.penalty })), splits: splits.length, callouts, recommended: ranking[0].idea_id });
     });
   } catch (err) {
     await mutateTank(id, (t) => logTankEvent(t, PANEL_EVENT.failed, { run: runId, error: err instanceof Error ? err.message : String(err) })).catch(() => {});

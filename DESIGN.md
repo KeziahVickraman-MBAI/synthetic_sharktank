@@ -115,6 +115,8 @@ Almost none. Motion is used only where it explains a change.
 
 - A new idea card may fade and rise once: `y: 8 → 0`, `opacity: 0 → 1`.
 - A new branch in the Idea Tree may draw in once from its parent.
+- On the Sharks screen, before the first verdict, Snarks rises from below once: a fin first, then the tile
+  (400ms in all). It is the only motion on that screen.
 - Every animation lasts **200–400ms** with **ease-out**. No bouncing, no looping, no ambient motion.
   Shared presets live in `src/components/ui/motion.ts`.
 - Loading is a plain spinner (`<Sonar>`, `<Ping>`), always with a sentence saying what is happening.

@@ -77,5 +77,5 @@ export function ideaPromptText(i: Idea): string {
 }
 
 /** Words for the three drivers of a branch. */
-export const DRIVER_LABEL: Record<Driver, string> = { model: "AI model", human: "Human edit", rulebreak: "Rule-break card" };
+export const DRIVER_LABEL: Record<Driver, string> = { model: "AI model", human: "Human edit", rulebreak: "What-if card" };
 export const OP_LABEL: Record<IdeaOp, string> = { generate: "Generated", iterate: "Iterated", mutate: "Mutated", merge: "Merged" };

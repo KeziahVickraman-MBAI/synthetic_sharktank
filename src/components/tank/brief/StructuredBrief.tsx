@@ -194,7 +194,7 @@ export default function StructuredBrief({ brief, locked, onEditAnswers }: { brie
           <div className="p-5 text-[15px] text-mist-hi sm:p-6">
             <p className="dt-label">Filled in at stage 2</p>
             <p className="mt-2">
-              <code className="dt-num text-sm text-foam">provocation</code>: {brief.provocation ? `${brief.provocation.title}. ${brief.provocation.text}` : "empty until you pick or write a rule to break."}
+              <code className="dt-num text-sm text-foam">provocation</code> (your what-if): {brief.provocation ? `${brief.provocation.title}. ${brief.provocation.text}` : "empty until you pick a what-if card."}
             </p>
             <p className="mt-1">
               <code className="dt-num text-sm text-foam">persona</code>: {brief.persona ? `${brief.persona.name}.` : "empty unless you play the wild card (optional)."}
@@ -202,7 +202,7 @@ export default function StructuredBrief({ brief, locked, onEditAnswers }: { brie
             {!locked && (
               <p className="mt-2">
                 <Link href={`/tank/${session.id}/play`} className="dt-link">
-                  {brief.provocation ? "Change them in Play" : "You fill these in next, in Play"}
+                  {brief.provocation ? "Change them in Explore" : "You fill these in next, in Explore"}
                 </Link>
               </p>
             )}

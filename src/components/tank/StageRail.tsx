@@ -1,5 +1,5 @@
 "use client";
-// The top of every stage screen: the mark, the eight stages with their state, and the session's mode.
+// The top of every stage screen: the mark, the six stages with their state, and the session's mode.
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";

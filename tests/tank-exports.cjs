@@ -62,26 +62,29 @@ test('the scan itself catches a leak, and redact removes one from text and from 
   assert.deepEqual(deep, { a: ['fine', '[redacted key]'], b: { c: '[redacted setting]', n: 3, t: true, z: null } });
 });
 
-test('the Markdown report has the winner, its scores out of 50, the splits, the novelty evidence and the matched pair', () => {
+test('the Markdown report has the winner, its scores out of 30, the splits, the novelty evidence and the matched pair', () => {
   const s = crowned();
   const m = X.reportModel(s);
   const md = X.reportMarkdown(s, NOW);
-  assert.equal(m.idea.name, 'Gimbal Herb Cradle');
+  assert.equal(m.idea.name, 'Dusk Ping Coaster');
   assert.ok(m.crowned && m.decision.state === 'accepted');
-  assert.ok(md.startsWith('# Gimbal Herb Cradle'));
-  assert.ok(md.includes(`**${m.rank.total.toFixed(1)} / 50**`));
-  for (const lens of ['Desirability', 'Feasibility', 'Viability', 'Market need', 'Novelty']) assert.ok(md.includes(`| ${lens} |`), lens);
+  assert.ok(md.startsWith('# Dusk Ping Coaster'));
+  assert.ok(md.includes(`**${m.rank.total.toFixed(1)} / 30**`));
+  for (const lens of ['Desirability', 'Viability', 'Feasibility']) assert.ok(md.includes(`| ${lens} |`), lens);
+  assert.ok(!md.includes('| Market need |') && !md.includes('| Novelty |') && !/Drucker|Boden/.test(md), 'the removed lenses are gone');
+  for (const label of ['Most novel', 'Most practical', 'Most integrated']) assert.ok(md.includes(`- ${label}: `), label);
+  assert.ok(md.includes('Not affiliated with or endorsed by the people named'));
   for (const sh of TANK_SHARKS) assert.ok(md.includes(`**${sh.name}, ${sh.role}:`), sh.name);
-  assert.ok(md.includes('Baseline control, for comparison: Self-Watering Herb Pot'));
+  assert.ok(md.includes('Baseline control, for comparison: Smart Check-In Speaker'));
   assert.ok(md.includes('3.49×') && md.includes('0.118') && md.includes('0.412'));
   assert.ok(md.includes("synthetic numbers, not measurements"));
-  assert.ok(md.includes('### The platform design: Gimbal Herb Cradle') && md.includes('### The baseline design to print beside it: Self-Watering Herb Pot'));
+  assert.ok(md.includes('### The platform design: Dusk Ping Coaster') && md.includes('### The baseline design to print beside it: Smart Check-In Speaker'));
   assert.ok(md.includes('No 3D model built yet'));
   assert.equal(m.splits.length, s.panel.splits.filter((x) => x.idea_id === m.idea.id).length);
   if (m.splits.length) assert.ok(md.includes('### Where the Sharks disagree'));
-  // lineage: the seed, then the rule-break iteration
-  assert.deepEqual(m.lineage.map((x) => x.idea.name), ['Tilt Keel Pot', 'Gimbal Herb Cradle']);
-  assert.ok(md.includes('Rule-break card: Use it somewhere absurd'));
+  // lineage: the seed, then the what-if iteration
+  assert.deepEqual(m.lineage.map((x) => x.idea.name), ['Kettle Keel', 'Dusk Ping Coaster']);
+  assert.ok(md.includes('What-if card: Use it somewhere absurd'));
   assert.ok(md.includes('The Sharks are simulated'));
 });
 
@@ -109,7 +112,7 @@ test('an overruled panel and a low uplift are both stated plainly', () => {
   s.novelty.uplift = 1.05;
   const md = X.reportMarkdown(s, NOW);
   assert.ok(md.includes('You overruled the panel. Cheaper to tool'));
-  assert.ok(md.includes("The panel's own pick was Gimbal Herb Cradle"));
+  assert.ok(md.includes("The panel's own pick was Dusk Ping Coaster"));
   assert.ok(md.includes('did not diverge much'));
   s.novelty.engine = 'lexical (fallback)';
   assert.ok(X.reportMarkdown(s, NOW).includes('lexical fallback'));
@@ -120,7 +123,7 @@ test('a merged idea lists both parents, and the tree export gives it two incomin
   const merge = s.ideas.find((i) => i.op === 'merge');
   const steps = X.lineage(s, merge.id);
   assert.equal(steps[steps.length - 1].parents.length, 2);
-  assert.ok(steps[steps.length - 1].facts.some((f) => f.label === 'Merged from' && f.text === 'Tilt Keel Pot and Semaphore Pot'));
+  assert.ok(steps[steps.length - 1].facts.some((f) => f.label === 'Merged from' && f.text === 'Kettle Keel and Day Signal Post'));
   const tree = X.treeExport(s, NOW);
   assert.equal(tree.nodes.length, s.ideas.filter((i) => i.planted).length);
   assert.equal(tree.edges.filter((e) => e.to === merge.id).length, 2);
@@ -141,15 +144,16 @@ test('the skill has the procedure, every prompt, each framework, the Shark profi
   }
   assert.ok(skill.includes('Variables: `{{brief}}`, `{{twist}}`'));
   assert.ok(skill.includes('````text\nSYSTEM TEXT with ``` a fence inside\n````'));
-  for (const name of ["March's Technology of Foolishness", "Boden's transformational creativity", 'Desirability, feasibility and viability', "Drucker's seven sources of innovation", "Boden's levels of creativity", 'The Contrarian rule', 'Change the goal', 'Ignore a usual constraint', 'Use it somewhere absurd', 'Borrow from an unrelated field'])
+  for (const name of ["March's Technology of Foolishness", "Boden's transformational creativity", 'Desirability, feasibility and viability', 'The three call-outs', 'The Contrarian rule', 'What if the goal were different?', 'What if a usual limit did not apply?', 'What if it were used somewhere absurd?', 'What if it borrowed from another field?'])
     assert.ok(skill.includes(name), name);
   assert.ok(skill.includes('clamp(round(100 × (dist / baseline_radius − 0.5) / 2.5), 0, 100)'));
   assert.ok(skill.includes('uplift` = platform diversity ÷ baseline diversity'));
   assert.ok(skill.includes(frameworksText().trim()));
   for (const sh of TANK_SHARKS) assert.ok(skill.includes(personaText(sh.id).trim()), sh.name);
-  assert.ok(skill.includes('The Sharks are simulated') && skill.includes('every past deal is fictional'));
+  assert.ok(skill.includes('The Sharks are simulated cartoon judges') && skill.includes('Not affiliated with or endorsed by the people named; nothing here is a real statement by them.') && skill.includes('Judging style modelled on the public investing record of Mark Cuban.'));
+  assert.ok(!skill.includes("### Market need: Drucker's seven sources of innovation") && !skill.includes("### Novelty: Boden's levels of creativity"), 'the removed lens sections are gone');
   assert.ok(skill.includes('`generic_penalty` (integer)') && skill.includes('`analogy` (string)') && skill.includes('watertight'));
-  assert.ok(skill.includes('## Worked example: this session') && skill.includes('### The winner: Gimbal Herb Cradle') && skill.includes('Uplift: 3.49×') && skill.includes('Use it somewhere absurd') && skill.includes('A 1920s toymaker'));
+  assert.ok(skill.includes('## Worked example: this session') && skill.includes('### The winner: Dusk Ping Coaster') && skill.includes('Uplift: 3.49×') && skill.includes('Use it somewhere absurd') && skill.includes('A 1920s toymaker'));
   // The thresholds quoted in the skill are the ones the interface uses.
   const ui = fs.readFileSync(path.join(__dirname, '..', 'src/components/ui/novelty.tsx'), 'utf8');
   assert.ok(/GLOW_FROM = 60\b/.test(ui) && /FADE_TO = 35\b/.test(ui) && skill.includes('60 or more') && skill.includes('35 or less'));
@@ -164,11 +168,11 @@ test('the skill still builds with no prompts, no profiles and a blank session', 
 
 test('file names come from the winner, or else from the challenge', () => {
   const s = fixtureSession('test');
-  assert.equal(X.exportFile(s, 'session').filename, 'people-in-small-city-flats-singapore-hdb-session.json');
+  assert.equal(X.exportFile(s, 'session').filename, 'adults-whose-elderly-parent-lives-alone-session.json');
   applyAction(s, { action: 'crown', ideaId: s.panel.recommendation.idea_id });
-  assert.deepEqual(X.exportFile(s, 'report'), { filename: 'gimbal-herb-cradle-report.md', contentType: 'text/markdown; charset=utf-8' });
+  assert.deepEqual(X.exportFile(s, 'report'), { filename: 'dusk-ping-coaster-report.md', contentType: 'text/markdown; charset=utf-8' });
   assert.equal(X.exportFile(s, 'skill').filename, 'SKILL.md');
-  assert.equal(X.exportFile(s, 'tree').filename, 'gimbal-herb-cradle-tree.json');
+  assert.equal(X.exportFile(s, 'tree').filename, 'dusk-ping-coaster-tree.json');
   assert.ok(X.isExportKind('calls') && !X.isExportKind('nonsense') && !X.isExportKind(null));
 });
 

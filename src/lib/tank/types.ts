@@ -169,7 +169,27 @@ export interface Idea extends IdeaContent {
   shortlisted: boolean; // sent to Prototype and the Sharks
   model3d: Model3D | null; // Stage 5
   created_at: string;
+  /** Stage 3 (Ideas): the id of the area of home life this idea was made for (config/tank/industries.ts). */
+  industry?: string | null;
+  /** Stage 3 (Ideas): the versions this idea had before "Augment with AI" replaced them, oldest first. */
+  earlier?: IdeaVersion[];
 }
+
+/** One earlier version of an idea, kept when "Augment with AI" writes a new one in its place. */
+export interface IdeaVersion extends IdeaContent {
+  provider: ProviderId;
+  model: string;
+  /** The instruction that produced this version (null for the first version, or an augment with no instruction). */
+  instruction: string | null;
+  replaced_at: string;
+}
+
+/** What "Augment with AI" asks a model for: the improved idea, and one sentence on what changed. */
+export const AugmentIdeaOutput = z.object({
+  ...ideaFields,
+  analogy: z.string().describe("the distant analogy the idea is built on, kept or updated"),
+  change: z.string().describe("one sentence: what is better than the earlier version and why"),
+});
 
 export interface GenRun {
   provider: ProviderId;
@@ -328,37 +348,16 @@ export interface NoveltyState {
 
 // ---------- Stage 6: Shark panel ----------
 
+// The three lenses of design thinking, in the order the panel scores and shows them (DVF).
 export const LENSES = [
   { id: "desirability", label: "Desirability", framework: "Design thinking", question: "Do people want it?" },
-  { id: "feasibility", label: "Feasibility", framework: "Design thinking", question: "Can it be made?" },
   { id: "viability", label: "Viability", framework: "Design thinking", question: "Does the money work?" },
-  { id: "market_need", label: "Market need", framework: "Drucker's sources of innovation", question: "Which source of innovation does it tap?" },
-  { id: "novelty", label: "Novelty", framework: "Boden's levels of creativity", question: "How new is it, and in what way?" },
+  { id: "feasibility", label: "Feasibility", framework: "Design thinking", question: "Can it be made, and does it do what it says?" },
 ] as const;
 export type LensId = (typeof LENSES)[number]["id"];
 export const LENS_IDS = LENSES.map((l) => l.id) as LensId[];
 export const LENS_MAX = 10;
-export const TOTAL_MAX = LENS_IDS.length * LENS_MAX; // 50
-
-export const DRUCKER_SOURCES = [
-  { id: "unexpected", label: "The unexpected" },
-  { id: "incongruity", label: "An incongruity" },
-  { id: "process_need", label: "A process need" },
-  { id: "industry_change", label: "Industry or market change" },
-  { id: "demographics", label: "Demographics" },
-  { id: "perception", label: "A change in perception" },
-  { id: "new_knowledge", label: "New knowledge" },
-  { id: "none", label: "No clear source" },
-] as const;
-export type DruckerSource = (typeof DRUCKER_SOURCES)[number]["id"];
-
-export const BODEN_LEVELS = [
-  { id: "derivative", label: "Derivative", gloss: "A copy of what already exists." },
-  { id: "combinational", label: "Combinational", gloss: "Familiar ideas joined in an unfamiliar way." },
-  { id: "exploratory", label: "Exploratory", gloss: "A new place inside a known style." },
-  { id: "transformational", label: "Transformational", gloss: "Breaks a rule of the style itself." },
-] as const;
-export type BodenLevel = (typeof BODEN_LEVELS)[number]["id"];
+export const TOTAL_MAX = LENS_IDS.length * LENS_MAX; // 30
 
 const score = (what: string) => z.number().int().describe(`${what}: whole number from 1 (very weak) to 10 (outstanding)`);
 export const SharkEvalOutput = z.object({
@@ -367,16 +366,10 @@ export const SharkEvalOutput = z.object({
       option: z.number().int().describe("the option number, exactly as given"),
       desirability: score("desirability"),
       desirability_why: z.string().describe("one sentence"),
-      feasibility: score("feasibility"),
-      feasibility_why: z.string().describe("one sentence"),
       viability: score("viability"),
       viability_why: z.string().describe("one sentence"),
-      market_need: score("market need"),
-      market_need_why: z.string().describe("one sentence naming the evidence of need"),
-      drucker_source: z.enum(DRUCKER_SOURCES.map((d) => d.id) as [DruckerSource, ...DruckerSource[]]),
-      novelty: score("novelty"),
-      novelty_why: z.string().describe("one sentence"),
-      boden_level: z.enum(BODEN_LEVELS.map((b) => b.id) as [BodenLevel, ...BodenLevel[]]),
+      feasibility: score("feasibility"),
+      feasibility_why: z.string().describe("one sentence"),
       generic_penalty: z.number().int().describe("Contrarian Shark only: 0 to 10 points taken off for being generic or close to the baseline. Every other Shark gives 0."),
       stance: z.enum(["in", "out"]),
       verdict: z.string().describe("two sentences in the Shark's own voice"),
@@ -386,13 +379,14 @@ export const SharkEvalOutput = z.object({
 });
 export const RecommendationOutput = z.object({ rationale: z.string().describe("one short paragraph") });
 
+// Panels stored before the move to three lenses also carry market_need and novelty scores, a
+// Drucker source and a Boden level. Those extra fields are ignored: read a stored panel through
+// readPanel() in panel.ts, which re-ranks it on the three lenses.
 export interface SharkEvaluation {
   shark_id: string;
   idea_id: string;
   scores: Record<LensId, number>; // 1-10
   why: Record<LensId, string>;
-  drucker_source: DruckerSource;
-  boden_level: BodenLevel;
   generic_penalty: number; // 0-10, Contrarian only
   stance: "in" | "out";
   verdict: string;
@@ -401,7 +395,7 @@ export interface SharkEvaluation {
 export interface PanelRank {
   idea_id: string;
   lens: Record<LensId, number>; // average across Sharks, 1 decimal
-  subtotal: number; // sum of the five lens averages, out of 50
+  subtotal: number; // sum of the three lens averages, out of 30
   penalty: number; // the Contrarian's generic penalty
   total: number; // subtotal - penalty, floor 0
   ins: number;
@@ -414,12 +408,23 @@ export interface PanelSplit {
   high: { shark_id: string; score: number };
   gap: number;
 }
+/** The three call-outs under the ranking. Worked out in code (panelCallouts in panel.ts), never by a model. */
+export const CALLOUT_IDS = ["most_novel", "most_practical", "most_integrated"] as const;
+export type CalloutId = (typeof CALLOUT_IDS)[number];
+export interface PanelCallout {
+  id: CalloutId;
+  idea_id: string;
+  /** most_novel: the measured novelty index (0-100). most_practical: the average of feasibility and viability (1-10). most_integrated: the idea's lowest lens average (1-10). */
+  value: number;
+}
 export interface PanelState {
   option_ids: string[]; // the ideas judged, in the order the Sharks saw them
   control_id: string | null; // the baseline idea included as a control, if any
   evaluations: SharkEvaluation[];
   ranking: PanelRank[]; // best first
   splits: PanelSplit[]; // where the Sharks disagree by 3 points or more, biggest first
+  callouts: PanelCallout[]; // most novel, most practical, most integrated (most novel is missing when nothing is measured)
+  lens_count: number; // 3. Missing on panels stored before the move to three lenses.
   recommendation: { idea_id: string; rationale: string };
   provider: ProviderId | null;
   model: string;
@@ -463,6 +468,10 @@ export interface TankSession {
   winner: Winner | null;
   events: TankEvent[];
   prompt_versions_used: Record<string, string>;
+  /** Stage 3 (Ideas): the ids of the four areas of home life on screen now. Missing until ideas are first made. */
+  industries?: string[];
+  /** Stage 3 (Ideas): every area shown so far, in order, so a shuffle brings in new ones first. */
+  industries_seen?: string[];
 }
 
 // ---------- Small helpers shared by every stage ----------
@@ -475,5 +484,8 @@ export const platformIdeas = (s: TankSession) => s.ideas.filter((i) => i.set ===
 export const grownIdeas = (s: TankSession) => s.ideas.filter((i) => i.op !== "generate");
 export const treeIdeas = (s: TankSession) => s.ideas.filter((i) => i.planted);
 export const shortlist = (s: TankSession) => s.ideas.filter((i) => i.shortlisted);
+/** Stage 3 (Ideas): the ideas made for one area of home life, and that area's "obvious answer". */
+export const industryIdeas = (s: TankSession, industry: string) => s.ideas.filter((i) => i.industry === industry && i.set === "platform");
+export const obviousIdea = (s: TankSession, industry: string) => s.ideas.find((i) => i.industry === industry && i.set === "baseline") ?? null;
 /** The text that is embedded for novelty scoring. */
 export const ideaText = (i: IdeaContent) => `${i.name}. ${i.pitch} ${i.description} Form: ${i.form}`;

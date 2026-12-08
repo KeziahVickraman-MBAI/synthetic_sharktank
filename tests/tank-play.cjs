@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Node test harness loads TypeScript through a local CommonJS transpiler. */
-// Stage 2 (Play): the rule-break deck, the persona deck, and the pure dealing logic.
+// Stage 2 (Explore): the what-if deck, the persona deck, and the pure dealing logic.
 // Set PRINT_CARDS=1 to print sample hands for three briefs, so their wording can be judged.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -85,10 +85,10 @@ test('the persona deck has at least 30 personas across six realms, with unique n
 
 test('the brief is read into short phrases in its own words', () => {
   const ex = briefSlots(buildBrief(EXAMPLE_ANSWERS));
-  assert.equal(ex.user, 'people in small city flats who cook at home');
-  assert.equal(ex.problem, 'Supermarket herb pots die within two weeks');
-  assert.equal(ex.place, 'a narrow kitchen windowsill about 12 cm deep, hot and humid');
-  assert.equal(ex.budget, 'First batch of 300 units for under SGD 4,000');
+  assert.equal(ex.user, 'adults whose elderly parent lives alone in a flat across town');
+  assert.equal(ex.problem, "They cannot tell from afar whether their parent's day is going normally");
+  assert.equal(ex.place, "the parent's kitchen and living room");
+  assert.equal(ex.budget, 'First batch of 300 units for under SGD 12,000');
   assert.deepEqual(ex.constraints, buildBrief(EXAMPLE_ANSWERS).constraints);
   const bike = briefSlots(buildBrief(BIKE));
   assert.equal(bike.user, 'office workers who cycle to work in a rainy city');

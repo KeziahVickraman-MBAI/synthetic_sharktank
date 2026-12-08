@@ -1,4 +1,4 @@
-// Stage 2 (Play): deal four rule-break cards, or reveal three wild-card personas.
+// Stage 2 (Explore): deal four what-if cards, or reveal three wild-card personas.
 // The model call happens first; the result is applied inside mutateTank (BUILD.md section 3).
 import "server-only";
 import { UserError } from "./api";
@@ -42,7 +42,7 @@ export function dealCards(id: string): Promise<TankSession> {
     const s = await getTank(id);
     assertOpen(s, "The cards");
     const deck = scripted(s) ? demoDeal(s) : null;
-    if (scripted(s) && !deck) throw new UserError("That was the whole deck: there are no new cards left. Pick one of the cards you have seen, or write your own rule to break.");
+    if (scripted(s) && !deck) throw new UserError("That was the whole deck: there are no new cards left. Pick one of the cards you have seen, or write your own what-if.");
 
     const { data, model, demo, prompt_version } = await callModel({
       sessionId: s.id,

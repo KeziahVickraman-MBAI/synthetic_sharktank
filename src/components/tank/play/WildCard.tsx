@@ -80,10 +80,10 @@ export default function WildCard() {
   );
 
   return (
-    <section aria-labelledby="wild-title" className="space-y-6 border-t border-line pt-12">
+    <section aria-labelledby="wild-title" className="space-y-6">
       <div className="dt-prose">
         <p className="dt-label">The wild card · optional</p>
-        <h2 id="wild-title" className="mt-3 text-3xl">
+        <h2 id="wild-title" className="mt-3 text-xl">
           Hand your brief to a stranger.
         </h2>
         <p className="mt-3 text-mist-hi">

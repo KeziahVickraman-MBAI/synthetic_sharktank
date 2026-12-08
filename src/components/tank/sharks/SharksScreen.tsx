@@ -1,13 +1,14 @@
 "use client";
-// Stage 6: the Shark panel. Before the run: the shortlist, the control switch and the panel as
-// loaded from the knowledge graph. After it: the panel's pick, the ranked table with totals out
-// of 50, where the Sharks disagree, and each idea's four verdicts side by side.
+// Stage 6: the Shark panel. Before the run: the ideas going in, the control switch and the
+// introduction ("Meet the Sharks", with the Contrarian emerging). After it: the panel's pick, one
+// ranked list with totals out of 30, the three call-outs, the biggest disagreements and each
+// idea's four verdicts.
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Crown, RotateCcw, Undo2 } from "lucide-react";
 import { TANK_SHARKS } from "../../../../config/tank/sharks";
 import { stagePath } from "@/lib/tank/flow";
-import { panelOptions, panelProgress, type PanelOptions } from "@/lib/tank/panel";
+import { panelOptions, panelProgress, readPanel, type PanelOptions } from "@/lib/tank/panel";
 import { ideaById, shortlist, TOTAL_MAX, type Idea, type PanelState, type TankSession } from "@/lib/tank/types";
 import { Badge, ModelChip } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,8 +21,8 @@ import IdeaThumb from "@/components/tank/IdeaThumb";
 import { SharkBadge } from "@/components/tank/SharkPortrait";
 import { StageHeader, StageNext } from "@/components/tank/StageHeader";
 import { useTank } from "@/components/tank/TankProvider";
-import MeetThePanel from "./MeetThePanel";
-import { Disagreements, RankingTable, VerdictTabs } from "./Results";
+import MeetThePanel, { PanelRecord } from "./MeetThePanel";
+import { Callouts, Disagreements, RankedList, VerdictTabs } from "./Results";
 
 const RUN_KEY = "panel:run";
 
@@ -35,14 +36,14 @@ function safeOptions(session: TankSession, withControl: boolean): PanelOptions |
 
 function ControlSwitch({ on, onChange, opts, disabled }: { on: boolean; onChange: (v: boolean) => void; opts: PanelOptions; disabled?: boolean }) {
   if (!opts.typical) return <p className="text-sm text-mist">There are no baseline ideas in this session, so no control can be added.</p>;
-  if (opts.typicalShortlisted) return <p className="text-sm text-mist">{opts.typical.name}, the most typical baseline idea, is already on your shortlist, so no separate control is added.</p>;
+  if (opts.typicalShortlisted) return <p className="text-sm text-mist">{opts.typical.name}, the most typical obvious idea, is already among the ideas you kept, so no separate control is added.</p>;
   return (
     <label className="flex min-h-11 cursor-pointer items-start gap-3">
       <input type="checkbox" className="mt-1 size-5 shrink-0 accent-cyan" checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span>
-        <span className="block font-medium text-foam">Also judge the most typical baseline idea, as a control</span>
+        <span className="block font-medium text-foam">Also judge a control: the most typical obvious idea</span>
         <span className="block text-sm text-mist">
-          {opts.typical.name}: the idea closest to the centre of what the models suggest when asked plainly. If your ideas cannot beat it, the Sharks will say so.
+          {opts.typical.name} is the idea closest to the centre of what the models suggest when asked plainly. If your ideas cannot beat it, the Sharks will say so.
         </span>
       </span>
     </label>
@@ -57,7 +58,7 @@ function Judging({ session, done, recommending, count }: { session: TankSession;
         <p className="mt-2 text-foam">
           {recommending
             ? "All four verdicts are in. Writing the panel's recommendation."
-            : `Four Sharks are each scoring ${count || "your"} option${count === 1 ? "" : "s"} on five lenses. They cannot see each other's scores, or which model wrote which idea.`}
+            : `Four Sharks are each scoring ${count || "your"} option${count === 1 ? "" : "s"} on desirability, viability and feasibility. They cannot see each other's scores, or which model wrote which idea.`}
         </p>
         {session.mode !== "demo" && <p className="mt-1 text-sm text-mist">A local model answers one Shark at a time, so this can take a few minutes. You can leave this page open.</p>}
       </div>
@@ -85,7 +86,7 @@ function ShortlistRow({ idea, session, control }: { idea: Idea; session: TankSes
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold text-foam">
           {idea.name}
-          {control && <Badge tone="faded">Baseline control</Badge>}
+          {control && <Badge tone="faded">Control: the most typical obvious idea</Badge>}
           <span className="text-sm font-normal text-mist">
             Novelty <NoveltyBadge index={session.novelty?.points[idea.id]?.index} />
           </span>
@@ -116,12 +117,12 @@ function Pick({ session, panel }: { session: TankSession; panel: PanelState }) {
           <PanelLabel>The panel&apos;s pick</PanelLabel>
           <h2 className="mt-2 flex flex-wrap items-center gap-3 text-3xl">
             {idea?.name ?? "Unknown idea"}
-            {top.idea_id === panel.control_id && <Badge tone="faded">Baseline control</Badge>}
+            {top.idea_id === panel.control_id && <Badge tone="faded">Control: the most typical obvious idea</Badge>}
           </h2>
           <p className="mt-3 max-w-[720px] text-foam">{panel.recommendation.rationale}</p>
           <p className="mt-3 text-sm text-mist">
             {top.ins} of {sharks} Sharks are in, {top.outs} out.{" "}
-            {top.penalty > 0 ? <span className="text-coral">Snarks, the Contrarian, took {top.penalty} point{top.penalty === 1 ? "" : "s"} off for being close to the baseline.</span> : "Snarks, the Contrarian, took nothing off."}
+            {top.penalty > 0 ? <span className="text-coral">Snarks, the Contrarian, took {top.penalty} point{top.penalty === 1 ? "" : "s"} off for being close to the obvious answer.</span> : "Snarks, the Contrarian, took nothing off."}
           </p>
         </div>
         <div className="shrink-0">
@@ -167,7 +168,7 @@ function Pick({ session, panel }: { session: TankSession; panel: PanelState }) {
                     <input type="radio" name="override" className="size-5 accent-cyan" value={r.idea_id} checked={pickId === r.idea_id} onChange={() => setPickId(r.idea_id)} />
                     <span className="text-foam">{ideaById(session, r.idea_id)?.name}</span>
                     <span className="dt-num text-sm text-mist">{r.total.toFixed(1)} / {TOTAL_MAX}</span>
-                    {r.idea_id === panel.control_id && <Badge tone="faded">Baseline control</Badge>}
+                    {r.idea_id === panel.control_id && <Badge tone="faded">Control</Badge>}
                   </label>
                 ))}
               </fieldset>
@@ -190,7 +191,8 @@ export default function SharksScreen() {
   const { session, call, busy, refresh } = useTank();
   const [control, setControl] = useState(true);
   const [confirmAgain, setConfirmAgain] = useState(false);
-  const panel = session.panel;
+  // Panels stored before the move to three lenses are ranked again on the three (panel.ts).
+  const panel = readPanel(session);
   const progress = panelProgress(session);
   const sending = busy(RUN_KEY);
   // No panel yet and the server says a run is under way: the page was reloaded while the Sharks were judging.
@@ -211,7 +213,7 @@ export default function SharksScreen() {
 
   return (
     <div className="space-y-12">
-      <StageHeader stage="sharks" intro="Four Sharks score every shortlisted idea against named frameworks. The ranking is worked out from their scores, and you see exactly where they disagree." />
+      <StageHeader stage="sharks" intro="Four Sharks score every idea you kept on desirability, viability and feasibility. The ranking is worked out from their scores, and you see where they disagree." />
 
       {!opts ? (
         <Panel tone="solid">
@@ -226,7 +228,7 @@ export default function SharksScreen() {
       ) : !panel ? (
         <>
           <section className="space-y-4">
-            <h2 className="text-2xl">Your shortlist</h2>
+            <h2 className="text-2xl">The ideas going in</h2>
             <ul className="grid gap-4 md:grid-cols-2">
               {shortlist(session).map((idea) => (
                 <ShortlistRow key={idea.id} idea={idea} session={session} />
@@ -241,25 +243,26 @@ export default function SharksScreen() {
               Bring in the Sharks
             </Button>
             <p className="text-sm text-mist">
-              {opts.options.length} option{opts.options.length === 1 ? "" : "s"}, four Sharks, five lenses each.{session.mode === "demo" ? " This is a demo run: the verdicts are scripted, not written by a model." : ""}
+              {opts.options.length} option{opts.options.length === 1 ? "" : "s"}, four Sharks, three lenses each.{session.mode === "demo" ? " This is a sample run: the verdicts are scripted, not written by a model." : ""}
             </p>
           </div>
         </>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-3 text-sm text-mist">
-            {panel.demo || !panel.provider ? <Badge tone="outline">Demo verdicts: scripted, not written by a model</Badge> : (<><span>Judged by</span><ModelChip provider={panel.provider} model={panel.model} /><span className="dt-num">{panel.model}</span></>)}
+            {panel.demo || !panel.provider ? <Badge tone="outline">Sample verdicts: scripted, not written by a model</Badge> : (<><span>Judged by</span><ModelChip provider={panel.provider} model={panel.model} /><span className="dt-num">{panel.model}</span></>)}
             <span>Blind: the Sharks saw each idea&apos;s content only, never which model or which set it came from.</span>
           </div>
           <Pick session={session} panel={panel} />
-          <RankingTable session={session} panel={panel} />
+          <RankedList session={session} panel={panel} />
+          <Callouts session={session} />
           <Disagreements session={session} panel={panel} />
           <VerdictTabs session={session} panel={panel} />
 
           <section className="space-y-4 rounded-xl border border-line bg-navy p-6">
             <h2 className="text-2xl">Judge again</h2>
             <p className="text-sm text-mist">
-              Running the panel again replaces the current verdicts{session.winner ? " and clears the idea you crowned" : ""}. Use it after you change the shortlist.
+              Running the panel again replaces the current verdicts{session.winner ? " and clears the idea you crowned" : ""}. Use it after you change which ideas you kept.
             </p>
             <ControlSwitch on={control} onChange={setControl} opts={opts} />
             {confirmAgain ? (
@@ -277,7 +280,7 @@ export default function SharksScreen() {
               </Button>
             )}
           </section>
-          <MeetThePanel collapsed />
+          <PanelRecord />
         </>
       )}
 

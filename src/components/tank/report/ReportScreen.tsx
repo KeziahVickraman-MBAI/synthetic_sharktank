@@ -14,6 +14,7 @@ import { LENSES, LENS_MAX, TOTAL_MAX, ideaById, type SetStats, type TankSession 
 import IdeaThumb from "@/components/tank/IdeaThumb";
 import { SharkBadge } from "@/components/tank/SharkPortrait";
 import { StageHeader, StageNext } from "@/components/tank/StageHeader";
+import PlanBoard from "./PlanBoard";
 import { useTank } from "@/components/tank/TankProvider";
 import DivergenceMap from "@/components/tank/map/DivergenceMap";
 import { Badge } from "@/components/ui/badge";
@@ -172,7 +173,7 @@ function Scores({ m }: { m: ReportModel }) {
             <span className="dt-num ml-2 text-mist">/ {TOTAL_MAX}</span>
           </p>
           <p className="text-mist-hi">
-            The five lens averages add up to <Num>{one(rank.subtotal)}</Num>, minus the Contrarian&apos;s penalty of <Num>{rank.penalty}</Num>. <Num>{rank.ins}</Num> in, <Num>{rank.outs}</Num> out. Ranked <Num>{m.position}</Num> of{" "}
+            The three lens averages add up to <Num>{one(rank.subtotal)}</Num>, minus the Contrarian&apos;s penalty of <Num>{rank.penalty}</Num>. <Num>{rank.ins}</Num> in, <Num>{rank.outs}</Num> out. Ranked <Num>{m.position}</Num> of{" "}
             <Num>{m.judged}</Num> options judged.
             {m.control && (
               <>
@@ -201,10 +202,13 @@ function Scores({ m }: { m: ReportModel }) {
               ))}
             </tbody>
           </table>
-          {(m.drucker || m.boden) && (
+          {m.callouts.length > 0 && (
             <ul className="space-y-1 text-[15px] text-mist-hi">
-              {m.drucker && <li>Drucker source of innovation named most: {m.drucker}.</li>}
-              {m.boden && <li>Boden level of creativity named most: {m.boden}.</li>}
+              {m.callouts.map((c) => (
+                <li key={c.id}>
+                  {c.label}: {c.idea?.name ?? "Unknown idea"} ({c.reading}).
+                </li>
+              ))}
             </ul>
           )}
         </>
@@ -407,7 +411,7 @@ function Journey({ session, m }: { session: TankSession; m: ReportModel }) {
         </dd>
         <dt className="text-mist">Who drove them</dt>
         <dd>
-          Human edit {j.byDriver.human}, AI model {j.byDriver.model}, rule-break card {j.byDriver.rulebreak}
+          Human edit {j.byDriver.human}, AI model {j.byDriver.model}, what-if card {j.byDriver.rulebreak}
         </dd>
         <dt className="text-mist">Provocation</dt>
         <dd>{b?.provocation ? `${b.provocation.title}: ${b.provocation.text}` : "None chosen"}</dd>
@@ -427,7 +431,6 @@ const DOWNLOADS = [
   { kind: "skill", title: "The skill (SKILL.md)", text: "The procedure, the prompts, the frameworks and the Shark profiles, so another agent can repeat the process." },
   { kind: "session", title: "The session (JSON)", text: "Everything in this run: the brief, every idea, the novelty numbers and the panel." },
   { kind: "calls", title: "Every model call (JSON)", text: "Each prompt, model and output, oldest first, to compare the three models." },
-  { kind: "tree", title: "The idea tree (JSON)", text: "The planted ideas and the branches between them, with who drove each one." },
 ] as const;
 
 function Downloads({ session }: { session: TankSession }) {
@@ -464,7 +467,7 @@ export default function ReportScreen() {
   const { session, act, busy } = useTank();
   const m = reportModel(session);
   return (
-    <div className="mx-auto max-w-[820px] space-y-10">
+    <div className="mx-auto max-w-[1200px] space-y-10">
       <StageHeader stage="report">
         {m && (
           <Button onClick={() => window.print()} className="print:hidden">
@@ -486,13 +489,19 @@ export default function ReportScreen() {
         </Panel>
       ) : (
         <>
-          {!m.crowned && <Decide session={session} m={m} />}
-          <Concept m={m} challenge={session.brief?.challenge ?? null} />
-          <Scores m={m} />
-          <Evidence session={session} m={m} />
-          <Pair session={session} m={m} />
-          <Journey session={session} m={m} />
-          <Downloads session={session} />
+          <div className="mx-auto max-w-[820px]">{!m.crowned && <Decide session={session} m={m} />}</div>
+          <PlanBoard session={session} />
+          <details className="group mx-auto max-w-[820px] rounded-xl border border-line bg-navy p-6 print:border-0 print:p-0 [&[open]]:space-y-10">
+            <summary className="flex min-h-11 cursor-pointer items-center text-lg font-semibold text-foam marker:text-mist">The full report: scores, evidence and the printable pair</summary>
+            <Concept m={m} challenge={session.brief?.challenge ?? null} />
+            <Scores m={m} />
+            <Evidence session={session} m={m} />
+            <Pair session={session} m={m} />
+            <Journey session={session} m={m} />
+          </details>
+          <div className="mx-auto max-w-[820px]">
+            <Downloads session={session} />
+          </div>
           {m.crowned && (
             <p className="print:hidden">
               <Button variant="ghost" size="sm" disabled={busy("uncrown")} onClick={() => act("uncrown").catch(() => {})}>

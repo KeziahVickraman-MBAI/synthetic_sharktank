@@ -1,5 +1,5 @@
 "use client";
-// One rule-break card. The whole card is a button: press it to make it the provocation.
+// One what-if card. The whole card is a button: press it to choose it.
 import { Check, Compass, LockOpen, Magnet, PenLine, Target, type LucideIcon } from "lucide-react";
 import type { Provocation, RuleBreakKind } from "@/lib/tank/types";
 import { cn } from "@/lib/utils";
@@ -9,7 +9,7 @@ export const KINDS: Record<RuleBreakKind, { label: string; gloss: string; icon: 
   constraint: { label: "Constraint", gloss: "ignore a usual constraint", icon: LockOpen },
   environment: { label: "Environment", gloss: "use it somewhere absurd", icon: Compass },
   borrow: { label: "Borrow", gloss: "borrow from an unrelated field", icon: Magnet },
-  custom: { label: "Your own", gloss: "a rule you wrote yourself", icon: PenLine },
+  custom: { label: "Your own", gloss: "a what-if you wrote yourself", icon: PenLine },
 };
 
 const SOURCE: Record<Provocation["source"], string> = { deck: "From the deck", ai: "Written by a model for your brief", user: "Written by you" };
@@ -29,7 +29,7 @@ export function CardFace({ card, chosen }: { card: Provocation; chosen: boolean 
         {chosen ? (
           <span className="flex items-center gap-1.5 font-semibold text-foam">
             <Check className="size-4" aria-hidden />
-            Your provocation
+            Your what-if
           </span>
         ) : (
           <span className="text-mist">{SOURCE[card.source]}</span>

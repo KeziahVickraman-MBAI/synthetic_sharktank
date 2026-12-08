@@ -149,7 +149,7 @@ export default function StudioScreen() {
 
   return (
     <div className="space-y-10">
-      <StageHeader stage="studio" intro="Each shortlisted idea becomes a solid you can turn, resize and print. The plain baseline is printed next to it." />
+      <StageHeader stage="studio" intro="Each idea you kept becomes a solid you can turn, resize and print. The obvious answer is printed next to it." />
 
       {engine === false && (
         <Panel tone="solid" role="status" className="flex items-start gap-3 border-coral/50">
@@ -166,9 +166,9 @@ export default function StudioScreen() {
       <div className="grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)_300px] lg:items-start">
         {/* ---------- left: what can be prototyped ---------- */}
         <nav aria-label="Ideas to prototype" className="min-w-0 space-y-6 lg:row-span-2">
-          <IdeaGroup title={`Shortlist (${short.length} of ${MAX_SHORTLIST})`} hint="Nothing is shortlisted yet. Pick an idea below and add it." ideas={short} selectedId={selected?.id ?? null} onSelect={setChosen} />
-          <IdeaGroup title="Other ideas in the tree" ideas={others} selectedId={selected?.id ?? null} onSelect={setChosen} />
-          <IdeaGroup title="The baseline to print next to it" ideas={beside} selectedId={selected?.id ?? null} onSelect={setChosen} />
+          <IdeaGroup title={`Kept (${short.length} of ${MAX_SHORTLIST})`} hint="Nothing is kept yet. Keep an idea on the Ideas screen." ideas={short} selectedId={selected?.id ?? null} onSelect={setChosen} />
+          <IdeaGroup title="Other ideas" ideas={others} selectedId={selected?.id ?? null} onSelect={setChosen} />
+          <IdeaGroup title="The obvious answer to print next to it" ideas={beside} selectedId={selected?.id ?? null} onSelect={setChosen} />
         </nav>
 
         {/* ---------- centre: the viewer ---------- */}
@@ -179,15 +179,15 @@ export default function StudioScreen() {
                 <div className="min-w-0">
                   <h2 className="text-2xl text-foam">{selected.name}</h2>
                   <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mist">
-                    <span>{selected.set === "baseline" ? "Baseline idea" : "Platform idea"}</span>
+                    <span>{selected.set === "baseline" ? "What any AI suggests" : "Your idea"}</span>
                     <span>
                       Novelty <NoveltyBadge index={session.novelty?.points[selected.id]?.index} />
                     </span>
                     {shown && <span className="dt-num">{sizeText(shown)}</span>}
                   </p>
                 </div>
-                <Button size="sm" onClick={() => act("shortlist", { ideaId: selected.id, on: !selected.shortlisted }).catch(() => {})} disabled={busy("shortlist") || (!selected.shortlisted && full)} title={!selected.shortlisted && full ? `The shortlist holds ${MAX_SHORTLIST} ideas. Remove one first.` : undefined}>
-                  {selected.shortlisted ? "Remove from shortlist" : "Shortlist"}
+                <Button size="sm" onClick={() => act("shortlist", { ideaId: selected.id, on: !selected.shortlisted }).catch(() => {})} disabled={busy("shortlist") || (!selected.shortlisted && full)} title={!selected.shortlisted && full ? `You can keep ${MAX_SHORTLIST} ideas. Take one out first.` : undefined}>
+                  {selected.shortlisted ? "Kept" : "Keep"}
                 </Button>
               </div>
               <p className="mt-2 text-sm text-mist">{selected.pitch}</p>
@@ -215,7 +215,7 @@ export default function StudioScreen() {
           ) : (
             <Panel tone="inset">
               <p className="font-medium text-foam">No ideas to prototype yet.</p>
-              <p className="mt-1 text-sm text-mist">Generate ideas, then shortlist one in the Idea Tree or on the Divergence map.</p>
+              <p className="mt-1 text-sm text-mist">Keep an idea on the Ideas screen first.</p>
             </Panel>
           )}
         </div>

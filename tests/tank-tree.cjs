@@ -147,10 +147,10 @@ test('the fixture tree: structure, stats and outline', () => {
   const planted = s.ideas.filter((i) => i.planted);
   const name = (id) => s.ideas.find((i) => i.id === id).name;
   const g = treeGraph(planted);
-  assert.deepEqual(g.roots.map(name), ['Tilt Keel Pot', 'Barnacle Pods', 'Semaphore Pot']);
+  assert.deepEqual(g.roots.map(name), ['Kettle Keel', 'Pipe Thread Clip', 'Day Signal Post']);
   const L = checkLayout(planted, 'fixture');
   assert.equal(L.rows, 2);
-  const signal = planted.find((i) => i.name === 'Signal Keel');
+  const signal = planted.find((i) => i.name === 'Kettle Signal');
   const [p, q] = signal.parents.map((id) => L.byId[id]);
   assert.ok(L.byId[signal.id].cx > Math.min(p.cx, q.cx) && L.byId[signal.id].cx < Math.max(p.cx, q.cx));
   const st = treeStats(planted);
@@ -173,10 +173,10 @@ test('the JSON export carries the brief, every planted idea with its novelty poi
   assert.equal(out.brief.persona.id, s.brief.persona.id);
   assert.equal(out.nodes.length, 7);
   assert.equal(out.edges.length, 5);
-  const twin = out.nodes.find((n) => n.name === 'Twin Keel Planter');
+  const twin = out.nodes.find((n) => n.name === 'Twin Keel Coasters');
   for (const k of ['pitch', 'description', 'materials', 'dimensions', 'form', 'analogy', 'planted', 'seed', 'pruned', 'shortlisted', 'driver', 'op', 'provider', 'model', 'instruction', 'card', 'change', 'novelty']) assert.ok(k in twin, `node has ${k}`);
   assert.deepEqual([twin.driver, twin.op, twin.provider, twin.novelty.index], ['human', 'iterate', 'claude', 79]);
-  const gimbal = out.nodes.find((n) => n.name === 'Gimbal Herb Cradle');
+  const gimbal = out.nodes.find((n) => n.name === 'Dusk Ping Coaster');
   assert.equal(gimbal.card.title, 'Use it somewhere absurd');
   const merged = out.nodes.find((n) => n.op === 'merge');
   assert.deepEqual(out.edges.filter((e) => e.to === merged.id).map((e) => e.driver), ['human', 'human']);

@@ -150,7 +150,7 @@ export default function LogScreen() {
       {calls && calls.length === 0 && (
         <Panel>
           <p className="font-medium text-foam">No model has been called for this session yet.</p>
-          <p className="mt-2 text-mist-hi">Calls appear here as soon as a stage asks a model for something: rule-break cards, ideas, 3D models or the Sharks&apos; verdicts. A sample session has none, because its content is pre-filled.</p>
+          <p className="mt-2 text-mist-hi">Calls appear here as soon as a stage asks a model for something: what-if cards, ideas, 3D models or the Sharks&apos; verdicts. A sample session has none, because its content is pre-filled.</p>
         </Panel>
       )}
 

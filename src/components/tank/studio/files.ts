@@ -70,7 +70,7 @@ export function pairReadme(session: TankSession, baseline: { idea: Idea; build: 
     "",
     block("BASELINE (the model asked plainly)", baseline.file, baseline.idea, baseline.build, session),
     "",
-    block("PLATFORM (after the rule-break, the persona and the distant analogy)", platform.file, platform.idea, platform.build, session),
+    block("PLATFORM (after the what-if, the persona and the distant analogy)", platform.file, platform.idea, platform.build, session),
     "",
     "Why print both: the baseline is what any model gives when asked plainly, the average answer. Held next to the platform design, it shows in the hand how far the idea moved from that average.",
     "",

@@ -1,0 +1,300 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Node test harness loads TypeScript through a local CommonJS transpiler. */
+// Stage 3 (Ideas): industry picks, the shuffles, Augment with AI, the log of everything and the stage locks.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const ts = require('typescript');
+const fs = require('node:fs');
+require.extensions['.ts'] = (module, filename) => module._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, filename);
+
+const board = require('../src/lib/tank/ideaBoard.ts');
+const { sessionTimeline } = require('../src/lib/tank/timeline.ts');
+const { applyAction, MAX_SHORTLIST } = require('../src/lib/tank/actions.ts');
+const { STAGES, STAGE_IDS, lockReason, stageStates, stageAfter, nextStage } = require('../src/lib/tank/flow.ts');
+const { INDUSTRIES, EXAMPLE_INDUSTRY_IDS, industryById } = require('../config/tank/industries.ts');
+const { EXAMPLE_BY_INDUSTRY, EXAMPLE_AUGMENTS } = require('../src/lib/tank/demo/example.ts');
+const { EMPTY_ANSWERS, PROVIDER_IDS, industryIdeas, obviousIdea, shortlist } = require('../src/lib/tank/types.ts');
+
+const blank = (over = {}) => ({ id: 'tank_test01', kind: 'tank', version: 1, created_at: '', updated_at: '', mode: 'demo', example: false, answers: { ...EMPTY_ANSWERS }, brief: null, play: { cards: [], personas: [], deals: 0, wildcards: 0 }, runs: [], ideas: [], novelty: null, panel: null, winner: null, events: [], prompt_versions_used: {}, ...over });
+
+/** A session with a confirmed example brief and a chosen what-if card. */
+function ready(over = {}) {
+  const s = blank(over);
+  applyAction(s, { action: 'load_example' });
+  applyAction(s, { action: 'confirm_brief' });
+  applyAction(s, { action: 'choose_provocation', text: 'What if it only ever reported good news?' });
+  return s;
+}
+
+let n = 0;
+const newId = () => `i_${++n}`;
+
+/** What the route does, without the model: plan, take every lane's scripted answer, write it in. */
+function runPlans(s, plans) {
+  const made = [];
+  for (const plan of plans) {
+    for (const slot of plan.slots) {
+      const job = board.areaIdeasJob(s, plan.industry, slot);
+      const out = job.schema.parse(job.demo()); // the sample answer has the shape a model's reply must have
+      assert.equal(job.check(out), null);
+      made.push({ industry: plan.industry.id, provider: slot.provider, model: 'demo', demo: true, prompt_version: '1.0', obvious: false, domains: slot.domains.map((d) => d.name), replies: out.ideas });
+    }
+    if (plan.obvious) {
+      const job = board.areaObviousJob(s, plan.industry);
+      made.push({ industry: plan.industry.id, provider: plan.obvious, model: 'demo', demo: true, prompt_version: '1.0', obvious: true, domains: [], replies: job.schema.parse(job.demo()).ideas });
+    }
+  }
+  return { made, failed: [] };
+}
+function start(s) {
+  const picks = board.pickIndustries(s.brief, { current: s.industries, seen: s.industries_seen, example: s.example });
+  board.applyIndustries(s, { reason: 'start', industries: picks.map((p) => p.id), result: runPlans(s, board.planIndustries(s, picks, PROVIDER_IDS, board.seededRng('a'))), newId });
+  return s;
+}
+function shuffleIndustries(s) {
+  const picks = board.pickIndustries(s.brief, { current: s.industries, seen: s.industries_seen, example: s.example });
+  board.applyIndustries(s, { reason: 'shuffle', industries: picks.map((p) => p.id), result: runPlans(s, board.planIndustries(s, picks, PROVIDER_IDS, board.seededRng('b'))), newId });
+  return picks;
+}
+
+test('the deck: about 16 industries, each complete, none about plants', () => {
+  assert.ok(INDUSTRIES.length >= 14 && INDUSTRIES.length <= 18);
+  assert.equal(new Set(INDUSTRIES.map((x) => x.id)).size, INDUSTRIES.length);
+  for (const x of INDUSTRIES) {
+    assert.ok(x.name && x.description && x.icon && x.keywords.length && x.sample.obvious && x.sample.things.length === 3, x.id);
+    assert.doesNotMatch(JSON.stringify(x), /plant|garden|herb/i);
+  }
+});
+
+test('industry picks: four, repeatable, fitted to the brief, never the ones on screen, new ones before old', () => {
+  const s = ready();
+  assert.deepEqual(board.pickIndustries(s.brief, { example: true }).map((x) => x.id), EXAMPLE_INDUSTRY_IDS);
+
+  const baby = { ...s.brief, target_user: 'Parents of a toddler', problem: 'The baby wakes at night and nobody can sleep', context_of_use: 'A shared bedroom', constraints: [] };
+  const first = board.pickIndustries(baby).map((x) => x.id);
+  assert.equal(first.length, 4);
+  assert.deepEqual(board.pickIndustries(baby).map((x) => x.id), first); // no rng: the same every time
+  assert.ok(first.includes('sleep') && first.includes('child-safety'));
+
+  const second = board.pickIndustries(baby, { current: first, seen: first }).map((x) => x.id);
+  assert.equal(second.filter((id) => first.includes(id)).length, 0);
+  // With the whole deck seen, the least recently seen come back first, but never the four on screen.
+  const all = INDUSTRIES.map((x) => x.id);
+  const again = board.pickIndustries(baby, { current: all.slice(-4), seen: all }).map((x) => x.id);
+  assert.deepEqual(again, all.slice(0, 4));
+});
+
+test('ideas are spread across the lanes that are connected', () => {
+  const s = ready();
+  const kitchen = industryById('kitchen');
+  assert.deepEqual(board.planIndustry(s, kitchen, ['claude', 'gpt', 'open']).slots.map((x) => [x.provider, x.domains.length]), [['claude', 1], ['gpt', 1], ['open', 1]]);
+  assert.deepEqual(board.planIndustry(s, kitchen, ['claude', 'gpt']).slots.map((x) => [x.provider, x.domains.length]), [['claude', 2], ['gpt', 1]]);
+  assert.deepEqual(board.planIndustry(s, kitchen, ['gpt']).slots.map((x) => [x.provider, x.domains.length]), [['gpt', 3]]);
+  assert.equal(board.planIndustry(s, kitchen, ['gpt']).obvious, 'gpt');
+  assert.throws(() => board.boardLanes({ ...s, mode: 'live' }, [{ id: 'claude', live: false }]), /No model is connected/);
+  assert.deepEqual(board.boardLanes({ ...s, mode: 'live' }, [{ id: 'gpt', live: true }]), ['gpt']);
+});
+
+test('sample mode: the example brief gets four industries, three hand-written ideas and one obvious answer in each', () => {
+  const s = start(ready());
+  assert.deepEqual(s.industries, EXAMPLE_INDUSTRY_IDS);
+  for (const id of EXAMPLE_INDUSTRY_IDS) {
+    assert.deepEqual(industryIdeas(s, id).map((x) => x.name), EXAMPLE_BY_INDUSTRY[id].ideas.map((x) => x.name));
+    assert.equal(obviousIdea(s, id).name, EXAMPLE_BY_INDUSTRY[id].obvious.name);
+    assert.equal(new Set(industryIdeas(s, id).map((x) => x.provider)).size, 3); // one idea from each lane
+  }
+  assert.equal(s.ideas.length, 16);
+  assert.equal(new Set(s.ideas.map((x) => x.name)).size, 16);
+  assert.doesNotMatch(JSON.stringify(s.ideas), /herb|planter|windowsill/i);
+  // a second "start" changes nothing
+  assert.equal(board.applyIndustries(s, { reason: 'start', industries: ['sleep'], result: { made: [], failed: [] }, newId }), false);
+  assert.deepEqual(s.industries, EXAMPLE_INDUSTRY_IDS);
+});
+
+test('sample mode works for a brief that is not the example', () => {
+  const s = blank();
+  applyAction(s, { action: 'set_answers', answers: { target_user: 'Dog owners in flats', problem: 'The dog barks all day when left alone', context: 'A living room', constraints: 'No camera', budget: 'SGD 5,000' } });
+  applyAction(s, { action: 'confirm_brief' });
+  applyAction(s, { action: 'choose_provocation', text: 'What if the dog was the customer?' });
+  start(s);
+  assert.equal(s.industries.length, 4);
+  assert.ok(s.industries.includes('pets'));
+  assert.equal(s.ideas.filter((x) => x.set === 'platform').length, 12);
+  assert.equal(s.ideas.filter((x) => x.set === 'baseline').length, 4);
+  assert.equal(new Set(s.ideas.map((x) => x.name)).size, 16);
+  assert.match(s.ideas.find((x) => x.set === 'platform').description, /dog was the customer/);
+  // the three ideas of an industry attach to three different things
+  assert.equal(new Set(industryIdeas(s, 'pets').map((x) => x.name.split(' ').slice(1).join(' '))).size, 3);
+});
+
+test('shuffle industries: four different industries, kept ideas stay, obvious answers stay as the yardstick', () => {
+  const s = start(ready());
+  const keep = industryIdeas(s, 'kitchen')[0];
+  applyAction(s, { action: 'shortlist', ideaId: keep.id });
+  const before = s.ideas.filter((x) => x.set === 'platform' && !x.shortlisted).map((x) => x.name);
+  s.novelty = { points: Object.fromEntries(s.ideas.map((x) => [x.id, { index: 50 }])) };
+
+  const picks = shuffleIndustries(s);
+  assert.equal(picks.length, 4);
+  assert.equal(picks.filter((p) => EXAMPLE_INDUSTRY_IDS.includes(p.id)).length, 0);
+  assert.deepEqual(s.industries, picks.map((p) => p.id));
+  assert.deepEqual(s.industries_seen, [...EXAMPLE_INDUSTRY_IDS, ...s.industries]);
+  assert.ok(s.ideas.includes(keep) && keep.shortlisted && keep.industry === 'kitchen');
+  assert.equal(s.ideas.filter((x) => before.includes(x.name)).length, 0);
+  assert.equal(s.ideas.filter((x) => x.set === 'baseline').length, 8); // the old four and the new four
+  for (const p of picks) assert.equal(industryIdeas(s, p.id).length, 3);
+  assert.equal(Object.keys(s.novelty.points).length, 16 - 11); // the points of the 11 ideas that went are gone
+
+  const shown = s.events.filter((e) => e.type === 'industries_shown').at(-1).detail;
+  assert.equal(shown.reason, 'shuffle');
+  assert.equal(shown.removed.length, 11);
+  assert.deepEqual(shown.kept, [{ id: keep.id, name: keep.name }]);
+  assert.deepEqual(shown.replaced.map((x) => x.id), EXAMPLE_INDUSTRY_IDS);
+});
+
+test('shuffle ideas: only the ideas that are not kept are replaced, and the obvious answer stays', () => {
+  const s = start(ready());
+  const [a, b, c] = industryIdeas(s, 'bathroom');
+  const obvious = obviousIdea(s, 'bathroom');
+  applyAction(s, { action: 'shortlist', ideaId: b.id });
+  assert.equal(board.shuffleCount(s, 'bathroom'), 2);
+  const plan = board.planIndustry(s, industryById('bathroom'), PROVIDER_IDS, { count: 2, turn: 1, rng: board.seededRng('c') });
+  assert.equal(plan.obvious, null);
+  assert.equal(plan.slots.reduce((sum, x) => sum + x.domains.length, 0), 2);
+  board.applyShuffleIdeas(s, { industry: 'bathroom', result: runPlans(s, [plan]), newId });
+
+  const now = industryIdeas(s, 'bathroom');
+  assert.equal(now.length, 3);
+  assert.ok(now.includes(b));
+  assert.ok(!now.includes(a) && !now.includes(c));
+  assert.equal(obviousIdea(s, 'bathroom'), obvious);
+  assert.equal(industryIdeas(s, 'kitchen').length, 3); // other industries are untouched
+  const e = s.events.at(-1);
+  assert.equal(e.type, 'ideas_shuffled');
+  assert.deepEqual(e.detail.removed.map((x) => x.name), [a.name, c.name]);
+  assert.deepEqual(e.detail.kept.map((x) => x.name), [b.name]);
+  assert.equal(e.detail.ideas.length, 2);
+
+  // every idea kept: nothing to shuffle; no answer: nothing changes
+  for (const x of industryIdeas(s, 'bathroom')) x.shortlisted = true;
+  assert.equal(board.shuffleCount(s, 'bathroom'), 0);
+  const names = s.ideas.map((x) => x.name);
+  board.applyShuffleIdeas(s, { industry: 'kitchen', result: { made: [], failed: [{ industry: 'kitchen', provider: 'gpt', error: 'offline' }] }, newId });
+  assert.deepEqual(s.ideas.map((x) => x.name), names);
+  assert.equal(s.events.at(-1).type, 'ideas_failed');
+});
+
+test('augment: the improved version takes the idea\'s place and the earlier version is remembered', () => {
+  const s = start(ready());
+  const idea = industryIdeas(s, 'kitchen').find((x) => x.name === 'Kettle Keel');
+  applyAction(s, { action: 'shortlist', ideaId: idea.id });
+  idea.model3d = { hash: 'x' };
+  s.novelty = { points: { [idea.id]: { index: 70 } } };
+  const at = s.ideas.indexOf(idea);
+
+  const job = board.augmentJob(s, idea, null);
+  const reply = job.schema.parse(job.demo());
+  assert.equal(job.check(reply), null);
+  assert.equal(reply.name, EXAMPLE_AUGMENTS['Kettle Keel'].name);
+  board.applyAugment(s, { ideaId: idea.id, instruction: null, reply, provider: 'claude', model: 'demo', demo: true, prompt_version: '1.0' });
+
+  assert.equal(s.ideas.indexOf(idea), at); // same place, same id
+  assert.equal(idea.name, 'Kettle Keel Pair');
+  assert.equal(idea.earlier.length, 1);
+  assert.equal(idea.earlier[0].name, 'Kettle Keel');
+  assert.match(idea.earlier[0].pitch, /weighing coaster/);
+  assert.equal(idea.shortlisted, true);
+  assert.equal(idea.industry, 'kitchen');
+  assert.equal(idea.model3d, null); // the 3D model was of the earlier version
+  assert.equal(s.novelty.points[idea.id], undefined); // and so was the novelty number
+  assert.equal(shortlist(s).length, 1);
+
+  // a second round, with an instruction
+  const again = board.augmentJob(s, idea, 'Make it work for coffee drinkers too.').demo();
+  board.applyAugment(s, { ideaId: idea.id, instruction: 'Make it work for coffee drinkers too.', reply: again, provider: 'gpt', model: 'demo', demo: true, prompt_version: '1.0' });
+  assert.deepEqual(idea.earlier.map((v) => v.name), ['Kettle Keel', 'Kettle Keel Pair']);
+  assert.match(idea.description, /coffee drinkers/);
+  assert.equal(idea.driver, 'human');
+  assert.equal(idea.instruction, 'Make it work for coffee drinkers too.');
+  const e = s.events.at(-1);
+  assert.equal(e.type, 'idea_augmented');
+  assert.equal(e.detail.before, 'Kettle Keel Pair');
+  assert.equal(e.detail.after, idea.name);
+  assert.equal(e.detail.version, 3);
+  assert.equal(board.applyAugment(s, { ideaId: 'gone', instruction: null, reply, provider: 'claude', model: 'demo', demo: true, prompt_version: '1.0' }), null);
+});
+
+test('keep: at most four, and the log records each one', () => {
+  const s = start(ready());
+  const ideas = s.ideas.filter((x) => x.set === 'platform');
+  for (const x of ideas.slice(0, MAX_SHORTLIST)) applyAction(s, { action: 'shortlist', ideaId: x.id });
+  assert.throws(() => applyAction(s, { action: 'shortlist', ideaId: ideas[MAX_SHORTLIST].id }), /You can keep 4 ideas/);
+  applyAction(s, { action: 'shortlist', ideaId: ideas[0].id, on: false });
+  assert.equal(shortlist(s).length, 3);
+  assert.deepEqual(s.events.at(-1), { at: s.events.at(-1).at, type: 'idea_unshortlisted', detail: { id: ideas[0].id, idea: ideas[0].name, industry: ideas[0].industry } });
+});
+
+test('the timeline tells the whole story in order, in plain English', () => {
+  const s = start(ready());
+  const idea = industryIdeas(s, 'kitchen')[0];
+  applyAction(s, { action: 'shortlist', ideaId: idea.id });
+  board.applyAugment(s, { ideaId: idea.id, instruction: 'Add a second coaster.', reply: board.augmentJob(s, idea, 'Add a second coaster.').demo(), provider: 'claude', model: 'demo', demo: true, prompt_version: '1.0' });
+  board.applyShuffleIdeas(s, { industry: 'energy', result: runPlans(s, [board.planIndustry(s, industryById('energy'), PROVIDER_IDS, { rng: board.seededRng('d') })]), newId });
+  shuffleIndustries(s);
+  s.events.forEach((e, k) => (e.at = new Date(Date.UTC(2026, 11, 9, 10, 0, k)).toISOString()));
+
+  const steps = sessionTimeline(s);
+  assert.deepEqual(steps.map((x) => x.at), [...steps.map((x) => x.at)].sort());
+  for (const x of steps) {
+    assert.deepEqual(Object.keys(x).sort(), ['at', 'detail', 'ideaIds', 'kind', 'title']);
+    assert.ok(x.title && typeof x.detail === 'string' && Array.isArray(x.ideaIds));
+    assert.doesNotMatch(`${x.title} ${x.detail}`, /rule-break|provocation|undefined|\[object/i);
+  }
+  const kinds = steps.map((x) => x.kind);
+  assert.deepEqual(kinds.slice(0, 4), ['brief', 'brief', 'explore', 'industries']);
+  assert.deepEqual(kinds.slice(4, 8), ['ideas', 'ideas', 'ideas', 'ideas']);
+  assert.deepEqual(kinds.slice(8, 12), ['keep', 'augment', 'shuffle', 'shuffle']);
+
+  const by = (title) => steps.find((x) => x.title.startsWith(title));
+  assert.match(by('3 ideas for Kitchen and cooking').detail, /“Kettle Keel”.*Obvious answer: “PillPal Smart Dispenser”.*Forced analogies: Self-righting buoys/);
+  assert.equal(by('3 ideas for Kitchen and cooking').ideaIds.length, 4);
+  assert.equal(by('Kept “Kettle Keel”').ideaIds[0], idea.id);
+  assert.match(by('Augmented “Kettle Keel” with AI').detail, /Instruction: “Add a second coaster.”.*“Kettle Keel” became “Kettle Keel Pair”/);
+  assert.match(by('Shuffled ideas in Energy and utilities').detail, /New: “.*Shuffled away: “Routine Music Box”, “Pipe Thread Clip”, “Curtain Sundial”/);
+  assert.match(by('Shuffled industries').detail, /Now showing: .*In place of: Looking after elderly relatives.*Shuffled away: .*Kept: “Kettle Keel Pair”/);
+  assert.equal(sessionTimeline({ events: [{ at: '2026', type: 'session_created' }, { at: '2026', type: 'something_new' }] }).length, 1);
+});
+
+test('the journey has six stages and each lock says what to do', () => {
+  assert.deepEqual(STAGES.map((x) => `${x.n} ${x.title}`), ['1 Brief', '2 Explore', '3 Ideas', '4 Prototype', '5 Sharks', '6 Plan']);
+  assert.deepEqual(STAGE_IDS, ['brief', 'play', 'generate', 'studio', 'sharks', 'report']);
+  assert.equal(stageAfter('generate'), 'studio');
+  assert.equal(stageAfter('report'), null);
+  assert.doesNotMatch(JSON.stringify(STAGES), /break|Play\b|Generate|Report/);
+
+  const s = blank();
+  assert.equal(lockReason('play', s), 'Confirm your brief first.');
+  applyAction(s, { action: 'load_example' });
+  applyAction(s, { action: 'confirm_brief' });
+  assert.equal(lockReason('generate', s), 'Pick one what-if card in Explore first.');
+  assert.equal(nextStage(s), 'play');
+  applyAction(s, { action: 'choose_provocation', text: 'What if it only ever reported good news?' });
+  assert.equal(s.brief.provocation.title, 'Your own what-if');
+  assert.equal(lockReason('generate', s), null);
+  start(s);
+  assert.equal(lockReason('studio', s), 'Keep at least one idea first.');
+  assert.equal(lockReason('sharks', s), 'Keep at least one idea first.');
+  assert.equal(stageStates(s).generate, 'open');
+  applyAction(s, { action: 'shortlist', ideaId: s.ideas.find((x) => x.set === 'platform').id });
+  assert.equal(lockReason('studio', s), null);
+  assert.equal(lockReason('sharks', s), null);
+  assert.equal(stageStates(s).generate, 'done');
+  assert.equal(lockReason('report', s), 'Let the Sharks judge your kept ideas first.');
+  assert.equal(nextStage(s), 'studio');
+});
+
+test('the summary line compares distance from the average answer', () => {
+  assert.equal(board.spreadLine(blank()), null);
+  const measured = (mean_dist) => blank({ novelty: { baseline_radius: 0.2, sets: { platform: { mean_dist } } } });
+  assert.equal(board.spreadLine(measured(0.44)), 'Your ideas sit 2.2× as far from the average answer as the obvious answers do.');
+  assert.match(board.spreadLine(measured(0.2)), /about as close/);
+});

@@ -1,10 +1,12 @@
 // Stage 6: the Shark personas, loaded from the knowledge graph in config/tank/shark-graph.json.
 // Nothing about a persona is written here: expertise, investment style, past deals and pet hates
 // are all found by walking the graph's edges out from the Shark's node.
-// These are invented characters and every past deal is fictional.
+// The Sharks are cartoon characters. Each one's judging style is modelled on the public investing
+// record of a real investor, and every deal and claim in the graph carries the URL it came from.
+// Nothing a Shark says is a statement by the person it is modelled on.
 // Pure: safe on the server, in the browser and in tests.
 import * as graphFile from "../../../config/tank/shark-graph.json";
-import { TANK_SHARKS } from "../../../config/tank/sharks";
+import { SHARK_DISCLAIMER, TANK_SHARKS } from "../../../config/tank/sharks";
 
 export const NODE_TYPES = ["shark", "expertise", "investment_style", "past_deal", "pet_hate"] as const;
 export type NodeType = (typeof NODE_TYPES)[number];
@@ -13,7 +15,7 @@ export const NODE_TYPE_LABEL: Record<NodeType, { one: string; many: string }> = 
   shark: { one: "Shark", many: "Sharks" },
   expertise: { one: "Expertise", many: "Expertise" },
   investment_style: { one: "Investment style", many: "Investment style" },
-  past_deal: { one: "Past deal", many: "Past deals" },
+  past_deal: { one: "Deal on the record", many: "Deals on the record" },
   pet_hate: { one: "Pet hate", many: "Pet hates" },
 };
 
@@ -38,30 +40,37 @@ export interface SharkNode extends NodeBase {
   type: "shark";
   role: string;
   contrarian: boolean;
+  /** The real investors whose public record this cartoon judge is modelled on. */
+  modelled_on: string[];
   focus: string;
   voice: string;
   signature: string;
 }
-export interface ExpertiseNode extends NodeBase {
+/** Every claim-like node says where it was read. */
+interface Sourced {
+  source: string; // URL
+  also_source?: string; // a second URL, when the node draws on two pages
+}
+export interface ExpertiseNode extends NodeBase, Sourced {
   type: "expertise";
   detail: string;
 }
-export interface StyleNode extends NodeBase {
+export interface StyleNode extends NodeBase, Sourced {
   type: "investment_style";
   decides_by: string;
   wont_fund: string;
 }
-export type DealOutcome = "won" | "lost" | "mixed";
-export interface DealNode extends NodeBase {
+/** What the modelled investor did with a deal. It sits on the MADE_DEAL edge, because one deal can be backed by one Shark and passed on by another. */
+export const DEAL_STANCES = ["backed", "passed", "offer_declined", "lost_out"] as const;
+export type DealStance = (typeof DEAL_STANCES)[number];
+export interface DealNode extends NodeBase, Sourced {
   type: "past_deal";
-  year: number;
+  when: string; // a year or a season, as the source gives it
   product: string;
-  outcome: DealOutcome;
   what_happened: string;
-  lesson: string;
-  fictional: true;
+  lesson: string; // this project's reading of the deal, not something the investor said
 }
-export interface HateNode extends NodeBase {
+export interface HateNode extends NodeBase, Sourced {
   type: "pet_hate";
   detail: string;
 }
@@ -72,14 +81,17 @@ export interface GraphEdge {
   to: string;
   rel: Relation;
   note?: string; // CLASHES_WITH: what the two Sharks disagree over
+  stance?: DealStance; // MADE_DEAL: what the modelled investor did
 }
 
 export interface SharkGraph {
   meta: {
     title: string;
     version: string;
-    fictional: true;
+    grounded: true;
+    disclaimer: string;
     note: string;
+    researched: string;
     node_types: Record<string, string>;
     relations: Record<string, { from: NodeType; to: NodeType; meaning: string }>;
   };
@@ -94,31 +106,35 @@ const REQUIRED: Record<NodeType, string[]> = {
   shark: ["role", "focus", "voice", "signature"],
   expertise: ["detail"],
   investment_style: ["decides_by", "wont_fund"],
-  past_deal: ["product", "what_happened", "lesson"],
+  past_deal: ["when", "product", "what_happened", "lesson"],
   pet_hate: ["detail"],
 };
 
 /** How many of each kind a Shark must be linked to: [relation, node type, at least, at most]. */
 const PERSONA_SHAPE: [Relation, NodeType, number, number][] = [
-  [REL.HAS_EXPERTISE, "expertise", 3, 4],
-  [REL.INVESTS_LIKE, "investment_style", 1, 2],
-  [REL.MADE_DEAL, "past_deal", 3, 3],
-  [REL.HATES, "pet_hate", 3, 3],
+  [REL.HAS_EXPERTISE, "expertise", 2, 4],
+  [REL.INVESTS_LIKE, "investment_style", 1, 3],
+  [REL.MADE_DEAL, "past_deal", 6, 10],
+  [REL.HATES, "pet_hate", 2, 4],
 ];
+/** The node types that make a claim about a real person, so must say where it was read. */
+const SOURCED: NodeType[] = ["expertise", "investment_style", "past_deal", "pet_hate"];
+export const isSourceUrl = (v: unknown): v is string => typeof v === "string" && /^https:\/\/[^\s/]+\.[^\s/]+\/\S*$/.test(v);
 
 const isText = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
 /**
  * Every problem with a graph, in plain words. An empty list means the graph is sound:
- * every edge joins two nodes that exist, with the types its relation allows, and every Shark
- * on the roster has expertise, an investment style, past deals and pet hates.
+ * every edge joins two nodes that exist, with the types its relation allows, every Shark on the
+ * roster has expertise, an investment style, deals and pet hates, and every claim has a source URL.
  */
 export function validateGraph(raw: unknown): string[] {
   const problems: string[] = [];
   if (!isRecord(raw) || !Array.isArray(raw.nodes) || !Array.isArray(raw.edges) || !isRecord(raw.meta)) return ["The graph needs meta, a list of nodes and a list of edges."];
   const meta = raw.meta;
-  if (meta.fictional !== true) problems.push('The graph must be marked as fiction: meta.fictional must be true.');
+  if (meta.grounded !== true) problems.push("The graph must be marked as grounded in the public record: meta.grounded must be true.");
+  if (meta.disclaimer !== SHARK_DISCLAIMER) problems.push("meta.disclaimer must be the panel's disclaimer line, word for word.");
   const relations = isRecord(meta.relations) ? (meta.relations as Record<string, { from?: unknown; to?: unknown }>) : {};
   for (const rel of Object.values(REL)) if (!relations[rel]) problems.push(`meta.relations does not declare ${rel}.`);
 
@@ -137,10 +153,10 @@ export function validateGraph(raw: unknown): string[] {
     if (!isText(n.label)) problems.push(`Node "${n.id}" has no label.`);
     for (const field of REQUIRED[n.type as NodeType]) if (!isText(n[field])) problems.push(`Node "${n.id}" (${String(n.type)}) is missing "${field}".`);
     if (n.type === "shark" && typeof n.contrarian !== "boolean") problems.push(`Shark "${n.id}" must say whether it is the Contrarian.`);
-    if (n.type === "past_deal") {
-      if (n.fictional !== true) problems.push(`Past deal "${n.id}" must be marked "fictional": true.`);
-      if (typeof n.year !== "number") problems.push(`Past deal "${n.id}" has no year.`);
-      if (!["won", "lost", "mixed"].includes(String(n.outcome))) problems.push(`Past deal "${n.id}" needs an outcome of won, lost or mixed.`);
+    if (n.type === "shark" && !(Array.isArray(n.modelled_on) && n.modelled_on.length && n.modelled_on.every(isText))) problems.push(`Shark "${n.id}" must name who it is modelled on.`);
+    if (SOURCED.includes(n.type as NodeType)) {
+      if (!isSourceUrl(n.source)) problems.push(`Node "${n.id}" (${String(n.type)}) has no source URL.`);
+      if (n.also_source !== undefined && !isSourceUrl(n.also_source)) problems.push(`Node "${n.id}" has a second source that is not a URL.`);
     }
   }
 
@@ -160,6 +176,7 @@ export function validateGraph(raw: unknown): string[] {
     if (!rule) problems.push(`Edge ${where} uses a relation the graph does not declare.`);
     else if (a && b && (a.type !== rule.from || b.type !== rule.to)) problems.push(`Edge ${where} must join a ${String(rule.from)} to a ${String(rule.to)}.`);
     if (e.rel === REL.CLASHES_WITH && !isText(e.note)) problems.push(`Edge ${where} needs a note saying what the two Sharks disagree over.`);
+    if (e.rel === REL.MADE_DEAL && !(DEAL_STANCES as readonly string[]).includes(String(e.stance))) problems.push(`Edge ${where} needs a stance: ${DEAL_STANCES.join(", ")}.`);
     if (e.from === e.to) problems.push(`Edge ${where} joins a node to itself.`);
     if (seen.has(where)) problems.push(`Edge ${where} appears twice.`);
     seen.add(where);
@@ -177,6 +194,7 @@ export function validateGraph(raw: unknown): string[] {
       continue;
     }
     if (n.label !== s.name || n.role !== s.role || n.contrarian !== s.contrarian) problems.push(`${s.name}'s name, role or Contrarian flag in the graph does not match the roster.`);
+    if (JSON.stringify(n.modelled_on) !== JSON.stringify(s.modelled_on)) problems.push(`Who ${s.name} is modelled on in the graph does not match the roster.`);
     for (const [rel, type, min, max] of PERSONA_SHAPE) {
       const count = (raw.edges as unknown[]).filter((e) => isRecord(e) && e.from === s.id && e.rel === rel && byId.get(String(e.to))?.type === type).length;
       if (count < min || count > max) problems.push(`${s.name} has ${count} ${NODE_TYPE_LABEL[type].many.toLowerCase()} (${rel}); needs ${min === max ? min : `${min} to ${max}`}.`);
@@ -219,6 +237,7 @@ export interface PersonaExpertise {
   id: string;
   label: string;
   detail: string;
+  source: string;
   shared_with: string[]; // names of other Sharks joined to the same node
 }
 export interface PersonaStyle {
@@ -226,17 +245,19 @@ export interface PersonaStyle {
   label: string;
   decides_by: string;
   wont_fund: string;
+  source: string;
   shaped_by: string[]; // labels of this Shark's deals that shaped the style
 }
 export interface PersonaDeal {
   id: string;
   label: string;
-  year: number;
+  when: string;
   product: string;
-  outcome: DealOutcome;
+  stance: DealStance; // what the modelled investor did
   what_happened: string;
-  lesson: string;
-  fictional: true;
+  lesson: string; // this project's reading, not the investor's words
+  source: string;
+  also_source: string | null;
   taught: string[]; // labels of the pet hates it taught
   used: string[]; // labels of the expertise it drew on
   shaped: string[]; // labels of the investment styles it shaped
@@ -246,6 +267,7 @@ export interface PersonaHate {
   id: string;
   label: string;
   detail: string;
+  source: string;
   taught_by: string[]; // labels of this Shark's deals that taught it
   shared_with: string[];
 }
@@ -259,6 +281,7 @@ export interface SharkPersona {
   name: string;
   role: string;
   contrarian: boolean;
+  modelled_on: string[];
   focus: string;
   voice: string;
   signature: string;
@@ -269,7 +292,7 @@ export interface SharkPersona {
   clashes: PersonaClash[];
 }
 
-export const DEAL_OUTCOME_WORDS: Record<DealOutcome, string> = { won: "made money", lost: "lost money", mixed: "mixed result" };
+export const DEAL_STANCE_WORDS: Record<DealStance, string> = { backed: "backed it", passed: "passed", offer_declined: "made an offer that was turned down", lost_out: "made an offer and lost to another investor" };
 
 /** A Shark's whole persona, built by walking the graph from its node. */
 export function sharkPersona(id: string, graph: SharkGraph = loadGraph()): SharkPersona {
@@ -277,6 +300,7 @@ export function sharkPersona(id: string, graph: SharkGraph = loadGraph()): Shark
   if (!shark) throw new Error(`There is no Shark "${id}" in the knowledge graph.`);
   const others = (nodeId: string, rel: Relation) => into<SharkNode>(graph, nodeId, rel).filter((s) => s.id !== id).map((s) => s.label);
   const deals = outOf<DealNode>(graph, id, REL.MADE_DEAL);
+  const stanceOf = (dealId: string) => graph.edges.find((e) => e.from === id && e.to === dealId && e.rel === REL.MADE_DEAL)?.stance ?? "backed";
   const mine = new Set(deals.map((d) => d.id));
   const fromMyDeals = (nodeId: string, rel: Relation) => into<DealNode>(graph, nodeId, rel).filter((d) => mine.has(d.id)).map((d) => d.label);
 
@@ -285,26 +309,28 @@ export function sharkPersona(id: string, graph: SharkGraph = loadGraph()): Shark
     name: shark.label,
     role: shark.role,
     contrarian: shark.contrarian,
+    modelled_on: [...shark.modelled_on],
     focus: shark.focus,
     voice: shark.voice,
     signature: shark.signature,
-    expertise: outOf<ExpertiseNode>(graph, id, REL.HAS_EXPERTISE).map((n) => ({ id: n.id, label: n.label, detail: n.detail, shared_with: others(n.id, REL.HAS_EXPERTISE) })),
-    styles: outOf<StyleNode>(graph, id, REL.INVESTS_LIKE).map((n) => ({ id: n.id, label: n.label, decides_by: n.decides_by, wont_fund: n.wont_fund, shaped_by: fromMyDeals(n.id, REL.SHAPED) })),
+    expertise: outOf<ExpertiseNode>(graph, id, REL.HAS_EXPERTISE).map((n) => ({ id: n.id, label: n.label, detail: n.detail, source: n.source, shared_with: others(n.id, REL.HAS_EXPERTISE) })),
+    styles: outOf<StyleNode>(graph, id, REL.INVESTS_LIKE).map((n) => ({ id: n.id, label: n.label, decides_by: n.decides_by, wont_fund: n.wont_fund, source: n.source, shaped_by: fromMyDeals(n.id, REL.SHAPED) })),
     deals: deals.map((d) => ({
       id: d.id,
       label: d.label,
-      year: d.year,
+      when: d.when,
       product: d.product,
-      outcome: d.outcome,
+      stance: stanceOf(d.id),
       what_happened: d.what_happened,
       lesson: d.lesson,
-      fictional: true,
+      source: d.source,
+      also_source: d.also_source ?? null,
       taught: outOf<HateNode>(graph, d.id, REL.TAUGHT).map((n) => n.label),
       used: outOf<ExpertiseNode>(graph, d.id, REL.USED).map((n) => n.label),
       shaped: outOf<StyleNode>(graph, d.id, REL.SHAPED).map((n) => n.label),
       shared_with: others(d.id, REL.MADE_DEAL),
     })),
-    pet_hates: outOf<HateNode>(graph, id, REL.HATES).map((n) => ({ id: n.id, label: n.label, detail: n.detail, taught_by: fromMyDeals(n.id, REL.TAUGHT), shared_with: others(n.id, REL.HATES) })),
+    pet_hates: outOf<HateNode>(graph, id, REL.HATES).map((n) => ({ id: n.id, label: n.label, detail: n.detail, source: n.source, taught_by: fromMyDeals(n.id, REL.TAUGHT), shared_with: others(n.id, REL.HATES) })),
     // A clash is the same from either end, so follow the edge in both directions.
     clashes: graph.edges
       .filter((e) => e.rel === REL.CLASHES_WITH && (e.from === id || e.to === id))
@@ -321,33 +347,51 @@ export const allPersonas = (graph: SharkGraph = loadGraph()): SharkPersona[] => 
 const lowerFirst = (t: string) => (t ? t[0].toLowerCase() + t.slice(1) : t);
 const list = (items: string[]) => (items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
 
-/** The persona as the text block the Shark prompt uses. Built from sharkPersona(), so it changes when the graph does. */
+const names = (p: Pick<SharkPersona, "modelled_on">) => list(p.modelled_on);
+
+/** "Judging style modelled on the public investing record of Lori Greiner." */
+export const modelledOn = (p: Pick<SharkPersona, "modelled_on">): string => `Judging style modelled on the public investing record of ${names(p)}.`;
+
+/**
+ * The persona as the text block the Shark prompt uses. Built from sharkPersona(), so it changes
+ * when the graph does. It tells the model to judge in the style of the record, as the cartoon
+ * character, and never to speak as the real person.
+ */
 export function personaText(id: string, graph: SharkGraph = loadGraph()): string {
   const p = sharkPersona(id, graph);
-  const also = (names: string[]) => (names.length ? ` (${list(names)} ${names.length > 1 ? "share" : "shares"} this.)` : "");
+  const also = (shared: string[]) => (shared.length ? ` (${list(shared)} ${shared.length > 1 ? "share" : "shares"} this.)` : "");
+  const who = names(p);
   return [
     `PROFILE OF ${p.name.toUpperCase()}, THE ${p.role.toUpperCase()}`,
+    `${p.name} is a cartoon shark. ${modelledOn(p)}`,
+    `Everything under "the public record" below is paraphrased from published sources about ${who}. Use it to decide what ${p.name} looks for and marks down. Speak only as ${p.name}: never say you are ${who}, never write in the first person as ${p.modelled_on.length > 1 ? "them" : "that person"}, and never invent a quote, a deal or a number for ${p.modelled_on.length > 1 ? "them" : "that person"}. To refer to the record, say "the record I am modelled on".`,
     `Looks at: ${p.focus}`,
-    `Voice: ${p.voice}`,
-    `Signature line: "${p.signature}"`,
+    `${p.name}'s voice: ${p.voice}`,
+    `${p.name}'s signature line: "${p.signature}"`,
     "",
-    "Expertise:",
+    "The public record: what the modelled investor knows",
     ...p.expertise.map((e) => `- ${e.label}. ${e.detail}${also(e.shared_with)}`),
     "",
-    "Investment style:",
-    ...p.styles.map((s) => `- ${s.label}. Decides by: ${lowerFirst(s.decides_by)} Will not fund: ${lowerFirst(s.wont_fund)}`),
+    "The public record: how the modelled investor decides",
+    ...p.styles.map((s) => `- ${s.label}. Decides by: ${lowerFirst(s.decides_by)} Avoids: ${lowerFirst(s.wont_fund)}`),
     "",
-    "Past deals (each one left a lesson):",
+    "The public record: deals (real and publicly reported; the reading after each one is this panel's own)",
     ...p.deals.map((d) => {
-      const withOthers = d.shared_with.length ? `, with ${list(d.shared_with)}` : "";
-      const taught = d.taught.length ? ` It is why ${p.name} hates: ${list(d.taught.map(lowerFirst))}.` : "";
-      return `- ${d.label} (${d.year}, ${DEAL_OUTCOME_WORDS[d.outcome]}${withOthers}). ${d.product} ${d.what_happened} Lesson: ${d.lesson}${taught}`;
+      const taught = d.taught.length ? ` It is behind the pet hate: ${list(d.taught.map(lowerFirst))}.` : "";
+      return `- ${d.label} (${d.when}; ${who} ${DEAL_STANCE_WORDS[d.stance]}). ${d.product} ${d.what_happened} Reading: ${d.lesson}${taught}`;
     }),
     "",
-    "Pet hates (marks an idea down on sight, and says so):",
+    `Pet hates (${p.name} marks an idea down on sight for these, and says so):`,
     ...p.pet_hates.map((h) => `- ${h.label}. ${h.detail}${also(h.shared_with)}`),
     ...(p.clashes.length ? ["", "Usually clashes with:", ...p.clashes.map((c) => `- ${c.with_name}: ${c.note}`)] : []),
   ].join("\n");
+}
+
+/** Every source URL behind one Shark's persona, without repeats, in the order the persona lists them. */
+export function personaSources(id: string, graph: SharkGraph = loadGraph()): string[] {
+  const p = sharkPersona(id, graph);
+  const urls = [...p.expertise, ...p.styles, ...p.deals, ...p.pet_hates].flatMap((n) => [n.source, "also_source" in n ? n.also_source : null]);
+  return [...new Set(urls.filter((u): u is string => !!u))];
 }
 
 // ---------- the drawing ----------
@@ -384,5 +428,6 @@ export function personaGraph(id: string, graph: SharkGraph = loadGraph()): Perso
 export function graphStats(graph: SharkGraph = loadGraph()) {
   const byType = Object.fromEntries(NODE_TYPES.map((t) => [t, graph.nodes.filter((n) => n.type === t).length])) as Record<NodeType, number>;
   const shared = graph.nodes.filter((n) => n.type !== "shark" && new Set(graph.edges.filter((e) => e.to === n.id && nodeOf(graph, e.from).type === "shark").map((e) => e.from)).size > 1).length;
-  return { nodes: graph.nodes.length, edges: graph.edges.length, byType, shared, fictional: graph.meta.fictional, note: graph.meta.note, version: graph.meta.version };
+  const sources = new Set(graph.nodes.flatMap((n) => ("source" in n ? [n.source, n.also_source] : [])).filter(Boolean)).size;
+  return { nodes: graph.nodes.length, edges: graph.edges.length, byType, shared, sources, grounded: graph.meta.grounded, disclaimer: graph.meta.disclaimer, note: graph.meta.note, researched: graph.meta.researched, version: graph.meta.version };
 }

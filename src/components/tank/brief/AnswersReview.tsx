@@ -53,7 +53,7 @@ export default function AnswersReview({
           ))}
         </dl>
       </Panel>
-      {rebuilding && <p className="text-sm text-mist">Building again rewrites the brief from these answers, including any edits you made to it. Your rule-break card and persona are kept.</p>}
+      {rebuilding && <p className="text-sm text-mist">Building again rewrites the brief from these answers, including any edits you made to it. Your what-if card and persona are kept.</p>}
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="primary" size="lg" disabled={busy || missing > 0} onClick={onBuild}>
           {busy ? "Building…" : rebuilding ? "Rebuild my brief" : "Build my brief"}

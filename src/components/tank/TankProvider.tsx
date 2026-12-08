@@ -2,13 +2,13 @@
 // Gives every stage page the session and two ways to change it:
 //   act(action, payload)  quick changes  -> PATCH /api/tank/session
 //   call(path, body)      module routes  -> POST  /api/tank/<path>
-// It also runs the housekeeping in BUILD.md section 5.4 (novelty, seeds, 3D models), so pages
+// It also runs the housekeeping in BUILD.md section 5.4 (novelty, 3D models), so pages
 // never have to remember to ask for them.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/client";
 import { rememberTank, serverForgets, tankApi } from "@/lib/tank/clientSession";
-import { baselineIdeas, platformIdeas, type TankSession, type TankStatus } from "@/lib/tank/types";
+import { baselineIdeas, type TankSession, type TankStatus } from "@/lib/tank/types";
 import { Button } from "@/components/ui/button";
 import { Sonar } from "@/components/ui/sonar";
 
@@ -113,7 +113,7 @@ export function TankProvider({ id, children }: { id: string; children: React.Rea
   }, [id, setSession]);
 
   // ---------- housekeeping ----------
-  const tried = useRef({ novelty: "", seed: false, cad: new Set<string>(), cadRunning: 0 });
+  const tried = useRef({ novelty: "", cad: new Set<string>(), cadRunning: 0 });
 
   // A run is pending (for example after a reload): poll until it settles.
   const pending = !!session && anyPending(session);
@@ -133,24 +133,19 @@ export function TankProvider({ id, children }: { id: string; children: React.Rea
     //    One attempt per set of ideas, so a failing measurement cannot loop.
     const nov = session.novelty;
     const measured = !!nov && !nov.engine.startsWith("sample") && session.ideas.every((i) => nov.points[i.id]);
-    const attempt = `${nov?.engine ?? ""}|${session.ideas.map((i) => i.id).join(",")}`;
+    // An augmented idea keeps its id, so the count of earlier versions is part of the key.
+    const attempt = `${nov?.engine ?? ""}|${session.ideas.map((i) => `${i.id}.${i.earlier?.length ?? 0}`).join(",")}`;
     if (n > 0 && baselineIdeas(session).length > 0 && !measured && t.novelty !== attempt) {
       t.novelty = attempt;
       call("novelty", {}, { quiet: true }).catch(() => {});
-      return; // seeds wait for the measurement
     }
 
-    // 2. Seeds: once the platform ideas are measured, plant the first three.
-    if (!t.seed && platformIdeas(session).length > 0 && !session.ideas.some((i) => i.planted) && (measured || t.novelty === attempt)) {
-      t.seed = true;
-      call("tree", { action: "seed" }, { quiet: true }).catch(() => {});
-    }
-
-    // 3. 3D models for everything in the tree or on the shortlist, two at a time.
+    // 2. 3D models for every kept idea, two at a time. An augmented idea gets a new model.
     for (const idea of session.ideas) {
       if (t.cadRunning >= 2) break;
-      if (!(idea.planted || idea.shortlisted) || idea.model3d || t.cad.has(idea.id)) continue;
-      t.cad.add(idea.id);
+      const cadKey = `${idea.id}.${idea.earlier?.length ?? 0}`;
+      if (!idea.shortlisted || idea.model3d || t.cad.has(cadKey)) continue;
+      t.cad.add(cadKey);
       t.cadRunning++;
       call("cad", { action: "generate", ideaId: idea.id }, { key: `cad:${idea.id}`, quiet: true })
         .catch(() => {})

@@ -1,0 +1,499 @@
+// Stage 3 (Ideas): ideas grouped by "industry" (an area of home life). This file is the pure part:
+// which four areas to show, which model lane writes which idea, what each model is asked, the
+// scripted sample answers, and how a result is written into the session (with a log event for
+// every step). The route (src/app/api/tank/ideas/route.ts) does the model calls around it.
+// No "server-only" here, so tests can load it.
+import { z } from "zod";
+import { ANALOGY_DOMAINS, domainByName, type AnalogyDomain } from "../../../config/tank/analogy-domains";
+import { EXAMPLE_INDUSTRY_IDS, IDEAS_PER_INDUSTRY, INDUSTRIES, INDUSTRIES_SHOWN, industryById, type Industry } from "../../../config/tank/industries";
+import { briefText, playText } from "./brief";
+import { EXAMPLE_AUGMENTS, EXAMPLE_BY_INDUSTRY } from "./demo/example";
+import { UserError } from "./errors";
+import { lockReason } from "./flow";
+import { PlatformDraftOutput } from "./generate";
+import { ideaPromptText, makeIdea, type IdeaReply } from "./ideas";
+import { pickDomains, shuffled, type Rng } from "./seeds";
+import { AugmentIdeaOutput, BaselineIdeasOutput, PROVIDER_IDS, industryIdeas, obviousIdea, type Brief, type Idea, type IdeaVersion, type ProviderId, type ProviderStatus, type TankSession } from "./types";
+
+export const PROMPT_AREA_IDEAS = "tank_area_ideas";
+export const PROMPT_AREA_OBVIOUS = "tank_area_obvious";
+export const PROMPT_AUGMENT = "tank_augment";
+
+// ---------- small helpers ----------
+
+const lowerFirst = (t: string) => (t && /^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+const clause = (t: string) => lowerFirst((t.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s/)[0] ?? "").replace(/[.!?]+$/, ""));
+const titleCase = (t: string) => t.replace(/\b[a-z]/g, (c) => c.toUpperCase());
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** A repeatable random source, so sample mode gives the same answer for the same session state. */
+export function seededRng(seed: string): Rng {
+  let h = 2166136261;
+  for (let k = 0; k < seed.length; k++) h = Math.imul(h ^ seed.charCodeAt(k), 16777619);
+  return () => {
+    h = (h + 0x6d2b79f5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** An idea something else still depends on is never shuffled away. */
+export const isHeld = (s: TankSession, idea: Idea) =>
+  idea.shortlisted || !!s.panel?.option_ids.includes(idea.id) || s.panel?.control_id === idea.id || s.winner?.idea_id === idea.id || s.winner?.baseline_id === idea.id;
+
+/** The areas on screen now, as deck entries. */
+export const shownIndustries = (s: TankSession): Industry[] => (s.industries ?? []).map((id) => industryById(id)).filter((x): x is Industry => !!x);
+
+// ---------- which industries ----------
+
+/** How many of an area's keywords appear in the brief (whole words). */
+export function industryFit(industry: Industry, brief: Brief): number {
+  const words = new Set(`${brief.target_user} ${brief.problem} ${brief.context_of_use} ${brief.constraints.join(" ")}`.toLowerCase().split(/[^a-z]+/));
+  return industry.keywords.filter((k) => words.has(k)).length;
+}
+
+/**
+ * Four areas of home life for this brief. Never one that is on screen now; areas not shown yet come
+ * before areas seen earlier (least recently seen first); then the best fit to the brief's words.
+ * Without `rng` the pick is fully repeatable (sample mode). With it, ties are broken at random.
+ */
+export function pickIndustries(brief: Brief, o: { current?: readonly string[]; seen?: readonly string[]; example?: boolean; rng?: Rng; n?: number } = {}): Industry[] {
+  const current = o.current ?? [];
+  const seen = o.seen ?? [];
+  const n = o.n ?? INDUSTRIES_SHOWN;
+  if (o.example && seen.length === 0 && current.length === 0) return EXAMPLE_INDUSTRY_IDS.slice(0, n).map((id) => industryById(id)!);
+  const order = o.rng ? shuffled(INDUSTRIES, o.rng) : INDUSTRIES;
+  return order
+    .filter((x) => !current.includes(x.id))
+    .map((industry, at) => ({ industry, at, last: seen.lastIndexOf(industry.id), fit: industryFit(industry, brief) }))
+    .sort((a, b) => a.last - b.last || b.fit - a.fit || a.at - b.at)
+    .slice(0, n)
+    .map((x) => x.industry);
+}
+
+// ---------- which model writes what ----------
+
+/** The lanes that can write ideas: every lane in a sample run (all scripted), the connected ones in a live run. */
+export function boardLanes(s: TankSession, statuses: readonly ProviderStatus[]): ProviderId[] {
+  if (s.mode !== "live") return [...PROVIDER_IDS];
+  const live = PROVIDER_IDS.filter((id) => statuses.find((p) => p.id === id)?.live);
+  if (!live.length) throw new UserError("No model is connected, so no ideas can be made in this live run. Connect a model, or start a sample run.");
+  return live;
+}
+
+export function assertBoardOpen(s: TankSession): void {
+  const locked = lockReason("generate", s);
+  if (locked) throw new UserError(locked);
+}
+
+export interface Slot {
+  provider: ProviderId;
+  domains: AnalogyDomain[]; // one idea per domain
+  at: number[]; // each idea's position among the industry's new ideas (0, 1, 2)
+}
+export interface IndustryPlan {
+  industry: Industry;
+  slots: Slot[];
+  /** The lane that writes the "obvious answer", or null when this area already has one. */
+  obvious: ProviderId | null;
+}
+
+/** Distant domains already used for ideas in this session (from the log). */
+export const usedBoardDomains = (s: TankSession): string[] =>
+  s.events.filter((e) => e.type === "ideas_made" || e.type === "ideas_shuffled").flatMap((e) => ((e.detail as { domains?: string[] } | undefined)?.domains ?? []));
+
+/**
+ * Plan `count` new ideas for one area: a forced distant domain for each (picked here, never by the
+ * model), spread across the lanes so that more than one model contributes when more than one is connected.
+ */
+export function planIndustry(s: TankSession, industry: Industry, lanes: readonly ProviderId[], o: { count?: number; turn?: number; used?: readonly string[]; rng?: Rng } = {}): IndustryPlan {
+  const count = o.count ?? IDEAS_PER_INDUSTRY;
+  const scripted = s.mode === "demo" && s.example ? EXAMPLE_BY_INDUSTRY[industry.id] : undefined;
+  const firstTime = !(s.industries_seen ?? []).includes(industry.id);
+  const domains = scripted && firstTime && count === IDEAS_PER_INDUSTRY ? scripted.domains.map((n) => domainByName(n)!) : pickDomains(ANALOGY_DOMAINS, o.used ?? usedBoardDomains(s), count, o.rng ?? Math.random);
+  const slots: Slot[] = [];
+  domains.forEach((domain, k) => {
+    const provider = lanes[((o.turn ?? 0) + k) % lanes.length];
+    const slot = slots.find((x) => x.provider === provider);
+    if (slot) {
+      slot.domains.push(domain);
+      slot.at.push(k);
+    } else slots.push({ provider, domains: [domain], at: [k] });
+  });
+  return { industry, slots, obvious: obviousIdea(s, industry.id) ? null : lanes[(o.turn ?? 0) % lanes.length] };
+}
+
+/** Plans for several areas at once. Each area starts on a different lane, and no domain is used twice. */
+export function planIndustries(s: TankSession, industries: readonly Industry[], lanes: readonly ProviderId[], rng?: Rng): IndustryPlan[] {
+  const used = [...usedBoardDomains(s)];
+  return industries.map((industry, turn) => {
+    const plan = planIndustry(s, industry, lanes, { turn, used, rng });
+    used.push(...plan.slots.flatMap((x) => x.domains.map((d) => d.name)));
+    return plan;
+  });
+}
+
+// ---------- what each model is asked ----------
+
+export interface BoardOutput {
+  obvious?: string[];
+  ideas: (IdeaReply & { domain?: string; principle?: string; kind?: string; works_by?: string })[];
+}
+
+/** The right number of ideas, different names not already used in the session, sensible sizes. The message goes back to the model on a retry. */
+export function checkBoardIdeas(d: BoardOutput, want: number, taken: readonly string[] = []): string | null {
+  if (d.ideas.length !== want) return `Return exactly ${want} idea${want === 1 ? "" : "s"} (you returned ${d.ideas.length}).`;
+  const names = d.ideas.map((x) => x.name.trim().toLowerCase());
+  if (names.some((n) => !n)) return "Every idea needs a name.";
+  if (new Set(names).size !== names.length) return "Give each idea a different name.";
+  for (const x of d.ideas)
+    for (const key of ["length_mm", "width_mm", "height_mm"] as const)
+      if (!(x[key] >= 5 && x[key] <= 2000)) return `"${x.name}" has ${key} = ${x[key]}. Every dimension must be between 5 and 2000 millimetres.`;
+  const reused = d.ideas.find((x) => taken.some((t) => same(t, x.name)));
+  if (reused) return `The name "${reused.name}" is already used by another idea in this session. Give that idea a new name of its own.`;
+  return null;
+}
+
+export interface BoardJob {
+  stage: string;
+  promptId: string;
+  vars: Record<string, string>;
+  schema: z.ZodType<BoardOutput>;
+  check: (d: BoardOutput) => string | null;
+  demo: () => BoardOutput;
+  meta: Record<string, unknown>;
+}
+
+const industryLine = (x: Industry) => `${x.name}. ${x.description}`;
+const takenNames = (s: TankSession) => s.ideas.map((x) => x.name);
+
+/** Ideas for one area from one lane: the brief, the what-if card, the persona and one forced distant domain per idea. */
+export function areaIdeasJob(s: TankSession, industry: Industry, slot: Slot): BoardJob {
+  const brief = s.brief!;
+  const play = playText(brief);
+  const taken = takenNames(s);
+  const n = slot.domains.length;
+  return {
+    stage: "ideas:area",
+    promptId: PROMPT_AREA_IDEAS,
+    vars: {
+      brief: briefText(brief),
+      industry: industryLine(industry),
+      whatif: play.provocation,
+      persona: brief.persona ? play.persona : "(none chosen: skip this lens)",
+      count: String(n),
+      domains: slot.domains.map((d, k) => `Idea ${k + 1}: ${d.name} (for example: ${d.principle})`).join("\n"),
+    },
+    schema: PlatformDraftOutput as unknown as z.ZodType<BoardOutput>,
+    check: (d) => checkBoardIdeas(d, n, taken),
+    // The scratch fields (obvious, principle, kind, works_by) are filled in too, so the sample answer has the shape a model's has.
+    demo: () => ({
+      obvious: [industry.sample.obvious],
+      ideas: slot.domains.map((d, k) => {
+        const idea = sampleIdea(s, industry, d, slot.at[k] ?? k, taken);
+        return { domain: d.name, principle: `In ${lowerFirst(d.name)}, ${d.principle}.`, kind: idea.name, works_by: `borrowed from ${lowerFirst(d.name)}`, ...idea };
+      }),
+    }),
+    meta: { industry: industry.id, analogy_domains: slot.domains.map((d) => d.name) },
+  };
+}
+
+/** The "obvious answer" for one area: the plain brief and a plain request, on purpose. */
+export function areaObviousJob(s: TankSession, industry: Industry): BoardJob {
+  const taken = takenNames(s);
+  return {
+    stage: "ideas:obvious",
+    promptId: PROMPT_AREA_OBVIOUS,
+    vars: { brief: briefText(s.brief!), industry: industryLine(industry) },
+    schema: BaselineIdeasOutput,
+    check: (d) => checkBoardIdeas(d, 1, taken),
+    demo: () => ({ ideas: [sampleObvious(s, industry, taken)] }),
+    meta: { industry: industry.id, set: "baseline" },
+  };
+}
+
+export type AugmentOutput = z.infer<typeof AugmentIdeaOutput>;
+const NO_INSTRUCTION = "(none given: improve it in the way you judge most useful for this user)";
+
+/** "Augment with AI": one improved version of one idea, with an optional one-line instruction. */
+export function augmentJob(s: TankSession, idea: Idea, instruction: string | null) {
+  const taken = s.ideas.filter((x) => x.id !== idea.id).map((x) => x.name);
+  return {
+    stage: "ideas:augment",
+    promptId: PROMPT_AUGMENT,
+    vars: {
+      brief: briefText(s.brief!),
+      industry: industryById(idea.industry) ? industryLine(industryById(idea.industry)!) : "(any area of home life)",
+      idea: `${ideaPromptText(idea)}${idea.analogy ? `\nAnalogy: ${idea.analogy}` : ""}`,
+      instruction: instruction ?? NO_INSTRUCTION,
+    },
+    schema: AugmentIdeaOutput,
+    check: (d: AugmentOutput) => checkBoardIdeas({ ideas: [d] }, 1, taken),
+    demo: (): AugmentOutput => sampleAugment(idea, instruction, taken),
+    meta: { idea: idea.id, instruction },
+  };
+}
+
+// ---------- sample mode: scripted answers ----------
+
+function words(b: Brief) {
+  const who = clause(b.target_user).split(/\s*[(,;]|\s+(?:who|that|which)\s+/)[0].split(" ").slice(0, 9).join(" ");
+  return { who: who || "the people in the brief", pain: clause(b.problem) || "the problem in the brief" };
+}
+
+const unique = (name: string, taken: readonly string[]) => {
+  let out = name;
+  for (let n = 2; taken.some((t) => same(t, out)); n++) out = `${name} ${n}`;
+  return out;
+};
+
+const SAMPLE_DIMS: [number, number, number][] = [
+  [120, 80, 40],
+  [90, 90, 60],
+  [160, 50, 35],
+];
+
+/** One sample idea: the hand-written one for this area and domain when there is one, otherwise built from the brief's words. */
+export function sampleIdea(s: TankSession, industry: Industry, d: AnalogyDomain, k: number, taken: readonly string[]): IdeaReply & { analogy: string } {
+  const scripted = s.example ? EXAMPLE_BY_INDUSTRY[industry.id] : undefined;
+  const at = scripted ? scripted.domains.indexOf(d.name) : -1;
+  if (scripted && at >= 0 && !taken.some((t) => same(t, scripted.ideas[at].name))) return scripted.ideas[at];
+  const b = s.brief!;
+  const p = words(b);
+  const thing = industry.sample.things[k % industry.sample.things.length];
+  const [l, w, h] = SAMPLE_DIMS[k % SAMPLE_DIMS.length];
+  return {
+    name: unique(`${d.demo.word} ${titleCase(thing)}`, taken),
+    pitch: `A small device for the ${thing} that learns what a normal day looks like for ${p.who}, built around ${d.demo.feature}.`,
+    description: [
+      `It serves ${lowerFirst(industry.name)}: it fixes to the ${thing} and senses how it is used, with no camera.`,
+      `A small model on the device learns the usual pattern and notices when a day is different, which goes to work on the problem in the brief: ${p.pain}.`,
+      `The idea borrows from ${lowerFirst(d.name)}, where ${d.principle}. Here that becomes ${d.demo.feature}.`,
+      b.provocation ? `It takes your what-if literally: ${clause(b.provocation.text)}.` : "",
+      b.persona ? `${b.persona.name} would recognise it: ${clause(b.persona.lens)}.` : "",
+    ]
+      .filter(Boolean)
+      .join(" "),
+    materials: ["Polypropylene housing in two parts", "Sensor and circuit board", `Moulded ${d.demo.word.toLowerCase()} part`],
+    length_mm: l,
+    width_mm: w,
+    height_mm: h,
+    form: `A rounded housing ${l} x ${w} x ${h} with a 2.5 wall and corner radius 10, an electronics pod ${Math.round(l * 0.5)} x ${Math.round(w * 0.6)} x ${Math.round(h * 0.5)} inside, and ${d.demo.feature}, about ${Math.round(l * 0.45)} long and 3 thick, on one side.`,
+    analogy: `Borrowed from ${lowerFirst(d.name)}: ${d.principle}.`,
+  };
+}
+
+/** The sample "obvious answer" for an area: the product any AI suggests. */
+export function sampleObvious(s: TankSession, industry: Industry, taken: readonly string[]): IdeaReply {
+  const scripted = s.example ? EXAMPLE_BY_INDUSTRY[industry.id] : undefined;
+  if (scripted && !taken.some((t) => same(t, scripted.obvious.name))) return scripted.obvious;
+  const p = words(s.brief!);
+  const product = industry.sample.obvious;
+  return {
+    name: unique(product, taken),
+    pitch: `A ${lowerFirst(product)} with a phone app, for ${p.who}.`,
+    description: `A compact device with a sensor, a speaker and a companion phone app. AI learns the household's usual pattern and sends an alert to the app when something looks unusual. It is aimed at the problem in the brief: ${p.pain}.`,
+    materials: ["ABS plastic housing", "Sensor and circuit board", "Power cable"],
+    length_mm: 100,
+    width_mm: 100,
+    height_mm: 60,
+    form: "A rounded box 100 x 100 x 60 with a 2.5 wall, corner radius 16, a status light window 8 across and a cable notch 12 wide.",
+  };
+}
+
+const DEFAULT_STEP = "it now explains each daily status in one plain sentence, so the family knows why a day was scored as it was";
+
+/** The sample improved version: hand-written for a few example ideas, otherwise the same idea taken one step further. */
+export function sampleAugment(idea: Idea, instruction: string | null, taken: readonly string[]): AugmentOutput {
+  const base = { name: idea.name, pitch: idea.pitch, description: idea.description, materials: idea.materials, ...idea.dimensions, form: idea.form, analogy: idea.analogy ?? "" };
+  const asked = instruction ? ` It also takes your instruction on board: ${clause(instruction)}.` : "";
+  const scripted = EXAMPLE_AUGMENTS[idea.name];
+  if (scripted && !taken.some((t) => same(t, scripted.name))) return { ...base, ...scripted, description: scripted.description + asked };
+  const step = instruction ? clause(instruction) : DEFAULT_STEP;
+  return {
+    ...base,
+    name: unique(`${idea.name.replace(/ Mark \d+$/, "")} Mark ${(idea.earlier?.length ?? 0) + 2}`, taken),
+    description: `${idea.description} This version goes one step further: ${step}.`,
+    change: instruction ? `Changed as you asked: ${step}.` : `Taken one step further: ${step}.`,
+  };
+}
+
+// ---------- writing results into the session ----------
+
+export interface MadeIdeas {
+  industry: string;
+  provider: ProviderId;
+  model: string;
+  demo: boolean;
+  prompt_version: string;
+  obvious: boolean;
+  domains: string[];
+  replies: IdeaReply[];
+}
+export interface BoardResult {
+  made: MadeIdeas[];
+  failed: { industry: string; provider: ProviderId; error: string }[];
+}
+interface Stamp {
+  newId: () => string;
+  now?: Date;
+}
+
+const brief = (x: Idea) => ({ id: x.id, name: x.name });
+const named = (id: string) => ({ id, name: industryById(id)?.name ?? id });
+
+function addIdeas(s: TankSession, m: MadeIdeas, a: Stamp, at: string): Idea[] {
+  const ideas = m.replies.map((reply) => ({
+    ...makeIdea(reply, { id: a.newId(), set: m.obvious ? "baseline" : "platform", op: "generate", driver: "model", provider: m.provider, model: m.model, demo: m.demo, created_at: at }),
+    industry: m.industry,
+  }));
+  s.ideas.push(...ideas);
+  s.prompt_versions_used[m.obvious ? PROMPT_AREA_OBVIOUS : PROMPT_AREA_IDEAS] = m.prompt_version;
+  return ideas;
+}
+
+/** Take ideas out of the session (and out of the novelty measurement, which is then measured again). */
+function removeIdeas(s: TankSession, gone: readonly Idea[]) {
+  if (!gone.length) return;
+  s.ideas = s.ideas.filter((x) => !gone.includes(x));
+  if (s.novelty) for (const x of gone) delete s.novelty.points[x.id];
+}
+
+function logFailures(s: TankSession, result: BoardResult, at: string) {
+  for (const f of result.failed) s.events.push({ at, type: "ideas_failed", detail: { industry: named(f.industry), provider: f.provider, error: f.error } });
+}
+
+/** What one area received, as a log entry: its ideas, its obvious answer, and the forced domains. */
+function logMade(s: TankSession, industry: string, made: { m: MadeIdeas; ideas: Idea[] }[], at: string) {
+  const mine = made.filter((x) => x.m.industry === industry);
+  if (!mine.length) return;
+  s.events.push({
+    at,
+    type: "ideas_made",
+    detail: {
+      industry: named(industry),
+      ideas: mine.filter((x) => !x.m.obvious).flatMap((x) => x.ideas.map((idea) => ({ ...brief(idea), provider: idea.provider, model: idea.model }))),
+      obvious: mine.filter((x) => x.m.obvious).flatMap((x) => x.ideas.map(brief))[0] ?? null,
+      domains: mine.filter((x) => !x.m.obvious).flatMap((x) => x.m.domains),
+      demo: mine.every((x) => x.m.demo),
+    },
+  });
+}
+
+/**
+ * Show four areas with their ideas: the first time ("start"), or in place of the four on screen
+ * ("shuffle"). On a shuffle the ideas of the old areas go, except kept ideas (and anything the
+ * Sharks have judged); obvious answers stay in the session as the yardstick for novelty.
+ * Returns false when there was nothing to do (a second "start").
+ */
+export function applyIndustries(s: TankSession, a: Stamp & { reason: "start" | "shuffle"; industries: readonly string[]; result: BoardResult }): boolean {
+  if (a.reason === "start" && s.industries?.length) return false;
+  const at = (a.now ?? new Date()).toISOString();
+  const before = s.industries ?? [];
+  const board = s.ideas.filter((x) => x.set === "platform" && x.industry);
+  const removed = a.reason === "shuffle" ? board.filter((x) => !isHeld(s, x)) : [];
+  removeIdeas(s, removed);
+  s.industries = [...a.industries];
+  s.industries_seen = [...(s.industries_seen ?? []), ...a.industries];
+  s.events.push({
+    at,
+    type: "industries_shown",
+    detail: {
+      reason: a.reason,
+      industries: a.industries.map(named),
+      replaced: before.map(named),
+      removed: removed.map((x) => ({ ...brief(x), industry: x.industry })),
+      kept: s.ideas.filter((x) => x.shortlisted).map(brief),
+    },
+  });
+  const made = a.result.made.map((m) => ({ m, ideas: addIdeas(s, m, a, at) }));
+  for (const id of a.industries) logMade(s, id, made, at);
+  logFailures(s, a.result, at);
+  return true;
+}
+
+/** "Shuffle ideas" in one area: its ideas that are not kept go, and the new ones take their place. */
+export function applyShuffleIdeas(s: TankSession, a: Stamp & { industry: string; result: BoardResult }): void {
+  const at = (a.now ?? new Date()).toISOString();
+  const fresh = a.result.made.filter((m) => m.industry === a.industry && !m.obvious);
+  if (!fresh.length) {
+    logFailures(s, a.result, at);
+    return; // nothing arrived: leave the ideas on screen as they are
+  }
+  const removed = industryIdeas(s, a.industry).filter((x) => !isHeld(s, x));
+  removeIdeas(s, removed);
+  const made = a.result.made.filter((m) => m.industry === a.industry).map((m) => ({ m, ideas: addIdeas(s, m, a, at) }));
+  s.events.push({
+    at,
+    type: "ideas_shuffled",
+    detail: {
+      industry: named(a.industry),
+      removed: removed.map(brief),
+      kept: industryIdeas(s, a.industry).filter((x) => x.shortlisted).map(brief),
+      ideas: made.filter((x) => !x.m.obvious).flatMap((x) => x.ideas.map((idea) => ({ ...brief(idea), provider: idea.provider, model: idea.model }))),
+      domains: fresh.flatMap((m) => m.domains),
+      demo: fresh.every((m) => m.demo),
+    },
+  });
+  logFailures(s, a.result, at);
+}
+
+/** How many new ideas a "Shuffle ideas" in this area needs: one for each idea that is not kept. */
+export function shuffleCount(s: TankSession, industry: string): number {
+  const held = industryIdeas(s, industry).filter((x) => isHeld(s, x)).length;
+  return Math.max(0, IDEAS_PER_INDUSTRY - held);
+}
+
+/**
+ * "Augment with AI": the improved version takes the idea's place (same id, same area, still kept
+ * if it was kept) and the version it replaces is remembered in `idea.earlier`. The 3D model and the
+ * novelty number belong to the old version, so both are cleared and made again.
+ */
+export function applyAugment(s: TankSession, a: { ideaId: string; instruction: string | null; reply: AugmentOutput; provider: ProviderId; model: string; demo: boolean; prompt_version: string; now?: Date }): Idea | null {
+  const idea = s.ideas.find((x) => x.id === a.ideaId);
+  if (!idea) return null;
+  const at = (a.now ?? new Date()).toISOString();
+  const was: IdeaVersion = {
+    name: idea.name,
+    pitch: idea.pitch,
+    description: idea.description,
+    materials: idea.materials,
+    dimensions: idea.dimensions,
+    form: idea.form,
+    analogy: idea.analogy,
+    provider: idea.provider,
+    model: idea.model,
+    instruction: idea.earlier?.length ? idea.instruction : null,
+    replaced_at: at,
+  };
+  const next = makeIdea(a.reply, { id: idea.id, set: idea.set, op: idea.op, driver: a.instruction ? "human" : "model", provider: a.provider, model: a.model, demo: a.demo, instruction: a.instruction, created_at: idea.created_at });
+  Object.assign(idea, next, { industry: idea.industry ?? null, earlier: [...(idea.earlier ?? []), was], shortlisted: idea.shortlisted, planted: idea.planted, seed: idea.seed, pruned: idea.pruned, parents: idea.parents, card: idea.card, model3d: null });
+  if (s.novelty) delete s.novelty.points[idea.id];
+  s.prompt_versions_used[PROMPT_AUGMENT] = a.prompt_version;
+  s.events.push({
+    at,
+    type: "idea_augmented",
+    detail: { id: idea.id, industry: idea.industry ? named(idea.industry) : null, instruction: a.instruction, before: was.name, after: idea.name, change: idea.change, version: idea.earlier!.length + 1, provider: a.provider, model: a.model, demo: a.demo },
+  });
+  return idea;
+}
+
+/**
+ * The one summary line of the Ideas screen, or null before novelty is measured: how far the ideas
+ * sit from the average answer, compared with the obvious answers. (Average answer = the centre of
+ * the obvious answers. The ratio is the ideas' mean distance from it divided by the obvious answers'
+ * own mean distance. Each industry has a different obvious answer, so the obvious answers are
+ * varied among themselves by construction; distance from their centre is the fair yardstick.)
+ */
+export function distanceRatio(s: TankSession): number | null {
+  const mine = s.novelty?.sets.platform?.mean_dist;
+  const base = s.novelty?.baseline_radius;
+  return mine && base && Number.isFinite(mine / base) ? mine / base : null;
+}
+export function spreadLine(s: TankSession): string | null {
+  const ratio = distanceRatio(s);
+  if (ratio === null) return null;
+  const times = ratio >= 10 ? Math.round(ratio).toString() : ratio.toFixed(1);
+  return ratio >= 1.05 ? `Your ideas sit ${times}× as far from the average answer as the obvious answers do.` : "Your ideas sit about as close to the average answer as the obvious answers do. Shuffle or augment to push them further.";
+}

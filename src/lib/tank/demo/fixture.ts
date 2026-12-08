@@ -5,6 +5,7 @@ import { EXAMPLE_ANSWERS } from "../../../../config/tank/questions";
 import { TANK_SHARKS } from "../../../../config/tank/sharks";
 import { buildBrief } from "../brief";
 import { makeIdea, type IdeaReply } from "../ideas";
+import { calloutsFor } from "../panel";
 import { LENS_IDS, PROVIDER_IDS, type GenRun, type Idea, type LensId, type NoveltyPoint, type PanelRank, type PanelSplit, type ProviderId, type SharkEvaluation, type TankSession } from "../types";
 import { EXAMPLE_BASELINE, EXAMPLE_CARDS, EXAMPLE_PERSONAS, EXAMPLE_PLATFORM } from "./example";
 
@@ -18,64 +19,64 @@ function seeded(key: string): number {
 const GROWN: { reply: IdeaReply; parents: string[]; op: Idea["op"]; driver: Idea["driver"]; provider: ProviderId; instruction: string; card?: number }[] = [
   {
     reply: {
-      name: "Twin Keel Planter",
-      pitch: "Two herbs on one rocking keel: it leans towards whichever side is thirstier.",
-      description: "A long round-bottomed trough holds two herbs side by side, each with its own water chamber. The trough leans towards the drier side, so one glance says which herb needs water. Watering both sets it level again.",
-      materials: ["Weighted polypropylene", "Steel ballast strip", "Silicone base ring"],
-      length_mm: 240, width_mm: 120, height_mm: 115,
-      form: "A half-cylinder trough 240 long with radius 60 and a 3 mm wall, two water chambers of diameter 40 at the ends, and a ballast slot 200 x 20 x 10 along the keel.",
-      change: "Stretched the single pot into a trough for two herbs, so the lean now compares two plants.",
+      name: "Twin Keel Coasters",
+      pitch: "Two weighing coasters, one for the kettle and one for the rice cooker, that compare notes before deciding what kind of day it was.",
+      description: "A second, smaller coaster goes under the rice cooker and talks to the first over a short-range radio. The model now learns two rhythms and how they fit together: tea before rice, rice before the evening cup. One missed sign is ignored. Both missed is the line that says the day was not normal.",
+      materials: ["Polypropylene housings", "Two load cells and circuit boards", "Silicone top mats"],
+      length_mm: 310, width_mm: 160, height_mm: 24,
+      form: "Two discs with a 3 wall, one of diameter 160 and one of diameter 140, each 24 tall with a load cell seat 80 x 13 x 13 in the centre and a floating top plate 4 thick.",
+      change: "Added a second coaster under the rice cooker, so the model compares two routines and one missed sign no longer counts.",
     },
-    parents: ["Tilt Keel Pot"], op: "iterate", driver: "human", provider: "claude", instruction: "Make it work for two herbs side by side.",
+    parents: ["Kettle Keel"], op: "iterate", driver: "human", provider: "claude", instruction: "Make it work for two appliances side by side.",
   },
   {
     reply: {
-      name: "Gimbal Herb Cradle",
-      pitch: "A herb pot hung in a ring so it always stays level, however the boat or the sill moves.",
-      description: "The pot hangs on two pivots inside a ring that clamps to a rail or sill edge, like a ship's compass. It stays upright when knocked, and a pointer on the ring shows the lean of the pot as it dries out.",
-      materials: ["Polypropylene pot", "Glass-filled nylon ring", "Stainless pivot pins"],
-      length_mm: 160, width_mm: 150, height_mm: 130,
-      form: "A ring of outer diameter 150 and section 10 x 12, a pot of top diameter 110 and height 110 hung on two 6 mm pivots, and a clamp block 40 x 30 x 25.",
-      change: "Took the boat deck literally: the pot now hangs in a gimbal and cannot be knocked over.",
+      name: "Dusk Ping Coaster",
+      pitch: "A kettle coaster that stays silent all day and sends a single short ping at dusk, even when the home network has been down for a week.",
+      description: "In a polar hut the radio works for five minutes a day, so the coaster is built to need almost nothing. It keeps thirty days of weight readings on the device, scores each day itself and sends one message of a few bytes at dusk over a long-range, low-power radio to a small receiver the adult child plugs in at home. It needs no Wi-Fi password, no router and no account. Back in the flat, that means it keeps working through every outage and router change that quietly stops other devices.",
+      materials: ["Polypropylene housing in two parts", "Load cell and circuit board", "Long-range radio module", "Plug-in receiver"],
+      length_mm: 160, width_mm: 160, height_mm: 28,
+      form: "A disc of diameter 160 and height 28 with a 3 wall, a load cell seat 80 x 13 x 13 in the centre, a floating top plate of diameter 150 and a raised aerial rib 60 long and 6 wide along the back edge. The receiver is a plug block 50 x 50 x 30.",
+      change: "Took the polar hut literally: it now stores a month on the device and sends one short radio ping at dusk, with no Wi-Fi at all.",
     },
-    parents: ["Tilt Keel Pot"], op: "iterate", driver: "rulebreak", provider: "gpt", instruction: "Use it somewhere absurd", card: 2,
+    parents: ["Kettle Keel"], op: "iterate", driver: "rulebreak", provider: "gpt", instruction: "Use it somewhere absurd", card: 2,
   },
   {
     reply: {
-      name: "Chime Pods",
-      pitch: "Window pods that tap the glass like a soft wind chime when their soil dries out.",
-      description: "Each pod hangs from its suction cup on a short arm. A dry pod is lighter and swings free, so a small bead taps the glass in any draught. A watered pod is heavy and hangs still. You hear thirst before you see it.",
-      materials: ["Polypropylene dome", "Silicone suction cup", "Glass bead striker"],
-      length_mm: 110, width_mm: 70, height_mm: 130,
-      form: "A half-dome of diameter 110 with a 2.5 wall on a hanging arm 30 long, a suction cup of diameter 50, and a striker bead of diameter 10 on a 25 mm stem.",
-      change: "A random twist asked it to make a sound: the dry pod now chimes against the glass.",
+      name: "Knock Clip",
+      pitch: "A pipe clip that knocks twice on the pipe when the day has been too quiet, and takes a short run of the tap as the answer.",
+      description: "A tiny striker is added beside the accelerometer. When the model scores the day as unusually quiet, the clip knocks twice on the pipe, loud enough to hear in the kitchen. Running any tap for two seconds is the reply, and the same sensor that learnt the day hears it. An answered knock sends nothing. An unanswered one changes the evening line to the adult child. The parent is asked before the family is told.",
+      materials: ["Glass-filled nylon clip", "Accelerometer and circuit board", "Solenoid striker", "Silicone pipe pad"],
+      length_mm: 75, width_mm: 45, height_mm: 44,
+      form: "A C-shaped clip 75 x 45 x 44 with a pipe channel of diameter 22 and a sprung jaw 3 thick, an electronics pod 40 x 30 x 16 on its back, and a striker barrel of diameter 12 and length 24 beside the pod.",
+      change: "A random twist asked it to make a sound: the clip now knocks on the pipe and listens for a tap as the reply.",
     },
-    parents: ["Barnacle Pods"], op: "mutate", driver: "model", provider: "gpt", instruction: "It must also make a sound.",
+    parents: ["Pipe Thread Clip"], op: "mutate", driver: "model", provider: "gpt", instruction: "It must also make a sound.",
   },
   {
     reply: {
-      name: "Signal Keel",
-      pitch: "A leaning pot with a signal arm: the lean says 'soon', the raised arm says 'now'.",
-      description: "Combines the rocking keel with the mechanical signal. As the water drops the pot begins to lean, and at the last quarter a float lifts a small arm to horizontal. Two stages of warning, both readable from across the room.",
-      materials: ["Weighted polypropylene", "Hollow float", "Pivoting arm", "Steel ballast disc"],
-      length_mm: 130, width_mm: 120, height_mm: 150,
-      form: "A sphere-bottomed bowl of diameter 120 and height 115 with a 3 mm wall, a float tube of diameter 22 at one side, and an arm 55 long on a post 150 tall.",
-      change: "Merged the lean of the Tilt Keel Pot with the arm of the Semaphore Pot for a two-stage signal.",
+      name: "Kettle Signal",
+      pitch: "A signal post that is driven by the parent's kettle: the first cup of the day raises the arm.",
+      description: "Combines the weighing coaster with the signal post. The coaster's model still learns the rhythm of the kettle, and the post in the adult child's home shows the result. The arm rises with the first boil of the morning and stays up while the day's cups follow their usual pattern. It falls to level if the first cup is late. One everyday object in one home moves one arm in another.",
+      materials: ["Polypropylene coaster housing", "Load cell and circuit board", "ABS post and base", "Pivoting signal arm", "Small motor"],
+      length_mm: 90, width_mm: 70, height_mm: 160,
+      form: "A base 90 x 70 x 22 with a 2.5 wall and corner radius 8, a post 14 square and 160 tall, and a signal arm 60 long on a pivot near the top. The coaster is a disc of diameter 160 and height 24.",
+      change: "Merged the weight reading of the Kettle Keel with the arm of the Day Signal Post: the kettle now moves the signal.",
     },
-    parents: ["Tilt Keel Pot", "Semaphore Pot"], op: "merge", driver: "human", provider: "claude", instruction: "Blend the two warnings into one object.",
+    parents: ["Kettle Keel", "Day Signal Post"], op: "merge", driver: "human", provider: "claude", instruction: "Blend the two warnings into one object.",
   },
 ];
 
 // Where each scripted idea sits on the synthetic map: baseline ideas huddle, platform ideas spread.
 const MAP: Record<string, [number, number, number]> = {
   // name: [x, y, novelty index]
-  "SillGrow Self-Watering Pot": [-0.52, -0.08, 14], "HerbStack Trio": [-0.38, 0.06, 27], "DripGuard Herb Tray": [-0.44, -0.24, 24],
-  "AquaWick Herb Planter": [-0.56, -0.02, 11], "Windowsill Herb Garden Kit": [-0.4, -0.16, 22], "EasyHerb Reservoir Pot": [-0.5, 0.04, 16],
-  "Self-Watering Herb Pot": [-0.58, -0.1, 9], "3-in-1 Herb Planter Box": [-0.34, -0.2, 29], "Herb Keeper with Water Gauge": [-0.47, 0.1, 18],
-  "Tilt Keel Pot": [0.42, 0.56, 88], "Rain Chain Tower": [0.7, -0.38, 93], "Sundial Saucer": [0.08, 0.82, 81],
-  "Barnacle Pods": [0.6, 0.12, 76], "Herb Abacus": [0.22, -0.7, 84], "Sun Sail Pot": [-0.04, 0.44, 63],
-  "Semaphore Pot": [0.18, 0.2, 58], "Origami Sleeve": [-0.12, -0.5, 52], "Honeycomb Sill": [-0.2, -0.34, 38],
-  "Twin Keel Planter": [0.5, 0.42, 79], "Gimbal Herb Cradle": [0.78, 0.5, 96], "Chime Pods": [0.84, 0.02, 90], "Signal Keel": [0.32, 0.4, 72],
+  "CareNest Check-In Speaker": [-0.52, -0.08, 14], "HomeSense Motion Hub": [-0.38, 0.06, 27], "PillPal Smart Dispenser": [-0.44, -0.24, 24],
+  "CareVoice Smart Check-In Speaker": [-0.56, -0.02, 11], "SafeHome Motion Sensor Kit": [-0.4, -0.16, 22], "MediMind Pill Reminder": [-0.5, 0.04, 16],
+  "Smart Check-In Speaker": [-0.58, -0.1, 9], "Smart Motion Sensor Hub": [-0.34, -0.2, 29], "Fall Alert Puck": [-0.47, 0.1, 18],
+  "Kettle Keel": [0.42, 0.56, 88], "Routine Music Box": [0.7, -0.38, 93], "Curtain Sundial": [0.08, 0.82, 81],
+  "Pipe Thread Clip": [0.6, 0.12, 76], "Day Abacus": [0.22, -0.7, 84], "Shower Pinecone": [-0.04, 0.44, 63],
+  "Day Signal Post": [0.18, 0.2, 58], "Two-Touch Fridge Tag": [-0.12, -0.5, 52], "Hall Weather Glass": [-0.2, -0.34, 38],
+  "Twin Keel Coasters": [0.5, 0.42, 79], "Dusk Ping Coaster": [0.78, 0.5, 96], "Knock Clip": [0.84, 0.02, 90], "Kettle Signal": [0.32, 0.4, 72],
 };
 
 export function fixtureSession(id: string): TankSession {
@@ -96,7 +97,7 @@ export function fixtureSession(id: string): TankSession {
     }
   }
   const byName = (name: string) => ideas.find((i) => i.name === name)!;
-  for (const seed of ["Tilt Keel Pot", "Barnacle Pods", "Semaphore Pot"]) Object.assign(byName(seed), { planted: true, seed: true });
+  for (const seed of ["Kettle Keel", "Pipe Thread Clip", "Day Signal Post"]) Object.assign(byName(seed), { planted: true, seed: true });
   for (const g of GROWN) {
     ideas.push(
       makeIdea(g.reply, {
@@ -105,7 +106,7 @@ export function fixtureSession(id: string): TankSession {
       }),
     );
   }
-  for (const name of ["Tilt Keel Pot", "Gimbal Herb Cradle", "Chime Pods"]) byName(name).shortlisted = true;
+  for (const name of ["Kettle Keel", "Dusk Ping Coaster", "Knock Clip"]) byName(name).shortlisted = true;
 
   // ---- synthetic novelty ----
   const ranked = [...ideas].sort((a, b) => MAP[b.name][2] - MAP[a.name][2]);
@@ -120,7 +121,7 @@ export function fixtureSession(id: string): TankSession {
   const grown = ideas.filter((i) => i.op !== "generate");
 
   // ---- synthetic panel ----
-  const control = byName("Self-Watering Herb Pot");
+  const control = byName("Smart Check-In Speaker");
   const options = [...ideas.filter((i) => i.shortlisted), control];
   const evaluations: SharkEvaluation[] = [];
   for (const idea of options) {
@@ -130,8 +131,8 @@ export function fixtureSession(id: string): TankSession {
       const scores = Object.fromEntries(
         LENS_IDS.map((lens) => {
           const r = seeded(`${idea.id}:${shark.id}:${lens}`);
-          let v = lens === "novelty" ? 2 + Math.round((index / 100) * 7) : lens === "feasibility" ? (isControl ? 8 : 5) + Math.round(r * 2) : 5 + Math.round(r * 4);
-          if (shark.contrarian) v -= isControl ? 3 : lens === "novelty" ? 0 : 1;
+          let v = lens === "feasibility" ? (isControl ? 8 : 5) + Math.round(r * 2) : 5 + Math.round(r * 4);
+          if (shark.contrarian) v -= isControl ? 3 : 1;
           if (shark.id === "bucks" && lens === "viability") v += isControl ? 1 : -1;
           return [lens, Math.max(1, Math.min(10, v))];
         }),
@@ -141,12 +142,10 @@ export function fixtureSession(id: string): TankSession {
         idea_id: idea.id,
         scores,
         why: Object.fromEntries(LENS_IDS.map((lens) => [lens, `${shark.name}'s sample reasoning on ${lens.replace("_", " ")} for ${idea.name}.`])) as Record<LensId, string>,
-        drucker_source: isControl ? "none" : index > 85 ? "incongruity" : "process_need",
-        boden_level: isControl ? "derivative" : index > 85 ? "transformational" : index > 70 ? "exploratory" : "combinational",
         generic_penalty: shark.contrarian ? (isControl ? 8 : index > 80 ? 0 : 2) : 0,
         stance: scores.desirability + scores.viability + scores.feasibility >= 19 && !(shark.contrarian && isControl) ? "in" : "out",
-        verdict: isControl && shark.contrarian ? "I have seen this pot four hundred times this year. Nothing here would make a shopper stop scrolling." : `${shark.name}'s sample verdict on ${idea.name}.`,
-        question: `What would make a buyer choose ${idea.name} over the cheapest pot on the page?`,
+        verdict: isControl && shark.contrarian ? "I have seen this speaker four hundred times this year. Nothing here would make a shopper stop scrolling." : `${shark.name}'s sample verdict on ${idea.name}.`,
+        question: `What would make a buyer choose ${idea.name} over the cheapest smart speaker on the page?`,
       });
     }
   }
@@ -198,7 +197,7 @@ export function fixtureSession(id: string): TankSession {
       uplift: 3.49,
       baseline_radius: 0.094,
     },
-    panel: { option_ids: options.map((i) => i.id), control_id: control.id, evaluations, ranking, splits, recommendation: { idea_id: ranking[0].idea_id, rationale: "Sample rationale: the top option keeps a clear lead on novelty and desirability, and the Sharks' doubts are about cost, which can be tested with one supplier quote." }, provider: null, model: "demo", demo: true, created_at: now },
+    panel: { option_ids: options.map((i) => i.id), control_id: control.id, evaluations, ranking, splits, callouts: calloutsFor(ranking, { points }, control.id), lens_count: LENS_IDS.length, recommendation: { idea_id: ranking[0].idea_id, rationale: "Sample rationale: the top option keeps a clear lead on desirability, and the Sharks' doubts are about cost, which can be tested with one supplier quote." }, provider: null, model: "demo", demo: true, created_at: now },
     winner: null,
     events: [{ at: now, type: "fixture_created" }],
     prompt_versions_used: {},

@@ -1,4 +1,4 @@
-// Stage 2 (Play): the deck of rule-break cards that demo mode deals from.
+// Stage 2 (Explore): the deck of what-if cards that demo mode deals from.
 //
 // Four kinds, after the build prompt: change the goal, ignore a usual constraint, use the
 // product in an absurd environment, borrow from an unrelated field. A hand is one of each.

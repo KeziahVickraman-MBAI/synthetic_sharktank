@@ -1,4 +1,4 @@
-# BUILD.md — how the seven-stage platform is put together
+# BUILD.md — how the six-stage platform is put together
 
 The build follows `Synthetic Shark Tank – Build Prompt.md`. This file is the shared contract:
 what each module owns, how modules talk to each other, and the rules everyone building it follows.
@@ -13,13 +13,26 @@ one principle visible to the user.
 | Stage | Route | Principle made visible | Module |
 |---|---|---|---|
 | 1 Brief | `/tank/[id]/brief` | A structured brief keeps every model on the same problem | G |
-| 2 Play | `/tank/[id]/play` | Play (March's Technology of Foolishness): break a rule on purpose | G |
-| 3 Generate | `/tank/[id]/generate` | Baseline vs platform, three models side by side | B |
-| 3b Idea Tree | `/tank/[id]/tree` | Human-AI iteration, shown as a living tree | C (UI), B (engine) |
-| 4 Divergence | `/tank/[id]/map` | Measured distance from the average | E |
-| 5 Prototype | `/tank/[id]/studio` | Ideas become printable objects | D (UI + CAD logic), A (engine) |
-| 6 Sharks | `/tank/[id]/sharks` | Named frameworks, visible disagreement | F |
-| 7 Report | `/tank/[id]/report` | Evidence and a repeatable skill | H |
+| 2 Explore | `/tank/[id]/play` | One playful what-if, chosen before any idea is made, opens directions nobody asked for | G |
+| 3 Ideas | `/tank/[id]/generate` | Ideas grouped by industry, each beside the obvious answer, with the distance measured | B |
+| 4 Prototype | `/tank/[id]/studio` | Ideas become printable objects | D (UI + CAD logic), A (engine) |
+| 5 Sharks | `/tank/[id]/sharks` | Named frameworks, visible disagreement | F |
+| 6 Plan | `/tank/[id]/report` | Evidence and a repeatable skill | H |
+
+The journey was simplified on 2026-12-09 (owner feedback: too many choices). The route segments and
+stage ids `play`, `generate` and `report` are unchanged; only the words the user reads changed
+("Explore", "Ideas", "Plan"; "what-if", never "rule-break"). The Idea Tree (`/tree`) and Divergence
+(`/map`) screens, their code and their routes are still in the repo but nothing links to them
+(`RETIRED_STAGES` in `flow.ts`). Novelty is now shown on the Ideas screen itself.
+
+**Stage 3 in one paragraph.** An "industry" is an area of home life a device could serve
+(`config/tank/industries.ts`, a deck of 16). A session shows four at a time, picked to fit the brief.
+Each has three ideas (pushed away from the average by the what-if card, the persona and a forced
+distant analogy) and one grey "obvious answer" (the plain-prompt idea, labelled "What any AI
+suggests"; these are the novelty baseline). Four actions and no others: **Shuffle industries**,
+**Shuffle ideas** (per industry), **Augment with AI** (per idea) and **Keep** (per idea, at most 4;
+this is `idea.shortlisted`). Every action writes an event; `sessionTimeline(session)` in
+`src/lib/tank/timeline.ts` turns the events into the log of everything.
 
 The landing page is `/`. The older research flow (`/session/…`, `/operator`, `/score`, `/history`,
 `/log`) still works and is untouched; it lives in `src/app/(legacy)/`.
@@ -97,15 +110,25 @@ Quick, synchronous changes, all in the core route (client: `act(action, payload)
 | `load_example` | – | Fill the example answers |
 | `confirm_brief` | – | Build `session.brief` from the answers |
 | `update_brief` | `brief` (partial: target_user, problem, context_of_use, constraints, budget, challenge) | Edit the structured brief |
-| `choose_provocation` | `card` (a `Provocation`) or `text` (custom) | Save the provocation in the brief |
+| `choose_provocation` | `card` (a `Provocation`) or `text` (custom) | Save the what-if card in the brief (`brief.provocation`) |
 | `choose_persona` | `persona` or `null` | Save or clear the wild-card persona |
-| `plant` | `ideaId` | Plant any idea in the tree as a new seed |
-| `prune` | `ideaId`, `on` | Close or reopen a branch (never deletes) |
-| `shortlist` | `ideaId`, `on` | Send to Prototype and the Sharks (at most 4) |
+| `shortlist` | `ideaId`, `on` | "Keep": send to Prototype and the Sharks (at most 4) |
+| `plant`, `prune` | `ideaId` | Retired Idea Tree only |
 | `crown` | `ideaId`, `reason?`, `baselineId?` | Choose the winning concept (a reason is required when overruling the panel) |
 | `uncrown` | – | Clear the choice |
 
-The brief, the provocation and the persona are locked once any idea exists (`confirm_brief` can be
+**Session fields added for Stage 3** (all optional, so older sessions still load): `session.industries`
+(the four industry ids on screen), `session.industries_seen` (every industry shown, in order),
+`idea.industry` (the industry id an idea was made for; obvious answers have `set: "baseline"` and an
+industry), `idea.earlier` (the versions an idea had before Augment with AI, oldest first).
+
+**Log events written by Stage 3** (`session.events`, read with `sessionTimeline`): `industries_shown`
+`{ reason: "start" | "shuffle", industries, replaced, removed, kept }`, `ideas_made` `{ industry, ideas,
+obvious, domains, demo }`, `ideas_shuffled` `{ industry, removed, kept, ideas, domains }`, `idea_augmented`
+`{ id, industry, instruction, before, after, change, version, provider, model }`, `idea_shortlisted` /
+`idea_unshortlisted` `{ id, idea, industry }`, `ideas_failed` `{ industry, provider, error }`.
+
+The brief, the what-if card and the persona are locked once any idea exists (`confirm_brief` can be
 called again before that; it rebuilds the brief from the answers and keeps the Stage 2 choices).
 The server answers 400 with `{ error }` in plain English when an action is not allowed.
 
@@ -138,10 +161,14 @@ const { data, model, demo, prompt_version } = await callModel({
 
 | Route | Owner | Body | What it does |
 |---|---|---|---|
-| `POST /api/tank/play` | G | `{ id, action: "deal" }` | Add 4 rule-break cards tailored to the brief to `play.cards` (one of each kind) |
+| `POST /api/tank/play` | G | `{ id, action: "deal" }` | Add 4 what-if cards tailored to the brief to `play.cards` (one of each kind) |
 | | | `{ id, action: "wildcard" }` | Add 3 eccentric personas to `play.personas` |
-| `POST /api/tank/generate` | B | `{ id, provider, set }` | Run one model lane for one set (3 ideas); records a `GenRun` |
-| `POST /api/tank/tree` | B | `{ id, action: "seed" }` | Plant the seeds if none are planted (idempotent) |
+| `POST /api/tank/ideas` | B | `{ id, action: "start" }` | Pick four industries for the brief and make their ideas (3 each, spread across the connected lanes) and obvious answers. Idempotent |
+| | | `{ id, action: "shuffle_industries" }` | Swap in four other industries with new ideas. Kept ideas stay; obvious answers stay as the baseline |
+| | | `{ id, action: "shuffle_ideas", industry }` | Replace that industry's ideas that are not kept |
+| | | `{ id, action: "augment", ideaId, instruction? }` | An improved version takes the idea's place (same id); the earlier version goes to `idea.earlier`; its 3D model and novelty point are cleared and made again |
+| `POST /api/tank/generate` | B | `{ id, provider, set }` | Retired screen only: one model lane, one set (3 ideas); records a `GenRun` |
+| `POST /api/tank/tree` | B | `{ id, action: "seed" }` | Retired Idea Tree only. Plant the seeds if none are planted (idempotent) |
 | | | `{ id, action: "iterate", ideaId, instruction?, card?, providers? }` | Grow one branch per provider from an idea |
 | | | `{ id, action: "mutate", ideaId, providers? }` | Grow a branch with a random wild twist |
 | | | `{ id, action: "merge", ideaId, otherId, note?, provider? }` | Blend two ideas into a hybrid |
@@ -157,8 +184,8 @@ const { data, model, demo, prompt_version } = await callModel({
 ### 5.4 Housekeeping (runs in `TankProvider`, so pages do not have to)
 
 - Ideas exist but `session.novelty` is missing or out of date, and no run is pending → `POST /api/tank/novelty`.
-- All started platform runs are finished, novelty is ready and nothing is planted → `POST /api/tank/tree { action: "seed" }`.
-- A planted or shortlisted idea has no `model3d` → `POST /api/tank/cad { action: "generate" }`, two at a time.
+- A kept idea has no `model3d` (new, or just augmented) → `POST /api/tank/cad { action: "generate" }`, two at a time.
+- Nothing is planted in the Idea Tree any more: the tree is retired.
 - A run is `pending` (for example after a reload) → poll the session every 2 seconds.
 
 ### 5.5 The Python backend (`backend/`, port 8787, env `TANK_BACKEND_URL`)
@@ -198,14 +225,26 @@ least 60 mm² on the bed. Non-blocking warnings: overhang share above 15%, walls
 
 ### 5.7 Sharks (owned by F)
 
-Four Sharks: Parks (Marketplace), Bucks (Finance), Sparks (Customer) and **Snarks (the Contrarian)**.
+Four Sharks, cartoon characters with their own names: Parks (e-commerce and retail), Bucks (money),
+Sparks (marketing, brand and people) and **Snarks (the Contrarian)**. Each one's judging style is
+modelled on the public investing record of a real investor (`modelled_on` in `config/tank/sharks.ts`:
+Lori Greiner, Kevin O'Leary, Barbara Corcoran with Daymond John, Mark Cuban).
 Personas are loaded from a knowledge graph (`config/tank/shark-graph.json`: nodes of type shark,
-expertise, investment_style, past_deal, pet_hate; typed edges). Each Shark scores every option 1–10
-on five lenses (`LENSES` in `types.ts`): desirability, feasibility, viability (design thinking),
-market need (with a named Drucker source of innovation) and novelty (with a Boden level).
+expertise, investment_style, past_deal, pet_hate; typed edges). Every deal and every claim-like node
+carries a `source` URL; `validateGraph` rejects a graph without them. Wherever a persona is shown or
+exported, say "judging style modelled on the public investing record of <name>" (`modelledOnLine`) and
+show `SHARK_DISCLAIMER`. A Shark never speaks as, or for, the real person.
+Each Shark scores every option 1–10 on **three** lenses (`LENSES` in `types.ts`): desirability,
+viability, feasibility (design thinking), and is decisive on its home lens (Parks and Sparks
+desirability, Bucks viability, Snarks feasibility).
 The Contrarian also gives a `generic_penalty` of 0–10 and is shown the measured novelty index.
-Total = sum of the five lens averages (out of 50) minus the Contrarian's penalty.
+Total = sum of the three lens averages (out of 30) minus the Contrarian's penalty.
 A split = two Sharks 3 or more points apart on one lens for one option.
+Three call-outs are worked out in code (`calloutsFor`, `panelCallouts` in `panel.ts`) and stored on
+`panel.callouts`: most novel (highest measured novelty index), most practical (highest average of
+feasibility and viability), most integrated (highest lowest-lens average). The control is left out.
+Read a stored panel through `readPanel(session)`: panels stored before the move to three lenses are
+ranked again on the three, and their extra lens scores are ignored.
 
 ## 6. Modules, owners and files
 
@@ -231,12 +270,14 @@ with `<StageHeader stage="…" />` and end with `<StageNext from="…" />`.
 `backend/**`; `src/lib/tank/backend.ts`; `src/app/api/tank/cad/build/route.ts`; `src/app/api/tank/cad/mesh/route.ts`;
 `scripts/dev-all.mjs`; the `dev:all` and `backend` scripts in `package.json`.
 
-**B. Generation and tree engine**
-`src/lib/tank/generate.ts`, `src/lib/tank/tree.ts`; `config/tank/analogy-domains.ts`, `config/tank/twists.ts`;
+**B. Ideas (and the retired generation and tree engine)**
+`config/tank/industries.ts`; `src/lib/tank/ideaBoard.ts` (pure: picks, plans, sample answers, writing results and log events), `src/lib/tank/timeline.ts`;
+`src/app/api/tank/ideas/route.ts`; `src/components/tank/ideas/**` (the Ideas page renders `IdeasScreen`); `prompts/tank_area_ideas.*`, `tank_area_obvious.*`, `tank_augment.*`; `tests/tank-ideas.cjs`.
+Retired, kept in place: `src/lib/tank/generate.ts`, `src/lib/tank/tree.ts`; `config/tank/analogy-domains.ts`, `config/tank/twists.ts`;
 `prompts/tank_baseline.*`, `tank_platform.*`, `tank_iterate.*`, `tank_merge.*`; `src/lib/tank/demo/branches.ts`;
-`src/app/api/tank/generate/route.ts`, `src/app/api/tank/tree/route.ts`; the Generate page and `src/components/tank/generate/**`.
+`src/app/api/tank/generate/route.ts`, `src/app/api/tank/tree/route.ts`; `src/components/tank/generate/**`.
 
-**C. Idea Tree screen**
+**C. Idea Tree screen (retired, unlinked)**
 The Tree page; `src/components/tank/tree/**`; `src/lib/tank/treeLayout.ts`; `tests/tank-tree.cjs`.
 
 **D. Prototype studio**
@@ -244,7 +285,7 @@ The Tree page; `src/components/tank/tree/**`; `src/lib/tank/treeLayout.ts`; `tes
 the Studio page; `src/components/tank/studio/**`; `src/components/tank/three/**`; the inside of `src/components/tank/IdeaThumb.tsx`
 (keep its props); `tests/tank-cad.cjs`.
 
-**E. Divergence**
+**E. Novelty (the Divergence screen is retired, unlinked; the measurement is used by Ideas)**
 `src/lib/tank/novelty.ts` (pure maths), `src/lib/tank/noveltyServer.ts`; `src/app/api/tank/novelty/route.ts`;
 the Map page; `src/components/tank/map/**`; `tests/tank-novelty.cjs`.
 
@@ -253,20 +294,21 @@ the Map page; `src/components/tank/map/**`; `tests/tank-novelty.cjs`.
 `prompts/tank_shark.*`, `tank_recommend.*`; `src/lib/tank/demo/panel.ts`; `src/app/api/tank/panel/route.ts`;
 the Sharks page; `src/components/tank/sharks/**`; `tests/tank-panel.cjs`.
 
-**G. Brief and Play**
-The Brief and Play pages; `src/components/tank/brief/**`, `src/components/tank/play/**`; `src/lib/tank/play.ts`;
+**G. Brief and Explore**
+The Brief and Explore pages (Explore keeps the route segment `play`); `src/components/tank/brief/**`, `src/components/tank/play/**`; `src/lib/tank/play.ts`;
 `config/tank/rulebreak-cards.ts`, `config/tank/personas.ts`; `prompts/tank_rulebreak.*`, `tank_personas.*`;
 `src/app/api/tank/play/route.ts`; `tests/tank-play.cjs`.
 
-**H. Report and exports**
-The Report page; `src/components/tank/report/**`; `src/lib/tank/exports.ts`; `src/app/api/tank/export/route.ts`;
+**H. Plan and exports**
+The Plan page (route segment `report`); `src/components/tank/report/**`; `src/lib/tank/exports.ts`; `src/app/api/tank/export/route.ts`;
 `src/app/(tank)/tank/[id]/log/page.tsx` (the run log); `tests/tank-exports.cjs`.
 
 ## 7. Demo mode and the example brief
 
-- `session.mode === "demo"`: every model lane returns scripted answers. The example brief (herbs on a
-  kitchen windowsill) has hand-written baseline and platform ideas for all three lanes in
-  `src/lib/tank/demo/example.ts`. For any other brief, demo answers are built from the brief's own words.
+- `session.mode === "demo"`: every model lane returns scripted answers. The example brief (adult children
+  looking after an elderly parent who lives alone) has hand-written ideas in `src/lib/tank/demo/example.ts`:
+  four industries with three ideas and one obvious answer each (`EXAMPLE_BY_INDUSTRY`) and three scripted
+  augments. For any other brief, industry or shuffle, sample answers are built from the brief's own words.
 - A session is `live` when at least one provider is connected and the user starts a live run.
   In a live session, lanes without a connection are shown as "not connected" and skipped.
 - Demo output is always labelled as demo on screen and flagged `mock: true` in the run log.

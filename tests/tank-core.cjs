@@ -25,13 +25,13 @@ test('constraints become a list whether written as lines, semicolons or sentence
 
 test('the brief is structured from the five answers and keeps Stage 2 choices when rebuilt', () => {
   const b = buildBrief(EXAMPLE_ANSWERS);
-  assert.equal(b.constraints.length, 5);
-  assert.match(b.challenge, /^How might we design a new physical product for people in small city flats/);
+  assert.equal(b.constraints.length, 6);
+  assert.match(b.challenge, /^How might we design a new physical product for adults whose elderly parent lives alone/);
   assert.equal(b.provocation, null);
   const again = buildBrief({ ...EXAMPLE_ANSWERS, budget: 'SGD 10' }, { ...b, provocation: EXAMPLE_CARDS[0] });
   assert.equal(again.budget, 'SGD 10');
   assert.equal(again.provocation.id, EXAMPLE_CARDS[0].id);
-  assert.ok(briefText(b).includes('Constraints:\n- No electronics or batteries'));
+  assert.ok(briefText(b).includes('Constraints:\n- No camera\n- No wearable'));
   assert.ok(composeChallenge({ target_user: '', problem: '' }).includes('[who it is for]'));
 });
 
@@ -49,7 +49,7 @@ test('stages unlock in order and each lock has a plain reason', () => {
   assert.equal(st.brief, 'done');
   assert.equal(st.play, 'open');
   assert.equal(st.generate, 'locked');
-  assert.match(lockReason('generate', s), /rule-break card/);
+  assert.match(lockReason('generate', s), /what-if card in Explore/);
 
   applyAction(s, { action: 'choose_provocation', text: 'The pot must survive a fall from a bicycle.' });
   assert.equal(stageStates(s).play, 'done');
@@ -60,7 +60,8 @@ test('stages unlock in order and each lock has a plain reason', () => {
 test('a full sample session reports every stage up to the Sharks as done, and the report as open until a winner is crowned', () => {
   const s = fixtureSession('fx');
   const st = stageStates(s);
-  for (const id of ['brief', 'play', 'generate', 'tree', 'map', 'sharks']) assert.equal(st[id], 'done', id);
+  for (const id of ['brief', 'play', 'generate', 'sharks']) assert.equal(st[id], 'done', id);
+  assert.deepEqual(STAGE_IDS, ['brief', 'play', 'generate', 'studio', 'sharks', 'report']); // the Idea Tree and Divergence screens are no longer in the journey
   assert.equal(st.report, 'open');
   applyAction(s, { action: 'crown', ideaId: s.panel.recommendation.idea_id });
   assert.equal(stageStates(s).report, 'done');
@@ -89,7 +90,7 @@ test('the shortlist holds at most four ideas and pruning never deletes', () => {
   const others = s.ideas.filter((i) => !i.shortlisted);
   applyAction(s, { action: 'shortlist', ideaId: others[0].id, on: true });
   assert.equal(count(), MAX_SHORTLIST);
-  assert.throws(() => applyAction(s, { action: 'shortlist', ideaId: others[1].id, on: true }), /holds 4 ideas/);
+  assert.throws(() => applyAction(s, { action: 'shortlist', ideaId: others[1].id, on: true }), /You can keep 4 ideas/);
   applyAction(s, { action: 'shortlist', ideaId: others[0].id, on: false });
   assert.equal(count(), 3);
   const before = s.ideas.length;
@@ -120,7 +121,7 @@ test('overruling the panel needs a reason, and the comparison design must be a b
 
 test('the most typical baseline idea is the one nearest the baseline centre', () => {
   const s = fixtureSession('fx');
-  assert.equal(typicalBaseline(s).name, 'Self-Watering Herb Pot');
+  assert.equal(typicalBaseline(s).name, 'Smart Check-In Speaker');
   s.novelty = null;
   assert.equal(typicalBaseline(s).set, 'baseline');
 });

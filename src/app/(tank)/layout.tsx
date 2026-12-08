@@ -9,7 +9,7 @@ const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
   title: "Synthetic Shark Tank",
-  description: "Product ideas that move away from the average: play, three rival models, a living idea tree, 3D prototypes and a panel of Sharks.",
+  description: "Product ideas that move away from the average: a playful what-if, ideas grouped by industry, 3D prototypes and a panel of Sharks.",
 };
 
 export const viewport: Viewport = { themeColor: "#fafaf9" };

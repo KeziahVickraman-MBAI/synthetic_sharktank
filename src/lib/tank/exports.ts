@@ -4,18 +4,17 @@
 // is safe in the browser, on the server and in tests. exportsServer.ts only gathers the inputs.
 // Rule for every export: no key, token, outside file path or environment value.
 import { z } from "zod";
-import { TANK_SHARKS } from "../../../config/tank/sharks";
+import { SHARK_DISCLAIMER, TANK_SHARKS, modelledOnLine } from "../../../config/tank/sharks";
 import { typicalBaseline } from "./actions";
+import { panelCallouts, readPanel, type CalloutView } from "./panel";
 import { briefText } from "./brief";
 import { UserError } from "./errors";
-import { STAGES, type StageId } from "./flow";
+import { STAGES, type StageId, RETIRED_STAGES } from "./flow";
 import { DRIVER_LABEL, OP_LABEL, dimsText } from "./ideas";
 import {
-  BODEN_LEVELS,
   BaselineIdeaOutput,
   BranchIdeaOutput,
   CardsOutput,
-  DRUCKER_SOURCES,
   LENSES,
   LENS_MAX,
   PROVIDERS,
@@ -140,7 +139,7 @@ export function lineage(s: TankSession, ideaId: string): LineageStep[] {
     const parents = idea.parents.map((p) => ideaById(s, p)).filter((p): p is Idea => !!p);
     const facts: LineageStep["facts"] = [];
     if (parents.length > 1) facts.push({ label: "Merged from", text: listWords(parents.map((p) => p.name)) });
-    if (idea.card) facts.push({ label: "Rule-break card", text: `${idea.card.title}: ${idea.card.text}` });
+    if (idea.card) facts.push({ label: "What-if card", text: `${idea.card.title}: ${idea.card.text}` });
     if (idea.instruction && !(idea.card && (same(idea.instruction, idea.card.title) || same(idea.instruction, idea.card.text))))
       facts.push({ label: idea.op === "mutate" ? "Random twist" : idea.op === "merge" ? "Merge note" : idea.driver === "human" ? "The human asked" : "Instruction", text: idea.instruction });
     if (idea.op === "generate" && idea.analogy) facts.push({ label: "Forced analogy", text: idea.analogy });
@@ -149,7 +148,7 @@ export function lineage(s: TankSession, ideaId: string): LineageStep[] {
   });
 }
 
-/** One line for a lineage step: "Iterated · Rule-break card · GPT (demo)". */
+/** One line for a lineage step: "Augmented · AI model · GPT (demo)". */
 export const stepLine = (st: LineageStep) => `${OP_LABEL[st.idea.op]} · ${DRIVER_LABEL[st.idea.driver]} · ${laneText(st.idea)}`;
 
 export interface PrintNote {
@@ -199,8 +198,7 @@ export interface ReportModel {
   control: { idea: Idea; rank: PanelRank } | null;
   sharks: SharkLine[];
   splits: PanelSplit[];
-  drucker: string | null; // the source of innovation the Sharks named most
-  boden: string | null; // the Boden level the Sharks named most
+  callouts: CalloutView[]; // most novel, most practical, most integrated (worked out in code)
   novelty: {
     engine: string;
     engineNote: string;
@@ -226,18 +224,9 @@ export interface ReportModel {
   };
 }
 
-function mostNamed<T extends string>(values: T[], labels: readonly { id: T; label: string }[]): string | null {
-  if (!values.length) return null;
-  const count = new Map<T, number>();
-  for (const v of values) count.set(v, (count.get(v) ?? 0) + 1);
-  const top = Math.max(...count.values());
-  const names = [...count.entries()].filter(([, n]) => n === top).map(([id]) => labels.find((l) => l.id === id)?.label ?? id);
-  return `${listWords(names)} (${top} of ${values.length} Sharks${names.length > 1 ? " each" : ""})`;
-}
-
 /** Everything the report shows. Null until the Sharks have judged. */
 export function reportModel(s: TankSession): ReportModel | null {
-  const panel = s.panel;
+  const panel = readPanel(s); // panels stored before the move to three lenses are ranked again on the three
   if (!panel) return null;
   const panelPick = ideaById(s, panel.recommendation.idea_id);
   const idea = ideaById(s, s.winner?.idea_id) ?? panelPick;
@@ -312,8 +301,7 @@ export function reportModel(s: TankSession): ReportModel | null {
     control,
     sharks,
     splits: panel.splits.filter((sp) => sp.idea_id === idea.id),
-    drucker: mostNamed(evs.map((e) => e.drucker_source), DRUCKER_SOURCES),
-    boden: mostNamed(evs.map((e) => e.boden_level), BODEN_LEVELS),
+    callouts: panelCallouts(s),
     novelty,
     pair: { winner: pairSide(s, idea), baseline: base ? pairSide(s, base) : null, same: !!base && base.id === idea.id, options },
     journey: {
@@ -366,13 +354,12 @@ export function reportMarkdown(s: TankSession, now: string): string {
 
   p("## 2. The scores");
   if (m.rank) {
-    p(`**${one(m.rank.total)} / ${TOTAL_MAX}**: the five lens averages add up to ${one(m.rank.subtotal)}, minus the Contrarian's penalty of ${m.rank.penalty}. ${m.rank.ins} in, ${m.rank.outs} out. Ranked ${m.position} of ${m.judged} options judged.`);
+    p(`**${one(m.rank.total)} / ${TOTAL_MAX}**: the three lens averages (desirability, viability, feasibility) add up to ${one(m.rank.subtotal)}, minus the Contrarian's penalty of ${m.rank.penalty}. ${m.rank.ins} in, ${m.rank.outs} out. Ranked ${m.position} of ${m.judged} options judged.`);
     if (m.control) p(`Baseline control, for comparison: ${md(m.control.idea.name)} scored **${one(m.control.rank.total)} / ${TOTAL_MAX}** (penalty ${m.control.rank.penalty}).`);
     L.push(`| Lens | Framework | Average / ${LENS_MAX}${m.control ? " | Baseline control" : ""} |`, `|---|---|---${m.control ? "|---" : ""}|`);
     for (const l of LENSES) L.push(`| ${l.label} | ${l.framework} | ${one(m.rank.lens[l.id])}${m.control ? ` | ${one(m.control.rank.lens[l.id])}` : ""} |`);
     L.push("");
-    if (m.drucker) L.push(`- Drucker source of innovation named most: ${m.drucker}`);
-    if (m.boden) L.push(`- Boden level of creativity named most: ${m.boden}`);
+    for (const c of m.callouts) L.push(`- ${c.label}: ${md(c.idea?.name ?? "Unknown idea")} (${c.reading})`);
     L.push("");
   }
   p("### What each Shark said");
@@ -416,7 +403,7 @@ export function reportMarkdown(s: TankSession, now: string): string {
   if (s.brief?.persona) L.push(`- Persona: ${md(s.brief.persona.name)} (${md(s.brief.persona.world)}). ${md(s.brief.persona.lens)}`);
   L.push(`- Analogy domains forced: ${j.domains.length ? j.domains.map((d) => `${providerLabel(d.provider)}: ${d.domains.map(md).join(", ")}`).join("; ") : "none recorded"}`);
   L.push(`- Prompt versions: ${j.prompts.length ? j.prompts.map((x) => `\`${x.id}\` v${x.version}`).join(", ") : "none recorded"}`);
-  L.push("", "---", "The Sharks are simulated. Their personas and past deals are invented, and their verdicts are a starting point for testing with real customers, not proof of a market.", "");
+  L.push("", "---", `The Sharks are simulated cartoon judges. Each one's judging style is modelled on a real investor's public investing record. ${SHARK_DISCLAIMER} Their verdicts are a starting point for testing with real customers, not proof of a market.`, "");
   return L.join("\n");
 }
 
@@ -539,25 +526,31 @@ const STEPS: Record<StageId, { inputs: string; steps: string[]; output: string; 
   play: {
     inputs: "The brief.",
     steps: [
-      "Before any idea is generated, deal at least three rule-break cards written for this brief, one of each kind: change the goal; ignore a usual constraint; use the product in an absurd environment; borrow from an unrelated field.",
-      "The user must pick one card or write their own. Save it in the brief as the `provocation`. Do not generate without one.",
-      "Offer a wild card: three eccentric personas (for example a Star Trek engineer, a 1920s toymaker) who would look at the brief differently. The user may pick one; save it as the `persona`.",
-      "Keep it quick and playful: cards to flip, not a form to fill in.",
+      "Before any idea is generated, deal four what-if cards written for this brief, one of each kind: what if the goal were different; what if a usual constraint did not apply; what if it were used somewhere absurd; what if it borrowed from an unrelated field.",
+      "The user picks one card (or writes their own what-if). Save it in the brief as the `provocation`. Do not make ideas without one.",
+      "Behind one quiet \"More options\" control, offer a wild card: three eccentric personas who would look at the brief differently. The user may pick one; save it as the `persona`.",
+      "Keep it to one choice on one screen: cards to flip, not a form to fill in.",
     ],
     output: "`brief.provocation` (required) and `brief.persona` (optional).",
     prompts: ["tank_rulebreak", "tank_personas"],
   },
   generate: {
-    inputs: "The brief with its provocation and persona; three different models.",
+    inputs: "The brief with its what-if and persona; up to three different models.",
     steps: [
+      "Pick four industries (areas of home life the product could serve, such as looking after elderly relatives, kitchen and cooking, bathroom, energy and utilities) that fit the brief.",
+      "For each industry, ask for three ideas pushed away from the average (the brief, the what-if, the persona and one forced distant analogy per idea), spread across the connected models, and for one obvious answer: what any model gives when simply asked. Show the obvious answer in grey beside the others.",
+      "Draw the result as a map: the brief in the centre, the four industries around it, the ideas branching from each. Show each idea's novelty number on its node.",
+      "Offer exactly four actions: shuffle industries (four new ones; kept ideas stay), shuffle ideas (inside one industry), augment with AI (an improved version replaces the idea and the earlier version is kept) and keep (up to four ideas go forward).",
+      "Log every action so the journey can be replayed later.",
+      "The detail below describes the model calls behind those actions.",
       "Send the brief to three models in parallel: two from different makers and one open-weight model.",
       "From each model ask for a BASELINE set of three ideas: the plain brief and a plain request, with no provocation, no persona and no analogy. This is the control. It shows what a model says when it is simply asked.",
       "From each model ask for a PLATFORM set of three ideas: the brief plus the provocation, the persona and one forced distant analogy per idea, taken from a domain that has nothing to do with the product. Record the domains that were forced.",
       "Every idea has a name, a one-line pitch, a description, materials, rough dimensions in millimetres and a parametric 3D description. Platform ideas also say what they borrowed from their analogy.",
       "Check each reply against its schema, retry once with the error as feedback, and log every attempt.",
-      "Show the two sets side by side for each model and never mix them. The baseline set is the yardstick for everything that follows.",
+      "Never mix the two sets: the obvious answers are the yardstick for everything that follows.",
     ],
-    output: "Nine baseline ideas and nine platform ideas, each labelled with its set and its model.",
+    output: "Four industries, three pushed ideas and one obvious answer in each, and up to four kept ideas.",
     prompts: ["tank_baseline", "tank_platform"],
   },
   tree: {
@@ -601,10 +594,11 @@ const STEPS: Record<StageId, { inputs: string; steps: string[]; output: string; 
   sharks: {
     inputs: "The shortlist, one baseline idea as a control, and the measured novelty.",
     steps: [
-      "Load four Shark personas from a knowledge graph (nodes: shark, expertise, investment style, past deal, pet hate). They are invented characters.",
-      "Each Shark scores every option from 1 to 10 on five lenses, with a one-sentence reason for each: desirability, feasibility, viability (design thinking), market need (naming one of Drucker's sources of innovation) and novelty (naming one of Boden's levels). Each Shark also says in or out, gives a two-sentence verdict and asks one tough question.",
+      "Load four Shark personas from a knowledge graph (nodes: shark, expertise, investment style, past deal, pet hate). The Sharks are cartoon characters; each one's judging style is modelled on a real investor's public record, and every deal and rule in the graph has a source URL.",
+      "Each Shark scores every option from 1 to 10 on three lenses, with a one-sentence reason for each: desirability, viability and feasibility (design thinking). Each Shark is decisive on its own lens. Each also says in or out, gives a two-sentence verdict in the cartoon character's voice and asks one tough question.",
       "One Shark is the mandatory Contrarian. Its job is to penalise anything generic or close to the baseline: it is shown the measured novelty index and takes 0 to 10 points off.",
-      "Total = the sum of the five lens averages (out of 50) minus the Contrarian's penalty. A split is two Sharks 3 or more points apart on one lens.",
+      "Total = the sum of the three lens averages (out of 30) minus the Contrarian's penalty. A split is two Sharks 3 or more points apart on one lens.",
+      "Three call-outs are worked out in code: most novel (highest measured novelty index), most practical (highest average of feasibility and viability) and most integrated (the highest lowest-lens average).",
       "Show the scores, the reasons and the splits. Then have a model write a short recommendation.",
       "The human decides: accept the panel's pick, or overrule it and say why.",
     ],
@@ -614,11 +608,11 @@ const STEPS: Record<StageId, { inputs: string; steps: string[]; output: string; 
   report: {
     inputs: "Everything above.",
     steps: [
-      "Write the final report: the winning concept and its lineage, the scores, the novelty evidence and the matched pair of STL files.",
-      "Export the whole process as this skill, with the session as a worked example.",
-      "Export the session, every model call and the tree as JSON, so the three models' outputs can be compared afterwards.",
+      "Draw the plan as three interactive pages (the platform uses Archify, an open-source diagram renderer): a launch plan for the winning idea (pick, print the housing, fit the parts, test in five homes, check the money, list online), an idea map (brief, industries, ideas, with kept ideas and the winner marked) and a journey log of every step.",
+      "Write the final report: the winning concept and its lineage, the scores, the three call-outs, the novelty evidence and the matched pair of STL files.",
+      "Export the whole process as this skill, with the session as a worked example, and the session and every model call as JSON.",
     ],
-    output: "The report, the skill and the data files.",
+    output: "The plan pages, the report, the skill and the data files.",
     prompts: [],
   },
 };
@@ -639,11 +633,13 @@ function fieldLines(schema: z.ZodType): string[] {
 const variablesOf = (pr: PromptText) => [...new Set([...`${pr.system}\n${pr.user}`.matchAll(/\{\{(\w+)\}\}/g)].map((x) => x[1]))];
 
 /** The whole process as one Markdown file another agent can follow. */
+const RETIRED = new Set<string>(RETIRED_STAGES.map((x) => x.id));
+
 export function skillMarkdown(s: TankSession, input: SkillInputs): string {
   const L: string[] = [];
   const p = (...lines: string[]) => L.push(...lines, "");
   const description =
-    "Generate new physical product ideas that avoid regression to the mean, and measure whether it worked. A seven-stage process: a structured brief, a deliberate rule-break, three rival models writing a plain baseline set and a provoked platform set, a human-AI idea tree, measured novelty, printable 3D models and a panel of four simulated Sharks. Use when someone wants product concepts that are measurably different from what a model says when it is simply asked.";
+    "Generate new AI-native home hardware ideas for an e-commerce store that avoid regression to the mean, and measure whether it worked. A six-stage process: a structured brief, one playful what-if, ideas grouped by industry with the obvious answer shown beside them, printable 3D prototypes, a panel of four simulated Sharks scoring desirability, viability and feasibility, and a plan drawn as interactive diagrams. Use when someone wants product concepts that are measurably different from what a model says when it is simply asked.";
 
   p("---", "name: synthetic-shark-tank", `description: ${JSON.stringify(description)}`, "---");
   p(`# ${APP_NAME}`);
@@ -651,7 +647,7 @@ export function skillMarkdown(s: TankSession, input: SkillInputs): string {
   p(`Exported from a working session on ${input.now.slice(0, 10)}. The session is at the end as a worked example.`);
   p(
     "**Read this first**",
-    "- The Sharks are simulated. Their personas, investment styles and past deals are invented. A verdict is a starting point for testing with real customers, not proof of a market.",
+    `- The Sharks are simulated cartoon judges. Each one's judging style is modelled on a real investor's public investing record. ${SHARK_DISCLAIMER} A verdict is a starting point for testing with real customers, not proof of a market.`,
     "- Novelty here means measured distance from the baseline ideas. It does not mean the idea will sell.",
     "- This file contains no keys or tokens. Keep model credentials in environment variables on the machine that calls the models, never in a prompt, a log or an export.",
   );
@@ -660,7 +656,7 @@ export function skillMarkdown(s: TankSession, input: SkillInputs): string {
   p(
     "- Someone wants ideas for a new **physical** product and is worried they will all look like what is already for sale.",
     "- You need evidence that a set of ideas is more varied than the default answer, not only a claim.",
-    "- A human should steer the ideas (edit, branch, merge) and there should be a record of who drove each step.",
+    "- A human should steer the ideas (shuffle, augment, keep) and there should be a record of every step.",
     "- The result should be something to hold: a printable model of the chosen concept next to the obvious design.",
   );
   p("Do not use it for services, apps or content (the 3D stages assume an object), or when one quick idea is enough.");
@@ -674,8 +670,8 @@ export function skillMarkdown(s: TankSession, input: SkillInputs): string {
   );
 
   p("## The procedure");
-  p("Seven stages (the Idea Tree is stage 3b). Each stage makes one principle visible to the user. Do them in order, and do not skip stage 2.");
-  for (const st of STAGES) {
+  p("Six stages. Each stage makes one principle visible to the user. Do them in order, and do not skip stage 2.");
+  for (const st of STAGES.filter((x) => !RETIRED.has(x.id))) {
     const d = STEPS[st.id];
     p(`### Stage ${st.n}. ${st.title}: ${st.verb.toLowerCase()}`);
     p(`- **Principle made visible:** ${st.principle}`, `- **Inputs:** ${d.inputs}`, `- **Outputs:** ${d.output}`, ...(d.prompts.length ? [`- **Prompts:** ${d.prompts.map((x) => `\`${x}\``).join(", ")}`] : []));
@@ -696,31 +692,29 @@ export function skillMarkdown(s: TankSession, input: SkillInputs): string {
 
   p("## The frameworks");
   p("### Play: March's Technology of Foolishness");
-  p("James March argued that sensible organisations also need a technology of foolishness: ways to act before they have a good reason, so that they discover goals they did not know they had. Stage 2 is that idea made small and safe. One rule is broken on purpose before any idea exists. There are four kinds of rule-break card:");
+  p("James March argued that sensible organisations also need a technology of foolishness: ways to act before they have a good reason, so that they discover goals they did not know they had. Stage 2 is that idea made small and safe: one playful what-if is chosen before any idea exists. There are four kinds of what-if card:");
   p(
     "| Kind | The card says | What it does |",
     "|---|---|---|",
-    "| `goal` | Change the goal | Swaps the obvious aim of the product for a different one. |",
-    "| `constraint` | Ignore a usual constraint | Drops something the product category takes for granted. |",
-    "| `environment` | Use it somewhere absurd | Designs for an extreme setting, then brings back what survives. |",
-    "| `borrow` | Borrow from an unrelated field | Takes a working principle from a field that has nothing to do with the product. |",
+    "| `goal` | What if the goal were different? | Swaps the obvious aim of the product for a different one. |",
+    "| `constraint` | What if a usual limit did not apply? | Drops something the product category takes for granted. |",
+    "| `environment` | What if it were used somewhere absurd? | Designs for an extreme setting, then brings back what survives. |",
+    "| `borrow` | What if it borrowed from another field? | Takes a working principle from a field that has nothing to do with the product. |",
   );
-  p("A fifth kind, `custom`, is the user's own rule-break in their own words.");
+  p("A fifth kind, `custom`, is the user's own what-if in their own words.");
   p("### The forced distant analogy, after Boden's transformational creativity");
   p("Margaret Boden describes three ways to be creative: combining familiar ideas, exploring a known style, and changing a rule of the style itself (transformational). Asked plainly, a model explores the busiest part of the product category. Forcing it to borrow a working principle from a distant domain changes the space it searches. Three rules: the domain must be far from the product; borrow how the thing works, not how it looks; and say what was borrowed (the `analogy` field) so it can be checked.");
   p("### Desirability, feasibility and viability (design thinking)");
-  p("Three questions every option must answer: do people want it, can it be made, and does the money work.");
-  p("### Market need: Drucker's seven sources of innovation");
-  p("Each Shark names the source an idea taps, or says there is no clear source:", ...DRUCKER_SOURCES.filter((d) => d.id !== "none").map((d, k) => `${k + 1}. ${d.label} (\`${d.id}\`)`));
-  p("### Novelty: Boden's levels of creativity");
-  p(...BODEN_LEVELS.map((b) => `- **${b.label}** (\`${b.id}\`): ${b.gloss}`));
+  p("Three questions every option must answer: do people want it, does the money work, and can it be made. These are the only three lenses the Sharks score, each from 1 to 10.");
+  p("### The three call-outs");
+  p("Worked out in code from the scores and the measured novelty, never by a model: **most novel** (the highest measured novelty index), **most practical** (the highest average of feasibility and viability) and **most integrated** (the best-balanced idea: the highest lowest-lens average, so nothing is weak).");
   p("### The Contrarian rule");
-  p(`One Shark is mandatory and has one job: to penalise anything generic or close to the baseline. It is shown the measured novelty index and takes 0 to 10 points off. Total = the sum of the five lens averages (out of ${TOTAL_MAX}) minus that penalty, never below 0. A split is two Sharks 3 or more points apart on one lens.`);
+  p(`One Shark is mandatory and has one job: to penalise anything generic or close to the baseline. It is shown the measured novelty index and takes 0 to 10 points off. Total = the sum of the three lens averages (out of ${TOTAL_MAX}) minus that penalty, never below 0. A split is two Sharks 3 or more points apart on one lens.`);
   if (input.frameworks.trim()) p("### The scoring guide the Sharks are given", fence(input.frameworks, "text"));
 
   p("## The Shark panel");
-  p("Four simulated judges. They are invented characters, and every past deal is fictional. Each profile below is built from the knowledge graph and given to the model that plays that Shark.");
-  p("| Shark | Role | Looks at |", "|---|---|---|", ...TANK_SHARKS.map((sh) => `| ${sh.name} | ${sh.role}${sh.contrarian ? " (mandatory)" : ""} | ${sh.focus} |`));
+  p(`Four simulated cartoon judges with their own names. Each one's judging style is modelled on a real investor's public investing record; every deal and rule in a profile is paraphrased from a published source, and the model is told to speak only as the cartoon character. ${SHARK_DISCLAIMER} Each profile below is built from the knowledge graph and given to the model that plays that Shark.`);
+  p("| Shark | Role | Looks at | Modelled on |", "|---|---|---|---|", ...TANK_SHARKS.map((sh) => `| ${sh.name} | ${sh.role}${sh.contrarian ? " (mandatory)" : ""} | ${sh.focus} | ${modelledOnLine(sh.id)} |`));
   for (const persona of input.personas) p(`### ${md(persona.name)}, ${md(persona.role)}`, fence(persona.text, "text"));
 
   p("## How novelty is measured");

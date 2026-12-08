@@ -16,7 +16,7 @@ const TAKEAWAYS = [
   },
   {
     title: "Proof of distance",
-    text: "A map of how far each idea sits from the average answer, and how much more varied your set is than the plain-prompt set.",
+    text: "A novelty number for every idea: how far it sits from the average answer, measured against what any AI suggests.",
   },
   {
     title: "A matched pair to print",
@@ -87,8 +87,8 @@ export default function Landing() {
               <p className="dt-label">The problem</p>
               <h2 className={`mt-3 ${H2}`}>Every model gives the same answer.</h2>
               <p className="mt-5 text-lg text-mist-hi">
-                A language model answers with what is most likely. Ask three different models for a herb pot and you get three self-watering herb pots. A better prompt
-                does not fix this. What does is a process that makes the model, and you, do something a little foolish on purpose, and then checks whether it worked.
+                A language model answers with what is most likely. Ask three different models for a device to look after an elderly parent and you get three check-in speakers. A better prompt
+                does not fix this. What does is a process that makes the model, and you, explore a playful what-if on purpose, and then checks whether it worked.
               </p>
             </div>
             <AverageFigure />
@@ -98,7 +98,7 @@ export default function Landing() {
         {/* ---------- How it works ---------- */}
         <section id="how" className={`${WRAP} scroll-mt-8 py-20 lg:py-24`}>
           <p className="dt-label">How it works</p>
-          <h2 className={`mt-3 ${H2}`}>Seven stages, each built on one idea about creativity.</h2>
+          <h2 className={`mt-3 ${H2}`}>Six stages, each built on one idea about creativity.</h2>
           <ol className="mt-12 grid gap-x-12 sm:grid-cols-2">
             {STAGES.map((st) => (
               <li key={st.id} className="flex gap-5 border-t border-line py-6">

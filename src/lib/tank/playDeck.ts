@@ -1,4 +1,4 @@
-// Stage 2 (Play) helpers that need no server: the words a rule-break card is filled from, drawing
+// Stage 2 (Explore) helpers that need no server: the words a what-if card is filled from, drawing
 // a hand from the deck, drawing wild-card personas, and the checks a model's reply must pass.
 // Pure functions (no "server-only"), so the browser and the tests can import them.
 import { PERSONA_DECK, PERSONA_REALMS, type DeckPersona, type PersonaRealm } from "../../../config/tank/personas";
@@ -83,11 +83,11 @@ function lowerFirst(t: string): string {
 }
 
 export interface BriefSlots {
-  user: string; // "people in small city flats who cook at home"
-  problem: string; // "Supermarket herb pots die within two weeks"
-  place: string; // "a narrow kitchen windowsill about 12 cm deep"
-  constraints: string[]; // as written: "No electronics or batteries"
-  budget: string; // "First batch of 300 units for under SGD 4,000"
+  user: string; // "adults whose elderly parent lives alone in a flat across town"
+  problem: string; // "They cannot tell from afar whether their parent's day is going normally"
+  place: string; // "the parent's kitchen and living room"
+  constraints: string[]; // as written: "No monthly subscription"
+  budget: string; // "First batch of 300 units for under SGD 12,000"
 }
 
 /** Short phrases taken from the brief's own words, ready to drop into a card template. */
