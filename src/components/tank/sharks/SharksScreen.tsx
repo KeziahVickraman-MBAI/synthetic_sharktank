@@ -3,10 +3,11 @@
 // introduction ("Meet the Sharks", with the Contrarian emerging). After it: the panel's pick, one
 // ranked list with totals out of 30, the three call-outs, the biggest disagreements and each
 // idea's four verdicts.
+import JudgePicker, { useJudge } from "./JudgePicker";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Crown, RotateCcw, Undo2 } from "lucide-react";
-import { TANK_SHARKS } from "../../../../config/tank/sharks";
+import { TANK_SHARKS, tankShark } from "../../../../config/tank/sharks";
 import { stagePath } from "@/lib/tank/flow";
 import { panelOptions, panelProgress, readPanel, type PanelOptions } from "@/lib/tank/panel";
 import { ideaById, shortlist, TOTAL_MAX, type Idea, type PanelState, type TankSession } from "@/lib/tank/types";
@@ -188,7 +189,8 @@ function Pick({ session, panel }: { session: TankSession; panel: PanelState }) {
 }
 
 export default function SharksScreen() {
-  const { session, call, busy, refresh } = useTank();
+  const { session, status, call, busy, refresh } = useTank();
+  const [judge, setJudge] = useJudge(session, status);
   const [control, setControl] = useState(true);
   const [confirmAgain, setConfirmAgain] = useState(false);
   // Panels stored before the move to three lenses are ranked again on the three (panel.ts).
@@ -208,7 +210,7 @@ export default function SharksScreen() {
 
   const run = (force: boolean) => {
     setConfirmAgain(false);
-    call("panel", { action: "run", control, force }, { key: RUN_KEY }).catch(() => {});
+    call("panel", { action: "run", control, force, judge }, { key: RUN_KEY }).catch(() => {});
   };
 
   return (
@@ -217,10 +219,9 @@ export default function SharksScreen() {
 
       {!opts ? (
         <Panel tone="solid">
-          <p className="text-foam">Shortlist at least one idea before bringing in the Sharks.</p>
+          <p className="text-foam">Keep at least one idea before bringing in the Sharks.</p>
           <p className="mt-2 text-sm text-mist">
-            Shortlist ideas in the <Link className="dt-link" href={stagePath(session.id, "tree")}>Idea Tree</Link>, on the <Link className="dt-link" href={stagePath(session.id, "map")}>divergence map</Link> or in the{" "}
-            <Link className="dt-link" href={stagePath(session.id, "studio")}>prototype studio</Link>.
+            Keep ideas on the <Link className="dt-link" href={stagePath(session.id, "generate")}>Ideas</Link> stage.
           </p>
         </Panel>
       ) : judging ? (
@@ -238,12 +239,13 @@ export default function SharksScreen() {
             <ControlSwitch on={control} onChange={setControl} opts={opts} />
           </section>
           <MeetThePanel />
+          <JudgePicker value={judge} onChange={setJudge} status={status} />
           <div className="flex flex-wrap items-center gap-4">
             <Button variant="primary" size="lg" onClick={() => run(false)}>
               Bring in the Sharks
             </Button>
             <p className="text-sm text-mist">
-              {opts.options.length} option{opts.options.length === 1 ? "" : "s"}, four Sharks, three lenses each.{session.mode === "demo" ? " This is a sample run: the verdicts are scripted, not written by a model." : ""}
+              {opts.options.length} option{opts.options.length === 1 ? "" : "s"}, four Sharks, three lenses each.
             </p>
           </div>
         </>
@@ -252,6 +254,11 @@ export default function SharksScreen() {
           <div className="flex flex-wrap items-center gap-3 text-sm text-mist">
             {panel.demo || !panel.provider ? <Badge tone="outline">Sample verdicts: scripted, not written by a model</Badge> : (<><span>Judged by</span><ModelChip provider={panel.provider} model={panel.model} /><span className="dt-num">{panel.model}</span></>)}
             <span>Blind: the Sharks saw each idea&apos;s content only, never which model or which set it came from.</span>
+            {!!panel.sample_sharks?.length && (
+              <span className="text-coral">
+                {panel.sample_sharks.map((id) => tankShark(id).name).join(", ")}: sample verdict{panel.sample_sharks.length > 1 ? "s" : ""}, because the model&apos;s reply failed the checks twice.
+              </span>
+            )}
           </div>
           <Pick session={session} panel={panel} />
           <RankedList session={session} panel={panel} />
@@ -265,6 +272,7 @@ export default function SharksScreen() {
               Running the panel again replaces the current verdicts{session.winner ? " and clears the idea you crowned" : ""}. Use it after you change which ideas you kept.
             </p>
             <ControlSwitch on={control} onChange={setControl} opts={opts} />
+            <JudgePicker value={judge} onChange={setJudge} status={status} />
             {confirmAgain ? (
               <div className="flex flex-wrap gap-3">
                 <Button variant="danger" onClick={() => run(true)}>

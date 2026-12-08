@@ -13,6 +13,7 @@ import { Score } from "@/components/ui/score";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import IdeaThumb from "@/components/tank/IdeaThumb";
 import { SharkBadge } from "@/components/tank/SharkPortrait";
+import SharkCaseBook from "./SharkCaseBook";
 
 interface Props {
   session: TankSession;
@@ -191,6 +192,7 @@ function VerdictCard({ e, splits }: { e: SharkEvaluation; splits: PanelSplit[] }
         <span className="block text-xs text-mist-hi">Tough question</span>
         {e.question}
       </p>
+      <SharkCaseBook sharkId={e.shark_id} verdict={e.verdict} />
     </article>
   );
 }

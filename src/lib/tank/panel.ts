@@ -50,11 +50,22 @@ export function panelOptions(s: TankSession, withControl = true): PanelOptions {
 
 // ---------- one Shark's reply ----------
 
+/** A verdict must say something: at least two sentences and this many words. */
+export const VERDICT_MIN_WORDS = 15;
+/** At or below this measured novelty index, the Contrarian may not take nothing off. */
+export const GENERIC_INDEX = 35;
+const sentences = (t: string) => t.split(/(?<=[.?!])\s+(?=\S)/).filter((x) => /\w/.test(x)).length;
+const words = (t: string) => t.split(/\s+/).filter((w) => /\w/.test(w)).length;
+
 /**
  * Checks beyond the schema, in words the model can act on: every option number exactly once,
- * every score from 1 to 10, and (for the Contrarian) a penalty from 0 to 10. Null when fine.
+ * every score from 1 to 10, and (for the Contrarian) a penalty from 0 to 10. Then the quality
+ * checks that send a lazy reply back once with feedback: a verdict of at least two sentences and
+ * 15 words, a question that ends in a question mark, and, for the Contrarian, some points off any
+ * option whose measured novelty index is 35 or below (`novelty`, one entry per option, null when
+ * not measured). Null when fine.
  */
-export function checkSharkReply(reply: SharkReply, count: number, contrarian: boolean): string | null {
+export function checkSharkReply(reply: SharkReply, count: number, contrarian: boolean, novelty: (number | null | undefined)[] = []): string | null {
   const seen = new Map<number, number>();
   for (const e of reply.evaluations) seen.set(e.option, (seen.get(e.option) ?? 0) + 1);
   const wanted = Array.from({ length: count }, (_, k) => k + 1);
@@ -77,6 +88,13 @@ export function checkSharkReply(reply: SharkReply, count: number, contrarian: bo
     if (contrarian && (!Number.isInteger(e.generic_penalty) || e.generic_penalty < 0 || e.generic_penalty > PENALTY_MAX)) {
       return `Option ${e.option}: generic_penalty is ${e.generic_penalty}. It must be a whole number from 0 to ${PENALTY_MAX}.`;
     }
+  }
+  for (const e of [...reply.evaluations].sort((a, b) => a.option - b.option)) {
+    const verdict = e.verdict.trim();
+    if (sentences(verdict) < 2 || words(verdict) < VERDICT_MIN_WORDS) return `Option ${e.option}: the verdict "${verdict.slice(0, 80)}" is too short. Write two full sentences (at least ${VERDICT_MIN_WORDS} words) in your own voice about this idea's own features, and say whether you are in or out.`;
+    if (!e.question.trim().endsWith("?")) return `Option ${e.option}: the question "${e.question.trim().slice(0, 80)}" is not a question. Ask one tough question the seller must answer, ending with a question mark.`;
+    const index = novelty[e.option - 1];
+    if (contrarian && typeof index === "number" && index <= GENERIC_INDEX && e.generic_penalty === 0) return `Option ${e.option} has a measured novelty index of ${Math.round(index)} of 100, inside the baseline cluster (${GENERIC_INDEX} or below), but your generic_penalty is 0. Take points off: about 6 to 10 for an idea this close to the obvious answer, and name the existing product it resembles.`;
   }
   return null;
 }

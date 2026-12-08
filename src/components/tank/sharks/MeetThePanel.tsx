@@ -8,11 +8,12 @@
 import { motion, useReducedMotion } from "motion/react";
 import { LENS_FRAMEWORKS, FRAMEWORK_SOURCES } from "../../../../config/tank/frameworks";
 import { modelledOnLine, SHARK_DISCLAIMER, TANK_SHARKS, type TankShark } from "../../../../config/tank/sharks";
-import { allPersonas, DEAL_STANCE_WORDS, graphStats, type SharkPersona } from "@/lib/tank/sharks";
+import { allPersonas, caseStats, DEAL_STANCE_WORDS, graphStats, type SharkPersona } from "@/lib/tank/sharks";
 import { TOTAL_MAX } from "@/lib/tank/types";
 import { EASE } from "@/components/ui/motion";
 import { FinMark } from "@/components/tank/Fin";
 import { SharkPortrait } from "@/components/tank/SharkPortrait";
+import SharkCaseBook from "./SharkCaseBook";
 
 function IntroTile({ shark }: { shark: TankShark }) {
   return (
@@ -22,6 +23,7 @@ function IntroTile({ shark }: { shark: TankShark }) {
       <p className={`text-sm ${shark.contrarian ? "text-coral" : "text-mist"}`}>{shark.role}</p>
       <p className="mt-3 text-foam">{shark.intro}</p>
       <p className="mt-3 text-sm text-mist">{modelledOnLine(shark.id)}</p>
+      <SharkCaseBook sharkId={shark.id} className="mt-4" />
     </div>
   );
 }
@@ -161,6 +163,7 @@ function Record({ p }: { p: SharkPersona }) {
 export function PanelRecord() {
   const personas = allPersonas();
   const stats = graphStats();
+  const book = caseStats();
   return (
     <details className="rounded-xl border border-line bg-navy p-6">
       <summary className="cursor-pointer text-xl font-semibold text-foam">How the Sharks judge, and the record behind each one</summary>
@@ -189,6 +192,10 @@ export function PanelRecord() {
           <p className="text-sm text-mist">
             Each Shark&apos;s style is loaded from a knowledge graph of <span className="dt-num text-foam">{stats.nodes}</span> entries ({stats.byType.past_deal} deals, {stats.byType.investment_style} ways of deciding, {stats.byType.expertise} areas of expertise, {stats.byType.pet_hate} pet hates), paraphrased from{" "}
             <span className="dt-num text-foam">{stats.sources}</span> published pages read on {stats.researched}. Each entry links to its source. The reading after each deal is ours, not the investor&apos;s. {SHARK_DISCLAIMER}
+          </p>
+          <p className="text-sm text-mist">
+            Each Shark also judges by a case book: <span className="dt-num text-foam">{book.cases}</span> real, publicly reported pitch decisions and <span className="dt-num text-foam">{book.rules}</span> judging rules read from them, linked to{" "}
+            <span className="dt-num text-foam">{book.sources}</span> published pages. Open a Shark&apos;s record on its tile or under its verdict to see the rules and the cases.
           </p>
           <div className="space-y-3">
             {personas.map((p) => (

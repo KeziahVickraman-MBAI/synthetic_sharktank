@@ -1,0 +1,2600 @@
+{
+  "meta": {
+    "title": "The Sharks' case books: real, publicly reported pitch decisions, and the judging rules drawn from them",
+    "version": "1.0",
+    "grounded": true,
+    "disclaimer": "A simulation for a class project. Not affiliated with or endorsed by the people named; nothing here is a real statement by them.",
+    "note": "Every case is a real, publicly reported Shark Tank (US) decision by the investor a Shark is modelled on, paraphrased from the page given as its source. The reason is what the investor said publicly, as the source reports it, in our words; nothing is quoted. The rules are this project's reading of the cases, not something the investors said. A Shark is a cartoon character and never speaks as, or for, the person.",
+    "researched": "2026-12-09",
+    "decisions": {
+      "backed": "made a deal on air",
+      "passed": "went out",
+      "offer_declined": "made an offer the founders turned down",
+      "lost_out": "made an offer and the founders took another Shark's"
+    },
+    "features": "See RULE_FEATURES in src/lib/tank/ideaReading.ts for how each rule's feature is read from an idea."
+  },
+  "cases": [
+    {
+      "id": "parks-scrub-daddy",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "Scrub Daddy",
+      "what": "A smiley-faced kitchen sponge.",
+      "year": "2012",
+      "decision": "backed",
+      "terms": "$200,000 for 20%",
+      "reason": "She backed a cheap everyday kitchen product that shows what it does in seconds, and sold it on QVC the next day.",
+      "outcome": "Lori Greiner put in $200,000 for 20%. The next day she and the founder sold 42,000 sponges in under seven minutes on QVC, and total revenue passed $100 million by January 2017.",
+      "tags": [
+        "kitchen",
+        "cleaning",
+        "retail-demo",
+        "tv-shopping",
+        "problem-solver",
+        "mass-market"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Scrub_Daddy",
+      "graph_deal": "deal_scrub_daddy"
+    },
+    {
+      "id": "parks-squatty-potty",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "Squatty Potty",
+      "what": "A bathroom footstool.",
+      "year": "Listed by CNBC in 2019",
+      "decision": "backed",
+      "terms": "$350,000 for 10%",
+      "reason": "She backed a simple bathroom product that solves an everyday problem and could be explained and shown quickly.",
+      "outcome": "CNBC lists the deal as $350,000 for 10% with Lori Greiner and lifetime sales of $164 million by September 2019.",
+      "tags": [
+        "bathroom",
+        "problem-solver",
+        "mass-market",
+        "retail-demo",
+        "story"
+      ],
+      "source": "https://www.cnbc.com/2019/10/14/best-selling-shark-tank-products.html",
+      "graph_deal": "deal_squatty_potty"
+    },
+    {
+      "id": "parks-simply-fit-board",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "Simply Fit Board",
+      "what": "A balance-board workout tool.",
+      "year": "Listed by CNBC in 2019",
+      "decision": "backed",
+      "terms": "$125,000 for 20%",
+      "reason": "She backed a low-priced, easy-to-demonstrate fitness product for a mass audience.",
+      "outcome": "CNBC lists the deal as $125,000 for 20% with Lori Greiner and lifetime sales of $160 million by September 2019.",
+      "tags": [
+        "fitness",
+        "mass-market",
+        "retail-demo",
+        "tv-shopping",
+        "price"
+      ],
+      "source": "https://www.cnbc.com/2019/10/14/best-selling-shark-tank-products.html",
+      "graph_deal": "deal_simply_fit"
+    },
+    {
+      "id": "parks-sleep-styler",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "Sleep Styler",
+      "what": "Heat-free hair rollers worn overnight.",
+      "year": "Listed by CNBC in 2019",
+      "decision": "backed",
+      "terms": "$75,000 for 25%",
+      "reason": "She backed a product whose benefit, styled hair without heat, can be shown on screen.",
+      "outcome": "CNBC lists the deal as $75,000 for 25% with Lori Greiner and lifetime sales of $100 million by September 2019.",
+      "tags": [
+        "beauty",
+        "bedroom",
+        "retail-demo",
+        "tv-shopping",
+        "problem-solver"
+      ],
+      "source": "https://www.cnbc.com/2019/10/14/best-selling-shark-tank-products.html",
+      "graph_deal": "deal_sleep_styler"
+    },
+    {
+      "id": "parks-phonesoap",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "PhoneSoap",
+      "what": "A box that cleans a phone with ultraviolet light.",
+      "year": "Season 6",
+      "decision": "backed",
+      "terms": "$300,000 for 10%",
+      "reason": "She backed a gadget that could be shown on QVC and placed in big-box stores.",
+      "outcome": "The founders took Lori Greiner's offer of $300,000 for 10% in preference to an offer from Mark Cuban. The product was then sold on QVC and placed in Bed Bath & Beyond stores.",
+      "tags": [
+        "gadget",
+        "consumer-tech",
+        "cleaning",
+        "health-claim",
+        "retail-demo",
+        "tv-shopping"
+      ],
+      "source": "https://www.slashgear.com/1686484/what-happened-phonesoap-shark-tank-season-6/",
+      "graph_deal": "deal_phonesoap"
+    },
+    {
+      "id": "parks-fizzics",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "Fizzics",
+      "what": "A countertop dispenser that pours canned or bottled beer like draft.",
+      "year": "Season 8",
+      "decision": "backed",
+      "terms": "$2 million for 16.67%",
+      "reason": "The taste test impressed every Shark, and she backed it with Mark Cuban.",
+      "outcome": "Every Shark was impressed by the taste test. Mark Cuban and Lori Greiner did the deal at $2 million for 16.67%; Daymond John and Barbara Corcoran dropped out over the high valuation and the founder's manner. The product sold out repeatedly on QVC, but the company filed for Chapter 11 bankruptcy in 2019.",
+      "tags": [
+        "kitchen",
+        "drink",
+        "gadget",
+        "hardware",
+        "valuation",
+        "tv-shopping"
+      ],
+      "source": "https://www.looper.com/1039764/whatever-happened-to-fizzics-after-shark-tank/",
+      "graph_deal": "deal_fizzics"
+    },
+    {
+      "id": "parks-breathometer",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "Breathometer",
+      "what": "A breath-alcohol sensor that plugs into a smartphone.",
+      "year": "2013",
+      "decision": "backed",
+      "terms": "$1 million for 30%",
+      "reason": "She invested with the rest of the panel; the device's accuracy claims were later found by the FTC to be unsupported.",
+      "outcome": "All five Sharks on the panel invested together, $1 million for 30%. In 2017 the company settled with the US Federal Trade Commission, which charged that the device often under-reported and that the accuracy claims in its marketing were false; the app was shut down and buyers were offered refunds. Mark Cuban later called it his worst loss on the show.",
+      "tags": [
+        "sensor",
+        "app-dependent",
+        "health-claim",
+        "accuracy",
+        "consumer-tech",
+        "safety"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Breathometer",
+      "also_source": "https://techcrunch.com/2022/07/22/mark-cuban-hasnt-profited-from-his-shark-tank-investments",
+      "graph_deal": "deal_breathometer"
+    },
+    {
+      "id": "parks-doorbot",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "DoorBot (later Ring)",
+      "what": "A video doorbell that sends the picture to a phone.",
+      "year": "2013",
+      "decision": "passed",
+      "terms": "",
+      "reason": "She made no offer.",
+      "outcome": "The founder asked for $700,000 at a $7 million valuation. Kevin O'Leary made the only offer, which was turned down. Mark Cuban, Lori Greiner and Daymond John made no offer. Cuban has since said he has an aversion to companies that need to raise hundreds of millions of dollars and would pass again; O'Leary has said the valuation was too high for that stage. Amazon bought the company in 2018.",
+      "tags": [
+        "smart-home",
+        "camera",
+        "security",
+        "app-dependent",
+        "capital-heavy",
+        "valuation",
+        "hardware"
+      ],
+      "source": "https://www.cnbc.com/2018/03/05/mark-cuban-on-shark-tank-reject-ring.html",
+      "also_source": "https://en.wikipedia.org/wiki/Ring_(company)",
+      "graph_deal": "deal_doorbot"
+    },
+    {
+      "id": "bucks-wicked-good-cupcakes",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "Wicked Good Cupcakes",
+      "what": "Cupcakes sold in jars, shipped by post.",
+      "year": "Season 4",
+      "decision": "backed",
+      "terms": "",
+      "reason": "He put money in for a per-unit royalty, not equity, so the money came back from every unit sold.",
+      "outcome": "Kevin O'Leary put in $75,000 for a royalty, not equity: $1 for every cupcake sold until the money was repaid, then a lower royalty per cupcake after that. CNBC reports sales grew from $150,000 at taping to $10 million within three years.",
+      "tags": [
+        "food",
+        "royalty",
+        "e-commerce",
+        "direct-to-consumer",
+        "margin"
+      ],
+      "source": "https://en.wikipedia.org/wiki/List_of_Shark_Tank_investments",
+      "also_source": "https://www.cnbc.com/2022/09/07/kevin-oleary-best-shark-tank-investments-women-led-startups.html",
+      "graph_deal": "deal_wicked_good"
+    },
+    {
+      "id": "bucks-groovebook",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "GrooveBook",
+      "what": "A subscription app that prints a phone's photos as a monthly book.",
+      "year": "Season 5",
+      "decision": "backed",
+      "terms": "$150,000 for 80%",
+      "reason": "He backed a subscription that paid every month, and took a share of licensing profits; he names it among his best deals.",
+      "outcome": "Kevin O'Leary and Mark Cuban put in $150,000 for 80% of licensing profits. Less than a year later the company sold to Shutterfly for $14.5 million, and O'Leary names it among his best deals.",
+      "tags": [
+        "subscription",
+        "app-dependent",
+        "licensing",
+        "margin",
+        "direct-to-consumer"
+      ],
+      "source": "https://www.cnbc.com/2022/09/07/kevin-oleary-best-shark-tank-investments-women-led-startups.html",
+      "also_source": "https://en.wikipedia.org/wiki/List_of_Shark_Tank_investments",
+      "graph_deal": "deal_groovebook"
+    },
+    {
+      "id": "bucks-lovepop",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "Lovepop",
+      "what": "Pop-up greeting cards.",
+      "year": "Listed by CNBC in 2019",
+      "decision": "backed",
+      "terms": "$300,000 for 15%",
+      "reason": "He backed a product with lifetime sales that brought the money back.",
+      "outcome": "CNBC lists the deal as $300,000 for 15% with Kevin O'Leary and lifetime sales of $80 million by September 2019.",
+      "tags": [
+        "brand",
+        "e-commerce",
+        "margin",
+        "mass-market"
+      ],
+      "source": "https://www.cnbc.com/2019/10/14/best-selling-shark-tank-products.html",
+      "graph_deal": "deal_lovepop"
+    },
+    {
+      "id": "bucks-illumibowl",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "Illumibowl",
+      "what": "A motion-activated night light for a toilet bowl.",
+      "year": "Shark Tank",
+      "decision": "backed",
+      "terms": "$100,000 for 15%",
+      "reason": "He closed on a larger stake than the founders asked for in a cheap, simple bathroom gadget.",
+      "outcome": "The founders asked for $100,000 for 15% and closed with Kevin O'Leary at $100,000 for 25%.",
+      "tags": [
+        "bathroom",
+        "lighting",
+        "gadget",
+        "sensor",
+        "price",
+        "problem-solver"
+      ],
+      "source": "https://marketrealist.com/entrepreneurs-project-kevin-o-leary-face-in-toilet-illumibowl-shark-tank",
+      "graph_deal": "deal_illumibowl"
+    },
+    {
+      "id": "bucks-basepaws",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "Basepaws",
+      "what": "A DNA test for cats.",
+      "year": "Shark Tank",
+      "decision": "backed",
+      "terms": "",
+      "reason": "CNBC names it among his successful deals with women-led companies.",
+      "outcome": "CNBC names it among Kevin O'Leary's successful deals with women-led companies.",
+      "tags": [
+        "pets",
+        "health-claim",
+        "e-commerce",
+        "direct-to-consumer"
+      ],
+      "source": "https://www.cnbc.com/2022/09/07/kevin-oleary-best-shark-tank-investments-women-led-startups.html",
+      "graph_deal": "deal_basepaws"
+    },
+    {
+      "id": "bucks-talbott-teas",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "Talbott Teas",
+      "what": "A tea company.",
+      "year": "Shark Tank",
+      "decision": "backed",
+      "terms": "",
+      "reason": "A deal that paid back when Jamba Juice bought the company.",
+      "outcome": "A Kevin O'Leary deal that was later bought by Jamba Juice.",
+      "tags": [
+        "drink",
+        "brand",
+        "consumable"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Kevin_O%27Leary",
+      "graph_deal": "deal_talbott_teas"
+    },
+    {
+      "id": "bucks-breathometer",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "Breathometer",
+      "what": "A breath-alcohol sensor that plugs into a smartphone.",
+      "year": "2013",
+      "decision": "backed",
+      "terms": "$1 million for 30%",
+      "reason": "He invested with the rest of the panel; the device's accuracy claims were later found by the FTC to be unsupported.",
+      "outcome": "All five Sharks on the panel invested together, $1 million for 30%. In 2017 the company settled with the US Federal Trade Commission, which charged that the device often under-reported and that the accuracy claims in its marketing were false; the app was shut down and buyers were offered refunds. Mark Cuban later called it his worst loss on the show.",
+      "tags": [
+        "sensor",
+        "app-dependent",
+        "health-claim",
+        "accuracy",
+        "consumer-tech",
+        "safety"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Breathometer",
+      "also_source": "https://techcrunch.com/2022/07/22/mark-cuban-hasnt-profited-from-his-shark-tank-investments",
+      "graph_deal": "deal_breathometer"
+    },
+    {
+      "id": "bucks-doorbot",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "DoorBot (later Ring)",
+      "what": "A video doorbell that sends the picture to a phone.",
+      "year": "2013",
+      "decision": "offer_declined",
+      "terms": "",
+      "reason": "He made the only offer, which was turned down; he has said the valuation was too high for that stage.",
+      "outcome": "The founder asked for $700,000 at a $7 million valuation. Kevin O'Leary made the only offer, which was turned down. Mark Cuban, Lori Greiner and Daymond John made no offer. Cuban has since said he has an aversion to companies that need to raise hundreds of millions of dollars and would pass again; O'Leary has said the valuation was too high for that stage. Amazon bought the company in 2018.",
+      "tags": [
+        "smart-home",
+        "camera",
+        "security",
+        "app-dependent",
+        "capital-heavy",
+        "valuation",
+        "hardware"
+      ],
+      "source": "https://www.cnbc.com/2018/03/05/mark-cuban-on-shark-tank-reject-ring.html",
+      "also_source": "https://en.wikipedia.org/wiki/Ring_(company)",
+      "graph_deal": "deal_doorbot"
+    },
+    {
+      "id": "sparks-the-comfy",
+      "shark": "sparks",
+      "investor": "Barbara Corcoran",
+      "product": "The Comfy",
+      "what": "A wearable blanket: half blanket, half sweatshirt.",
+      "year": "Shark Tank",
+      "decision": "backed",
+      "terms": "$50,000 for 30%",
+      "reason": "She has said she backed the founders' ambition, not the product.",
+      "outcome": "Barbara Corcoran put in $50,000 for 30%. Fortune reports the company has since made more than $450 million. She has said she backed the founders' ambition, not the product.",
+      "tags": [
+        "apparel",
+        "founder",
+        "story",
+        "mass-market",
+        "direct-to-consumer"
+      ],
+      "source": "https://www.fortune.com/2025/09/25/self-made-millionaire-shark-tank-star-barbara-corcoran-one-trait-determine-business-flop-or-success-red-flag-lose-money",
+      "graph_deal": "deal_the_comfy"
+    },
+    {
+      "id": "sparks-cousins-maine-lobster",
+      "shark": "sparks",
+      "investor": "Barbara Corcoran",
+      "product": "Cousins Maine Lobster",
+      "what": "A lobster food truck business.",
+      "year": "Season 4",
+      "decision": "backed",
+      "terms": "$55,000 for 15%",
+      "reason": "She backed the founders and the brand they were building.",
+      "outcome": "Barbara Corcoran put in $55,000 for 15%. CNBC lists lifetime sales of $65 million by September 2019.",
+      "tags": [
+        "food",
+        "founder",
+        "brand",
+        "story"
+      ],
+      "source": "https://www.cnbc.com/2019/10/14/best-selling-shark-tank-products.html",
+      "graph_deal": "deal_cousins_lobster"
+    },
+    {
+      "id": "sparks-bombas",
+      "shark": "sparks",
+      "investor": "Daymond John",
+      "product": "Bombas",
+      "what": "A sock company.",
+      "year": "Season 6",
+      "decision": "backed",
+      "terms": "$200,000 for 17.5%",
+      "reason": "He backed a brand with a giving story that buyers repeat.",
+      "outcome": "Daymond John put in $200,000 for 17.5%. CNBC ranked it the best-selling Shark Tank product in 2019, with lifetime sales of $225 million.",
+      "tags": [
+        "apparel",
+        "brand",
+        "story",
+        "direct-to-consumer",
+        "e-commerce"
+      ],
+      "source": "https://www.cnbc.com/2019/10/14/best-selling-shark-tank-products.html",
+      "also_source": "https://en.wikipedia.org/wiki/List_of_Shark_Tank_investments",
+      "graph_deal": "deal_bombas"
+    },
+    {
+      "id": "sparks-mission-belt",
+      "shark": "sparks",
+      "investor": "Daymond John",
+      "product": "Mission Belt",
+      "what": "A belt company.",
+      "year": "Season 4",
+      "decision": "backed",
+      "terms": "$50,000 for 37.5%",
+      "reason": "He backed a branded everyday product with a clear buyer.",
+      "outcome": "Daymond John put in $50,000 for 37.5%.",
+      "tags": [
+        "apparel",
+        "brand",
+        "story",
+        "direct-to-consumer"
+      ],
+      "source": "https://en.wikipedia.org/wiki/List_of_Shark_Tank_investments",
+      "graph_deal": "deal_mission_belt"
+    },
+    {
+      "id": "sparks-bubbas-q",
+      "shark": "sparks",
+      "investor": "Daymond John",
+      "product": "Bubba's Q",
+      "what": "Boneless barbecue ribs.",
+      "year": "Season 5",
+      "decision": "backed",
+      "terms": "$300,000 for 30%",
+      "reason": "He took equity and the licensing rights, his usual route to growing a brand.",
+      "outcome": "Daymond John put in $300,000 for 30% and the licensing rights.",
+      "tags": [
+        "food",
+        "licensing",
+        "brand",
+        "founder"
+      ],
+      "source": "https://en.wikipedia.org/wiki/List_of_Shark_Tank_investments",
+      "graph_deal": "deal_bubbas_q"
+    },
+    {
+      "id": "sparks-breathometer",
+      "shark": "sparks",
+      "investor": "Daymond John",
+      "product": "Breathometer",
+      "what": "A breath-alcohol sensor that plugs into a smartphone.",
+      "year": "2013",
+      "decision": "backed",
+      "terms": "$1 million for 30%",
+      "reason": "He invested with the rest of the panel; the device's accuracy claims were later found by the FTC to be unsupported.",
+      "outcome": "All five Sharks on the panel invested together, $1 million for 30%. In 2017 the company settled with the US Federal Trade Commission, which charged that the device often under-reported and that the accuracy claims in its marketing were false; the app was shut down and buyers were offered refunds. Mark Cuban later called it his worst loss on the show.",
+      "tags": [
+        "sensor",
+        "app-dependent",
+        "health-claim",
+        "accuracy",
+        "consumer-tech",
+        "safety"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Breathometer",
+      "also_source": "https://techcrunch.com/2022/07/22/mark-cuban-hasnt-profited-from-his-shark-tank-investments",
+      "graph_deal": "deal_breathometer"
+    },
+    {
+      "id": "sparks-fizzics",
+      "shark": "sparks",
+      "investor": "Barbara Corcoran and Daymond John",
+      "product": "Fizzics",
+      "what": "A countertop dispenser that pours canned or bottled beer like draft.",
+      "year": "Season 8",
+      "decision": "passed",
+      "terms": "",
+      "reason": "Both dropped out over the high valuation and the founder's manner, despite the taste test.",
+      "outcome": "Every Shark was impressed by the taste test. Mark Cuban and Lori Greiner did the deal at $2 million for 16.67%; Daymond John and Barbara Corcoran dropped out over the high valuation and the founder's manner. The product sold out repeatedly on QVC, but the company filed for Chapter 11 bankruptcy in 2019.",
+      "tags": [
+        "kitchen",
+        "drink",
+        "gadget",
+        "hardware",
+        "valuation",
+        "tv-shopping"
+      ],
+      "source": "https://www.looper.com/1039764/whatever-happened-to-fizzics-after-shark-tank/",
+      "graph_deal": "deal_fizzics"
+    },
+    {
+      "id": "sparks-doorbot",
+      "shark": "sparks",
+      "investor": "Daymond John",
+      "product": "DoorBot (later Ring)",
+      "what": "A video doorbell that sends the picture to a phone.",
+      "year": "2013",
+      "decision": "passed",
+      "terms": "",
+      "reason": "He made no offer.",
+      "outcome": "The founder asked for $700,000 at a $7 million valuation. Kevin O'Leary made the only offer, which was turned down. Mark Cuban, Lori Greiner and Daymond John made no offer. Cuban has since said he has an aversion to companies that need to raise hundreds of millions of dollars and would pass again; O'Leary has said the valuation was too high for that stage. Amazon bought the company in 2018.",
+      "tags": [
+        "smart-home",
+        "camera",
+        "security",
+        "app-dependent",
+        "capital-heavy",
+        "valuation",
+        "hardware"
+      ],
+      "source": "https://www.cnbc.com/2018/03/05/mark-cuban-on-shark-tank-reject-ring.html",
+      "also_source": "https://en.wikipedia.org/wiki/Ring_(company)",
+      "graph_deal": "deal_doorbot"
+    },
+    {
+      "id": "snarks-luminaid",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "LuminAID",
+      "what": "A solar-powered inflatable light.",
+      "year": "Shark Tank",
+      "decision": "backed",
+      "terms": "$200,000 for 15%",
+      "reason": "Every Shark offered; the founders took his offer for a simple solar light whose parts already do the job.",
+      "outcome": "The founders received offers from all five Sharks and accepted Mark Cuban's: $200,000 for 15%.",
+      "tags": [
+        "lighting",
+        "battery",
+        "outdoor",
+        "gadget",
+        "hardware",
+        "safety"
+      ],
+      "source": "https://en.wikipedia.org/wiki/LuminAID",
+      "graph_deal": "deal_luminaid"
+    },
+    {
+      "id": "snarks-beatbox-beverages",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "BeatBox Beverages",
+      "what": "A drinks company.",
+      "year": "Season 6",
+      "decision": "backed",
+      "terms": "$1 million for one-third",
+      "reason": "He made one of his largest deals on the show.",
+      "outcome": "Mark Cuban put in $1 million for one-third of the company, one of his three largest deals on the show.",
+      "tags": [
+        "drink",
+        "brand",
+        "founder",
+        "mass-market"
+      ],
+      "source": "https://en.wikipedia.org/wiki/List_of_Shark_Tank_investments",
+      "also_source": "https://en.wikipedia.org/wiki/Mark_Cuban",
+      "graph_deal": "deal_beatbox"
+    },
+    {
+      "id": "snarks-groovebook",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "GrooveBook",
+      "what": "A subscription app that prints a phone's photos as a monthly book.",
+      "year": "Season 5",
+      "decision": "backed",
+      "terms": "$150,000 for 80% of the rights to license GrooveBook as a service to other companies (with Kevin O'Leary)",
+      "reason": "He was won over by the groove in the book's spine, which made bulk mailing cheap; he called that the real value of the business. He wanted the rights to sell it as a service to other companies, leaving the founders their consumer subscription business.",
+      "outcome": "Kevin O'Leary and Mark Cuban put in $150,000 for 80% of licensing profits. Less than a year later the company sold to Shutterfly for $14.5 million, and O'Leary names it among his best deals.",
+      "tags": [
+        "subscription",
+        "app-dependent",
+        "licensing",
+        "margin",
+        "direct-to-consumer",
+        "software"
+      ],
+      "source": "https://www.cnbc.com/2022/09/07/kevin-oleary-best-shark-tank-investments-women-led-startups.html",
+      "also_source": "https://en.wikipedia.org/wiki/List_of_Shark_Tank_investments",
+      "graph_deal": "deal_groovebook"
+    },
+    {
+      "id": "snarks-fizzics",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "Fizzics",
+      "what": "A countertop dispenser that pours canned or bottled beer like draft.",
+      "year": "Season 8",
+      "decision": "backed",
+      "terms": "$2 million for 16.67%",
+      "reason": "The taste test impressed him and he backed it with Lori Greiner.",
+      "outcome": "Every Shark was impressed by the taste test. Mark Cuban and Lori Greiner did the deal at $2 million for 16.67%; Daymond John and Barbara Corcoran dropped out over the high valuation and the founder's manner. The product sold out repeatedly on QVC, but the company filed for Chapter 11 bankruptcy in 2019.",
+      "tags": [
+        "kitchen",
+        "drink",
+        "gadget",
+        "hardware",
+        "valuation",
+        "tv-shopping"
+      ],
+      "source": "https://www.looper.com/1039764/whatever-happened-to-fizzics-after-shark-tank/",
+      "graph_deal": "deal_fizzics"
+    },
+    {
+      "id": "snarks-breathometer",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "Breathometer",
+      "what": "A breath-alcohol sensor that plugs into a smartphone.",
+      "year": "2013",
+      "decision": "backed",
+      "terms": "$1 million for 30%",
+      "reason": "He invested with the rest of the panel and later called it his worst loss on the show; the FTC found the accuracy claims unsupported.",
+      "outcome": "All five Sharks on the panel invested together, $1 million for 30%. In 2017 the company settled with the US Federal Trade Commission, which charged that the device often under-reported and that the accuracy claims in its marketing were false; the app was shut down and buyers were offered refunds. Mark Cuban later called it his worst loss on the show.",
+      "tags": [
+        "sensor",
+        "app-dependent",
+        "health-claim",
+        "accuracy",
+        "consumer-tech",
+        "safety"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Breathometer",
+      "also_source": "https://techcrunch.com/2022/07/22/mark-cuban-hasnt-profited-from-his-shark-tank-investments",
+      "graph_deal": "deal_breathometer"
+    },
+    {
+      "id": "snarks-doorbot",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "DoorBot (later Ring)",
+      "what": "A video doorbell that sends the picture to a phone.",
+      "year": "2013",
+      "decision": "passed",
+      "terms": "",
+      "reason": "He made no offer and has said he avoids companies that need to raise hundreds of millions of dollars.",
+      "outcome": "The founder asked for $700,000 at a $7 million valuation. Kevin O'Leary made the only offer, which was turned down. Mark Cuban, Lori Greiner and Daymond John made no offer. Cuban has since said he has an aversion to companies that need to raise hundreds of millions of dollars and would pass again; O'Leary has said the valuation was too high for that stage. Amazon bought the company in 2018.",
+      "tags": [
+        "smart-home",
+        "camera",
+        "security",
+        "app-dependent",
+        "capital-heavy",
+        "valuation",
+        "hardware"
+      ],
+      "source": "https://www.cnbc.com/2018/03/05/mark-cuban-on-shark-tank-reject-ring.html",
+      "also_source": "https://en.wikipedia.org/wiki/Ring_(company)",
+      "graph_deal": "deal_doorbot"
+    },
+    {
+      "id": "snarks-zipz",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "Zipz",
+      "what": "Wine sold by the single-serve glass.",
+      "year": "Shark Tank",
+      "decision": "passed",
+      "terms": "",
+      "reason": "He walked away over the $25 million valuation.",
+      "outcome": "Mark Cuban walked away from the pitch over its $25 million valuation.",
+      "tags": [
+        "drink",
+        "valuation",
+        "patent",
+        "consumable"
+      ],
+      "source": "https://www.inc.com/graham-winfrey/why-mark-cuban-passed-on-the-biggest-deal-in-shark-tank-history.html",
+      "graph_deal": "deal_zipz"
+    },
+    {
+      "id": "snarks-phonesoap",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "PhoneSoap",
+      "what": "A box that cleans a phone with ultraviolet light.",
+      "year": "Season 6",
+      "decision": "lost_out",
+      "terms": "",
+      "reason": "He bid, but the founders preferred Lori Greiner's offer and her retail reach.",
+      "outcome": "The founders took Lori Greiner's offer of $300,000 for 10% in preference to an offer from Mark Cuban. The product was then sold on QVC and placed in Bed Bath & Beyond stores.",
+      "tags": [
+        "gadget",
+        "consumer-tech",
+        "cleaning",
+        "health-claim",
+        "retail-demo",
+        "tv-shopping"
+      ],
+      "source": "https://www.slashgear.com/1686484/what-happened-phonesoap-shark-tank-season-6/",
+      "graph_deal": "deal_phonesoap"
+    },
+    {
+      "id": "parks-flora",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "Flora",
+      "what": "A $64 houseplant soil meter that pairs with a free app tracking moisture, temperature and light, with an optional paid app subscription.",
+      "year": "2024",
+      "decision": "backed",
+      "terms": "$300,000 for 15% plus 5% advisory shares and a $2 per-unit royalty until the investment is repaid",
+      "reason": "She was the only Shark to offer and said she backed it because she rated the founder as very smart and likes to invest in smart people; other Sharks were out on the category, and Barbara Corcoran objected to the subscription model.",
+      "outcome": "",
+      "tags": [
+        "sensor",
+        "app-dependent",
+        "subscription",
+        "consumer-tech",
+        "founder",
+        "royalty"
+      ],
+      "source": "https://www.cnbc.com/make-it/2024/02/20/shark-tank-houseplant-startup-flora-used-clever-negotiation-to-get-offer.html"
+    },
+    {
+      "id": "parks-cycloramic",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "Cycloramic",
+      "what": "An iPhone app that uses the phone's own vibration to spin it on its edge and shoot hands-free panoramic photos and video.",
+      "year": "Season 5 (2014)",
+      "decision": "backed",
+      "terms": "$500,000 for 15% (jointly with Mark Cuban)",
+      "reason": "The recap says she loved the ingenuity and the product; she opened at twice the ask, pressed for a quick answer, and then agreed to split the deal 50/50 with Mark Cuban.",
+      "outcome": "The app saw about 8 million downloads in the week after the show, and Carvana bought the company for $22 million in April 2018.",
+      "tags": [
+        "consumer-tech",
+        "app-dependent",
+        "camera",
+        "gadget",
+        "problem-solver"
+      ],
+      "source": "https://www.sharktankblog.com/business/cycloramic/"
+    },
+    {
+      "id": "parks-flexscreen",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "FlexScreen",
+      "what": "A flexible spring-steel window screen that snaps into the frame without tools or fasteners.",
+      "year": "Season 11",
+      "decision": "backed",
+      "terms": "$400,000 cash plus a $400,000 credit line for 10%",
+      "reason": "She saw a big retail product and said it could be one of the best and most successful Shark Tank products ever; she beat a similar cash-plus-credit-line offer from Barbara Corcoran.",
+      "outcome": "FlexScreen reached Home Depot, Lowe's and Menards, licensed its design to window makers, and was later acquired by RiteScreen.",
+      "tags": [
+        "hardware",
+        "problem-solver",
+        "retail-demo",
+        "licensing",
+        "mass-market"
+      ],
+      "source": "https://www.sharktankblog.com/how-flexscreen-impressed-lori-and-scored-a-shark-tank-deal/"
+    },
+    {
+      "id": "parks-peoples-designs-scooping-bowl",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "Peoples Designs scooping bowl",
+      "what": "A kitchen bowl with a built-in moving spatula and drain hole, selling for $24.95 and costing $5.80 to make.",
+      "year": "2017",
+      "decision": "backed",
+      "terms": "$75,000 for 33.3%",
+      "reason": "Despite only about 200 units sold, she called it a better mousetrap that people would respond to; she refused the founder's offer of royalties in place of equity because of the work she would put into selling it.",
+      "outcome": "",
+      "tags": [
+        "kitchen",
+        "gadget",
+        "problem-solver",
+        "margin",
+        "royalty",
+        "retail-demo"
+      ],
+      "source": "https://www.cnbc.com/make-it/2017/05/06/shark-tank-gives-kitchen-gadget-maker-a-deal-despite-soft-sales.html"
+    },
+    {
+      "id": "parks-pristine-sprays",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "Pristine Sprays",
+      "what": "A cleansing spray applied to toilet paper for a more thorough clean.",
+      "year": "2019",
+      "decision": "backed",
+      "terms": "$50,000 for 25%, contingent on a partnership with Squatty Potty",
+      "reason": "She pointed to her Squatty Potty investment, which people had laughed at and which sold heavily at retail, and asked whether Pristine would fit in that arena; she made the deal conditional on teaming up with Squatty Potty.",
+      "outcome": "The founders said website sales rose over 5,600% and Amazon sold out the night the episode aired; the deal was not yet final when the article ran.",
+      "tags": [
+        "bathroom",
+        "consumable",
+        "brand",
+        "mass-market",
+        "e-commerce"
+      ],
+      "source": "https://www.cnbc.com/make-it/2019/01/14/shark-tank-why-pristine-cleansing-butt-spray-got-deal-from-greiner.html"
+    },
+    {
+      "id": "parks-frywall",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "Frywall",
+      "what": "A patented silicone cone that sits inside a saute pan's rim to keep oil spatter in the pan.",
+      "year": "2018",
+      "decision": "backed",
+      "terms": "$100,000 for 10% plus funding for purchase orders through an open-ended line of credit",
+      "reason": "She gave it her golden ticket, saying it goes to her favourite product she had seen, and beat Kevin O'Leary and Daymond John by matching the ask and adding purchase-order funding; the founder said she could get it on TV and into stores.",
+      "outcome": "",
+      "tags": [
+        "kitchen",
+        "gadget",
+        "patent",
+        "problem-solver",
+        "tv-shopping",
+        "retail-demo"
+      ],
+      "source": "https://www.cnbc.com/2018/01/08/shark-tanks-lori-greiner-invests-100000-in-cooking-gadget-frywall.html"
+    },
+    {
+      "id": "parks-keen-home-smart-vent",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "Keen Home Smart Vent",
+      "what": "A smart home air vent that opens and closes room by room to manage heating and cooling.",
+      "year": "Season 6 (2015)",
+      "decision": "lost_out",
+      "terms": "Offered to split Kevin O'Leary's $750,000 loan (8.5% interest) plus 10% equity",
+      "reason": "She first went out because she found the product confusing; she later offered to join Kevin O'Leary's loan offer, but the founders took Robert Herjavec's equity deal.",
+      "outcome": "Robert Herjavec's $750,000 for 13% closed; the company was acquired by ConnectM in 2019 and later appears to have wound down.",
+      "tags": [
+        "smart-home",
+        "hardware",
+        "app-dependent",
+        "retail-demo",
+        "consumer-tech"
+      ],
+      "source": "https://sharktankblog.com/business/keen-home",
+      "also_source": "https://www.slashgear.com/1385116/what-happened-keen-home-smart-vents-shark-tank-season-6"
+    },
+    {
+      "id": "parks-inirv",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "Inirv",
+      "what": "A smartphone-controlled stove shut-off system with smoke, gas and motion sensors to prevent kitchen fires.",
+      "year": "2018",
+      "decision": "passed",
+      "terms": "",
+      "reason": "She liked the product but would not put nearly $1 million into something that was still a prototype.",
+      "outcome": "The company was later sued by its manufacturer, backers complained of missing products, and it rebranded as Ome selling smart stove knobs in 2021.",
+      "tags": [
+        "smart-home",
+        "safety",
+        "sensor",
+        "app-dependent",
+        "capital-heavy",
+        "kitchen"
+      ],
+      "source": "https://www.mashed.com/1034194/what-happened-to-inirv-after-shark-tank"
+    },
+    {
+      "id": "parks-toor",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "Toor",
+      "what": "A smart lockbox opened through a phone app so home buyers can schedule and take unescorted showings.",
+      "year": "Season 8",
+      "decision": "passed",
+      "terms": "",
+      "reason": "She was the first Shark out, saying the business was too early, and she raised concern about strangers entering a home unescorted.",
+      "outcome": "The on-air deal with Kevin O'Leary and Barbara Corcoran never closed; the company shipped first units in 2018 and has since gone inactive.",
+      "tags": [
+        "smart-home",
+        "security",
+        "privacy",
+        "app-dependent",
+        "hardware"
+      ],
+      "source": "https://www.sharktankblog.com/business/toor"
+    },
+    {
+      "id": "parks-geoorbital",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "GeoOrbital",
+      "what": "A $950 replacement front wheel that turns a standard bicycle into an electric bike.",
+      "year": "Season 9 (2017)",
+      "decision": "passed",
+      "terms": "",
+      "reason": "She went out over the price: at $950 a wheel it was too expensive for most consumers.",
+      "outcome": "No Shark made an offer; the wheel reached Amazon, Brookstone and Best Buy but the company later faded and appears to have shut down.",
+      "tags": [
+        "hardware",
+        "consumer-tech",
+        "battery",
+        "price",
+        "mass-market",
+        "outdoor"
+      ],
+      "source": "https://www.slashgear.com/1355701/what-happened-geoorbital-wheel-shark-tank-season-9",
+      "also_source": "https://www.sharktankblog.com/why-lori-said-no-to-geoorbitals-electric-bike-wheel"
+    },
+    {
+      "id": "parks-lovesync",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "LoveSync",
+      "what": "A pair of bedside buttons that light up only when both partners press theirs to signal interest in intimacy, later with a paid app.",
+      "year": "Season 11 (2020)",
+      "decision": "passed",
+      "terms": "",
+      "reason": "She felt the gadget went too far in using technology to replace real conversation between partners.",
+      "outcome": "No Shark invested; the founders added a mobile app in 2020 and still sell the buttons at $249.99.",
+      "tags": [
+        "gadget",
+        "bedroom",
+        "app-dependent",
+        "consumer-tech",
+        "price"
+      ],
+      "source": "https://www.slashgear.com/1822076/what-happened-lovesync-button-shark-tank-season-11"
+    },
+    {
+      "id": "parks-postcard-on-the-run",
+      "shark": "parks",
+      "investor": "Lori Greiner",
+      "product": "Postcard On The Run",
+      "what": "An app that turns smartphone photos into printed postcards mailed to any address.",
+      "year": "Season 5",
+      "decision": "passed",
+      "terms": "",
+      "reason": "She went out because she did not believe the technology was proprietary.",
+      "outcome": "Robert Herjavec invested $300,000 for 10%; the service closed in October 2015.",
+      "tags": [
+        "app-dependent",
+        "software",
+        "competition",
+        "patent",
+        "consumer-tech"
+      ],
+      "source": "https://www.sharktankblog.com/business/postcard-on-the-run/"
+    },
+    {
+      "id": "bucks-woosh",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "Woosh",
+      "what": "A reusable smart air-filter frame that measures airflow, links to smart thermostats and alerts you when the filter media needs changing.",
+      "year": "Season 14 (2022)",
+      "decision": "backed",
+      "terms": "$500,000 for 10% plus a $0.50 royalty per filter in perpetuity (opened at 12.5% plus royalty, raised to 15% when the founder balked at the royalty)",
+      "reason": "He was drawn by the company's licensing talks with large filter manufacturers and a royalty on every replacement filter, but he questioned the valuation once he heard the company was pre-revenue and refused to drop the royalty.",
+      "outcome": "Shark Tank Blog reports the deal did not close; the company later announced a 3M partnership and a Sensi thermostat integration.",
+      "tags": [
+        "smart-home",
+        "sensor",
+        "consumable",
+        "royalty",
+        "licensing",
+        "valuation"
+      ],
+      "source": "https://www.sharktankblog.com/business/woosh/",
+      "also_source": "https://www.slashgear.com/1476966/what-happened-woosh-air-filter-shark-tank-season-14/"
+    },
+    {
+      "id": "bucks-benjilock",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "BenjiLock",
+      "what": "A patented padlock that opens with either a fingerprint or a traditional key.",
+      "year": "Season 9 (2017)",
+      "decision": "backed",
+      "terms": "$200,000 for 15%",
+      "reason": "He saw the patent as something established lock companies would pay to license, so his plan was to broker a royalty-paying licensing deal rather than build a lock brand from scratch.",
+      "outcome": "Within weeks he helped broker a licence with Hampton Products International, which paid a $100,000 advance royalty; further licences followed.",
+      "tags": [
+        "hardware",
+        "security",
+        "patent",
+        "licensing",
+        "royalty",
+        "problem-solver"
+      ],
+      "source": "https://www.cnbc.com/2017/11/30/shark-tank-benjilock-ceo-backed-by-kevin-oleary-gets-a-100000.html",
+      "also_source": "https://looper.com/1400414/whatever-happened-benjilock-shark-tank"
+    },
+    {
+      "id": "bucks-unikey",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "UniKey",
+      "what": "A phone-based keyless entry system that lets users unlock their front door from a smartphone.",
+      "year": "Season 3 (2012)",
+      "decision": "backed",
+      "terms": "$500,000 for 40% jointly with Mark Cuban, with board seats (started from his $100,000 for 10% if another Shark put in the other $400,000)",
+      "reason": "He worried consumers would stick with a cheap conventional lock during the housing slump and challenged the $1.5 million valuation, so he would only come in at a much larger stake shared with another Shark.",
+      "outcome": "The deal fell apart in due diligence; UniKey later licensed its technology to Kwikset for the Kevo lock.",
+      "tags": [
+        "smart-home",
+        "security",
+        "app-dependent",
+        "valuation",
+        "price",
+        "licensing"
+      ],
+      "source": "https://www.slashgear.com/1669297/what-happened-unikey-bluetooth-lock-shark-tank-season-3/"
+    },
+    {
+      "id": "bucks-chefee",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "Chefee",
+      "what": "A robotic chef that installs in a home kitchen and cooks meals automatically.",
+      "year": "Season 15 (2024)",
+      "decision": "backed",
+      "terms": "$500,000 for 15% (founder asked for 4% and failed to talk him down to 8%)",
+      "reason": "He saw the value in licensing the technology to a premium appliance maker such as Sub-Zero and in starting at the high end of the market, and priced the deal far below the founder's valuation for a pre-revenue product.",
+      "outcome": "As of SlashGear's update the company was still pre-revenue, taking reservations and aiming to deliver in 2025; it was unclear whether he remained involved.",
+      "tags": [
+        "smart-home",
+        "kitchen",
+        "hardware",
+        "licensing",
+        "valuation",
+        "capital-heavy"
+      ],
+      "source": "https://www.slashgear.com/1769477/what-happened-chefee-robotic-chef-shark-tank-season-15/"
+    },
+    {
+      "id": "bucks-ilumi",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "ilumi",
+      "what": "Bluetooth-controlled smart LED light bulbs sold at a premium price.",
+      "year": "Season 5 (2014)",
+      "decision": "lost_out",
+      "terms": "$350,000 once the patents cleared, for a 15% royalty on licensing rather than equity",
+      "reason": "He argued the money was in licensing the patented technology to bulb makers rather than trying to build a light-bulb business, and clashed with Mark Cuban over what the patents were worth.",
+      "outcome": "The founders took Mark Cuban's $350,000 for 25%; the company later renamed itself MeshTek Labs and pivoted to Bluetooth mesh networking.",
+      "tags": [
+        "smart-home",
+        "lighting",
+        "app-dependent",
+        "licensing",
+        "patent",
+        "royalty"
+      ],
+      "source": "https://www.sharktankblog.com/business/ilumi/",
+      "also_source": "https://www.slashgear.com/1726783/what-happened-ilumi-smart-light-bulb-season-5/"
+    },
+    {
+      "id": "bucks-kymera-electric-body-board",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "Kymera Electric Body Board",
+      "what": "A battery-powered electric bodyboard for riding on water.",
+      "year": "Season 10 (2019)",
+      "decision": "lost_out",
+      "terms": "$250,000 for 5% plus a $500 royalty per board until he recouped $750,000 (three times his money)",
+      "reason": "He objected that each board cost about $1,800 to make and said he doubted he would ever see a return, so he would only invest with a per-unit royalty to pull his money back. On the company's first visit (Season 5, 2013) he made no offer, put off by the short battery life and the valuation.",
+      "outcome": "The founders took Robert Herjavec's $500,000 for 10%; the company is still selling boards, now at a higher price.",
+      "tags": [
+        "hardware",
+        "battery",
+        "outdoor",
+        "margin",
+        "manufacturing",
+        "royalty",
+        "price"
+      ],
+      "source": "https://www.explore.com/1423274/what-happened-kymera-electric-body-board-shark-tank",
+      "also_source": "https://www.slashgear.com/1538924/what-happened-kymera-electric-body-boards-shark-tank-season-10/"
+    },
+    {
+      "id": "bucks-phoozy",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "Phoozy",
+      "what": "An insulated, drop-protective pouch that shields phones from heat, cold and falls.",
+      "year": "Season 12",
+      "decision": "lost_out",
+      "terms": "$500,000 for 4% plus a $1 royalty per unit until $1.5 million was recouped, later revised to 2.5% plus $1 per unit until $1 million",
+      "reason": "He told the founders they were overvaluing the company, so he cut the equity and leaned on a per-unit royalty to get his money back.",
+      "outcome": "The founders took a joint deal from Lori Greiner and Robert Herjavec with a $1.50 royalty; Market Realist, citing Shark Tank Blog, says that deal never closed.",
+      "tags": [
+        "consumer-tech",
+        "gadget",
+        "outdoor",
+        "valuation",
+        "royalty",
+        "e-commerce"
+      ],
+      "source": "https://marketrealist.com/what-happened-to-phoozy-on-and-after-shark-tank/",
+      "also_source": "https://looper.com/923848/whatever-happened-to-phoozy-after-shark-tank"
+    },
+    {
+      "id": "bucks-rocketbook",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "Rocketbook",
+      "what": "A reusable smart notebook whose pages upload to the cloud through a phone app and can be erased and reused.",
+      "year": "Season 8",
+      "decision": "passed",
+      "terms": "",
+      "reason": "He fixed on the reusability: a notebook that never needs replacing means no repeat purchase, and he wanted a business that sells the customer another notebook.",
+      "outcome": "No Shark invested; BIC acquired Rocketbook for $40 million in December 2020.",
+      "tags": [
+        "consumer-tech",
+        "app-dependent",
+        "consumable",
+        "software",
+        "mass-market"
+      ],
+      "source": "https://www.sharktankblog.com/business/rocketbook/"
+    },
+    {
+      "id": "bucks-toygaroo",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "ToyGaroo",
+      "what": "A subscription toy-rental service, pitched as Netflix for toys, that mails toys to families and takes them back when children outgrow them.",
+      "year": "Season 2",
+      "decision": "backed",
+      "terms": "$200,000 jointly with Mark Cuban for 40% per Shark Tank Blog (TechCrunch reported 35%); his own opening offer was $100,000 for 35%",
+      "reason": "He thought the business was overvalued and objected that the founder personally owned only 10%, but backed it on the strength of his own toy-industry experience.",
+      "outcome": "ToyGaroo went out of business and filed for bankruptcy within about a year of the episode; the Sharks got nothing back.",
+      "tags": [
+        "subscription",
+        "toy",
+        "e-commerce",
+        "valuation",
+        "founder",
+        "capital-heavy"
+      ],
+      "source": "https://www.sharktankblog.com/business/toygaroo",
+      "also_source": "https://techcrunch.com/2011/03/29/mark-cuban-and-kevin-oleary-invest-in-online-toy-rental-service-toygaroo/amp/"
+    },
+    {
+      "id": "bucks-copa-di-vino",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "Copa di Vino",
+      "what": "Single-serve wine sold in a patented resealable plastic glass.",
+      "year": "Season 2",
+      "decision": "offer_declined",
+      "terms": "$600,000 for 51% (founder asked $600,000 for 20%)",
+      "reason": "He valued the patented wine-by-the-glass packaging more than the wine itself and wanted to license the package to other winemakers, so he cut the valuation sharply and asked for control.",
+      "outcome": "The founder walked out with no deal, returned in Season 3 and again left without one; the company later reported upwards of $70 million in sales.",
+      "tags": [
+        "drink",
+        "patent",
+        "licensing",
+        "valuation",
+        "brand",
+        "consumable"
+      ],
+      "source": "https://www.looper.com/1384670/shark-tank-copa-di-vino-success-failed-deal-thanks-dramatic-owner"
+    },
+    {
+      "id": "bucks-finalstraw",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "FinalStraw",
+      "what": "A $20 reusable, collapsible metal straw that folds into a keychain-sized case.",
+      "year": "2018",
+      "decision": "offer_declined",
+      "terms": "$625,000 for 10% plus a $2 royalty per straw until he recouped $1.8 million",
+      "reason": "He said they were not yet a company, just a mission with a product, so he wanted his capital back on a schedule through a per-unit royalty; when the founders said they could not bleed cash to an investor early on, he withdrew.",
+      "outcome": "No deal; the product had raised about $1.89 million on Kickstarter by the time the episode aired.",
+      "tags": [
+        "gadget",
+        "royalty",
+        "price",
+        "direct-to-consumer",
+        "story",
+        "capital-heavy"
+      ],
+      "source": "https://www.cnbc.com/make-it/2018/10/09/shark-tank-kickstarter-raised-2-million-finalstraw-does-not-get-deal.html"
+    },
+    {
+      "id": "bucks-hampton-adams",
+      "shark": "bucks",
+      "investor": "Kevin O'Leary",
+      "product": "Hampton Adams",
+      "what": "An athletic tape designed to tear easily by hand while staying strong.",
+      "year": "Season 13",
+      "decision": "offer_declined",
+      "terms": "$500,000 for 10% plus a $1.50 royalty per roll until he recouped $1.5 million",
+      "reason": "He called the business impressive but said he aimed to make a million dollars on his $500,000 through the royalty, and took equity as well in case the company was sold before the royalty paid him back.",
+      "outcome": "The other Sharks warned the royalty would strain cash flow and the founder declined; Shark Tank Blog reports lifetime sales passed $16 million by July 2024.",
+      "tags": [
+        "fitness",
+        "royalty",
+        "margin",
+        "e-commerce",
+        "consumable"
+      ],
+      "source": "https://marketrealist.com/what-happened-to-hampton-adams-on-and-after-shark-tank/",
+      "also_source": "https://www.sharktankblog.com/business/hampton-adams"
+    },
+    {
+      "id": "sparks-space-traveler",
+      "shark": "sparks",
+      "investor": "Barbara Corcoran",
+      "product": "Space Traveler",
+      "what": "A tent-shaped cover for a child's car seat that separates squabbling kids and has storage pockets.",
+      "year": "Season 11 (2020)",
+      "decision": "backed",
+      "terms": "$100,000 for 33% plus a $2-per-unit royalty until the investment is repaid",
+      "reason": "With only a prototype and no sales, she was the only Shark interested; she said she was betting on the founders more than the product, compared them to The Comfy (also a prototype she backed when others passed), and said she thought they would sell a lot of units.",
+      "outcome": "The deal was accepted on air but, per Shark Tank Blog, never closed; the company sold out its first inventory in December 2020.",
+      "tags": [
+        "founder",
+        "royalty",
+        "problem-solver",
+        "baby",
+        "direct-to-consumer"
+      ],
+      "source": "https://www.cnbc.com/2020/03/16/shark-tank-barbara-corcoran-invested-in-a-company-with-no-sales.html",
+      "also_source": "https://www.sharktankblog.com/business/space-traveler"
+    },
+    {
+      "id": "sparks-blinger",
+      "shark": "sparks",
+      "investor": "Barbara Corcoran",
+      "product": "Blinger",
+      "what": "A patented hand-held styling tool that sticks crystals and pearls onto hair with medical-grade adhesive.",
+      "year": "2024",
+      "decision": "backed",
+      "terms": "$200,000 (she offered it for 25%; final equity not stated) plus funding of purchase orders",
+      "reason": "The other Sharks said the business was too disorganised to invest in; she made her offer conditional on the founder coming to New York to lay the whole business out on index cards so she could reorganise it, and she refused the founder's 20% counter while agreeing to fund orders backed by purchase orders.",
+      "outcome": "",
+      "tags": [
+        "gadget",
+        "beauty",
+        "founder",
+        "patent",
+        "manufacturing",
+        "competition"
+      ],
+      "source": "https://www.cnbc.com/make-it/2024/04/16/shark-tank-barbara-corcoran-offers-to-revamp-blinger-ceos-business.html"
+    },
+    {
+      "id": "sparks-fidgetland",
+      "shark": "sparks",
+      "investor": "Barbara Corcoran",
+      "product": "Fidgetland",
+      "what": "Fidget toys designed to help people stay focused, which had sold more than 50,000 units.",
+      "year": "2017",
+      "decision": "backed",
+      "terms": "$50,000 for 20%",
+      "reason": "The founder's story of building the first one to stop his own restlessness at work resonated with her; she said she is drawn to entrepreneurs with learning disabilities, whom she sees as an asset and as her kind of people.",
+      "outcome": "",
+      "tags": [
+        "toy",
+        "founder",
+        "story",
+        "gadget",
+        "mass-market"
+      ],
+      "source": "https://www.cnbc.com/make-it/2017/10/09/why-barbara-corcoran-invested-50000-in-fidgetland-on-shark-tank.html"
+    },
+    {
+      "id": "sparks-flora",
+      "shark": "sparks",
+      "investor": "Barbara Corcoran",
+      "product": "Flora",
+      "what": "A $64 Bluetooth soil meter with a free plant-care app and an optional $9.99-a-month premium subscription for plant diagnosis and expert help.",
+      "year": "2024",
+      "decision": "passed",
+      "terms": "",
+      "reason": "She said she likes plants but objected to the business model: having bought the meter, she would not pay a subscription on top of it.",
+      "outcome": "Lori Greiner made the only offer and the founder took $300,000 for 15% plus 5% advisory shares and a $2-per-unit royalty until repaid.",
+      "tags": [
+        "smart-home",
+        "sensor",
+        "app-dependent",
+        "subscription",
+        "price",
+        "consumer-tech"
+      ],
+      "source": "https://www.cnbc.com/make-it/2024/02/20/shark-tank-houseplant-startup-flora-used-clever-negotiation-to-get-offer.html"
+    },
+    {
+      "id": "sparks-grouphug",
+      "shark": "sparks",
+      "investor": "Barbara Corcoran",
+      "product": "Grouphug",
+      "what": "Small solar panels that stick to a window and store energy in a battery to charge phones and other devices.",
+      "year": "2020",
+      "decision": "passed",
+      "terms": "",
+      "reason": "No panels had yet been delivered to customers, and she told the founder she had a long way to go before the business was ready.",
+      "outcome": "Mark Cuban invested $150,000 for 25%.",
+      "tags": [
+        "hardware",
+        "gadget",
+        "battery",
+        "smart-home",
+        "consumer-tech",
+        "founder"
+      ],
+      "source": "https://www.cnbc.com/make-it/2020/03/23/shark-tank-why-grouphug-solar-panels-got-6-figures-from-mark-cuban.html"
+    },
+    {
+      "id": "sparks-rocketbook",
+      "shark": "sparks",
+      "investor": "Barbara Corcoran",
+      "product": "Rocketbook",
+      "what": "A reusable notebook whose handwritten pages are scanned to the cloud with a phone app; the pitched version was erased by microwaving it.",
+      "year": "Season 8",
+      "decision": "passed",
+      "terms": "",
+      "reason": "Despite about $2.2 million in sales, she went out because she saw the product as gimmicky.",
+      "outcome": "No Shark invested; pen maker BIC bought the company in December 2020 for a reported $40 million.",
+      "tags": [
+        "consumer-tech",
+        "app-dependent",
+        "gadget",
+        "software",
+        "mass-market"
+      ],
+      "source": "https://www.sharktankblog.com/business/rocketbook"
+    },
+    {
+      "id": "sparks-ionic-ear",
+      "shark": "sparks",
+      "investor": "Barbara Corcoran",
+      "product": "Ionic Ear",
+      "what": "A Bluetooth earpiece meant to be surgically implanted at the ear.",
+      "year": "2009",
+      "decision": "passed",
+      "terms": "",
+      "reason": "All the Sharks declined; she later called it the worst pitch she had heard, pointing out that the battery could only be replaced with another surgery.",
+      "outcome": "Work on the invention appears to have stopped.",
+      "tags": [
+        "wearable",
+        "consumer-tech",
+        "battery",
+        "safety",
+        "health-claim",
+        "hardware"
+      ],
+      "source": "https://looper.com/1352991/shark-tank-babara-corcoran-worst-pitch-ionic-ear"
+    },
+    {
+      "id": "sparks-wanna-date",
+      "shark": "sparks",
+      "investor": "Barbara Corcoran",
+      "product": "Wanna Date?",
+      "what": "A vegan date-based spread sold as a consumer food brand.",
+      "year": "2020",
+      "decision": "passed",
+      "terms": "",
+      "reason": "She went out because she judged that the founder did not need the business to succeed, and later said she had pushed hard on purpose to test the founder's drive.",
+      "outcome": "Mark Cuban invested $100,000 for 33% on conditions including new packaging; Daymond John publicly disagreed with her reasoning.",
+      "tags": [
+        "founder",
+        "food",
+        "story",
+        "direct-to-consumer"
+      ],
+      "source": "https://www.cnbc.com/make-it/2020/01/13/shark-tank-judges-disagree-on-taking-financial-support-from-parents.html"
+    },
+    {
+      "id": "sparks-baubles-soles",
+      "shark": "sparks",
+      "investor": "Daymond John",
+      "product": "Baubles + Soles",
+      "what": "Patent-pending, US-made children's shoes with interchangeable decorative pieces.",
+      "year": "2019",
+      "decision": "backed",
+      "terms": "$100,000 for 25%",
+      "reason": "He first went out because he worried about inventory risk in footwear, then came back in after the founder kept pressing; he said the tipping point was that she would not quit.",
+      "outcome": "",
+      "tags": [
+        "founder",
+        "apparel",
+        "patent",
+        "manufacturing",
+        "baby"
+      ],
+      "source": "https://www.cnbc.com/make-it/2019/11/11/shark-tank-founder-got-daymond-john-to-invest-after-initial-rejection.html"
+    },
+    {
+      "id": "sparks-muvez",
+      "shark": "sparks",
+      "investor": "Daymond John",
+      "product": "Muvez",
+      "what": "A lace-less sneaker that converts into an indoor slipper with a clip-on shell.",
+      "year": "2020",
+      "decision": "backed",
+      "terms": "$200,000 for 25%",
+      "reason": "He praised the design and ingenuity and admired the founders' persistence on little money; he wanted to license the product rather than run the business, and cut Lori Greiner out to do the deal alone.",
+      "outcome": "",
+      "tags": [
+        "apparel",
+        "licensing",
+        "brand",
+        "founder",
+        "direct-to-consumer"
+      ],
+      "source": "https://www.cnbc.com/make-it/2020/04/06/shark-tank-daymond-john-beat-greiner-to-6-figure-sneaker-investment.html"
+    },
+    {
+      "id": "sparks-flated",
+      "shark": "sparks",
+      "investor": "Daymond John",
+      "product": "Flated",
+      "what": "Inflatable car and truck accessories such as an inflatable truck-bed topper and roof locker.",
+      "year": "Season 14",
+      "decision": "backed",
+      "terms": "$350,000 for 8% of sales until recouped, then 5% (no equity)",
+      "reason": "Other Sharks objected to the $7 million valuation and part-time founders; he offered a royalty instead of equity, citing his licensing experience, and held firm when the founders tried to lower the rates.",
+      "outcome": "The founders accepted on air; Looper found no hard evidence the deal closed, and the company sells through its website and REI.",
+      "tags": [
+        "royalty",
+        "valuation",
+        "outdoor",
+        "hardware",
+        "licensing"
+      ],
+      "source": "https://www.looper.com/1362855/whatever-happened-flated-shark-tank"
+    },
+    {
+      "id": "sparks-moki-door-step",
+      "shark": "sparks",
+      "investor": "Daymond John",
+      "product": "Moki Door Step",
+      "what": "A small step that hooks onto a car's door latch so people can reach the roof rack.",
+      "year": "2019",
+      "decision": "backed",
+      "terms": "$3,000,000 for 100% of the company, conditional on the licensing agreement",
+      "reason": "After the founders turned down $450,000 for 20% and said they would sell outright, he offered to buy the whole company for $3 million on condition that their pending seven-year, minimum $3 million licensing deal with a roof-rack company was in place; the source does not give his reasoning in his own words.",
+      "outcome": "The founders accepted, saying they wanted to keep their jobs and family life.",
+      "tags": [
+        "licensing",
+        "royalty",
+        "patent",
+        "outdoor",
+        "problem-solver"
+      ],
+      "source": "https://www.cnbc.com/2019/01/07/shark-tank-why-daymond-john-bought-moki-door-step-for-millions.html"
+    },
+    {
+      "id": "sparks-woosh",
+      "shark": "sparks",
+      "investor": "Daymond John",
+      "product": "Woosh",
+      "what": "A reusable smart HVAC air-filter frame with a sensor that links to Nest or Ecobee thermostats and signals when the $20 refill needs changing.",
+      "year": "Season 14 (2022)",
+      "decision": "passed",
+      "terms": "",
+      "reason": "With the company pre-revenue, he went out right after Robert Herjavec, questioning what value he personally could bring to the business.",
+      "outcome": "Kevin O'Leary agreed $500,000 for 10% plus a 50-cent-per-filter royalty; Shark Tank Blog reports the deal did not close.",
+      "tags": [
+        "smart-home",
+        "sensor",
+        "hardware",
+        "consumable",
+        "app-dependent",
+        "subscription"
+      ],
+      "source": "https://www.slashgear.com/1476966/what-happened-woosh-air-filer-shark-tank-season-14/",
+      "also_source": "https://www.sharktankblog.com/business/woosh"
+    },
+    {
+      "id": "sparks-larq",
+      "shark": "sparks",
+      "investor": "Daymond John",
+      "product": "LARQ",
+      "what": "A $95 water bottle with a UV-C LED in the cap that purifies the water and cleans the bottle.",
+      "year": "Season 12",
+      "decision": "passed",
+      "terms": "",
+      "reason": "He and Mark Cuban disliked the $95 price and said they would rather back an entrepreneur who needed the money; he later questioned the $50 million valuation in public.",
+      "outcome": "Kevin O'Leary and Lori Greiner invested $1 million for 4%; the company later raised a $10 million Series A.",
+      "tags": [
+        "gadget",
+        "consumer-tech",
+        "price",
+        "valuation",
+        "health-claim",
+        "drink"
+      ],
+      "source": "https://www.looper.com/1367721/whatever-happened-larq-shark-tank/"
+    },
+    {
+      "id": "sparks-maxpro",
+      "shark": "sparks",
+      "investor": "Daymond John",
+      "product": "MAXPRO",
+      "what": "A 10-pound folding home cable-gym machine that works with a companion app.",
+      "year": "2021",
+      "decision": "lost_out",
+      "terms": "$500,000 for 4% plus $25 per unit (withdrawn)",
+      "reason": "He made an offer, but the founder kept fielding other questions without acknowledging it, which frustrated him, and he was out by the time Mark Cuban bid.",
+      "outcome": "The founder took Mark Cuban's $500,000 for 3% plus advisory shares.",
+      "tags": [
+        "fitness",
+        "hardware",
+        "app-dependent",
+        "founder",
+        "royalty"
+      ],
+      "source": "https://www.looper.com/1343745/whatever-happened-maxpro-fitness-shark-tank"
+    },
+    {
+      "id": "snarks-scottevest-patent-licensing",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "ScottEVest patent licensing",
+      "what": "The patent-licensing arm of ScottEVest, covering pockets and wiring that hold gadgets inside outerwear.",
+      "year": "Season 3 (2012)",
+      "decision": "passed",
+      "terms": "",
+      "reason": "He objected to a business built on licensing and enforcing patents rather than selling products, and said wireless technology would remove the need for gadget pockets.",
+      "outcome": "The founder turned down offers from Robert Herjavec and Kevin O'Leary and grew the business on his own, to about $3 million in annual revenue by April 2023.",
+      "tags": [
+        "patent",
+        "licensing",
+        "apparel",
+        "consumer-tech",
+        "competition"
+      ],
+      "source": "https://www.sharktankblog.com/business/technology-enabled-clothing/",
+      "also_source": "https://techcrunch.com/?p=513908"
+    },
+    {
+      "id": "snarks-petnostics",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "Petnostics",
+      "what": "An at-home pet urine test: a sealed cup with a test strip in the lid, read by a phone app.",
+      "year": "Season 7",
+      "decision": "passed",
+      "terms": "",
+      "reason": "He accepted that the patents could stretch to other kinds of testing, such as water, but said the business was held back by the test-strip technology it depended on, so he went out.",
+      "outcome": "Kevin O'Leary and Lori Greiner agreed $300,000 for 20% on air, but the deal never closed. By April 2022 the website was dark and the products were gone from Amazon.",
+      "tags": [
+        "patent",
+        "app-dependent",
+        "pets",
+        "health-claim",
+        "sensor"
+      ],
+      "source": "https://sharktankblog.com/business/petnostics"
+    },
+    {
+      "id": "snarks-pavlok",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "Pavlok",
+      "what": "A wrist wearable, paired with an app, that gives the user a small electric shock to break bad habits.",
+      "year": "Season 7",
+      "decision": "passed",
+      "terms": "",
+      "reason": "He said the studies the founder cited were old research on conditioning in general, not trials of this device; with no clinical evidence that the product itself works, he went out.",
+      "outcome": "No deal: Kevin O'Leary offered a loan-plus-equity deal, the founder refused it and was told to leave. Pavlok kept selling online and later added a smart ring and a monthly subscription.",
+      "tags": [
+        "wearable",
+        "health-claim",
+        "accuracy",
+        "app-dependent",
+        "gadget",
+        "valuation"
+      ],
+      "source": "https://www.looper.com/1364747/whatever-happened-pavlok-shark-tank/"
+    },
+    {
+      "id": "snarks-smartplate",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "SmartPlate",
+      "what": "A plate with built-in scales and cameras that estimates the calories in a meal and syncs to a phone app, sold with a monthly subscription.",
+      "year": "Season 7 (2016)",
+      "decision": "passed",
+      "terms": "",
+      "reason": "He went out because there was no working product yet and the technical work was contracted out to a third-party industrial design firm. In his view, a company that bets everything on outside designers has no technology of its own.",
+      "outcome": "Shipping was delayed for years after crowdfunding. By August 2023 the website no longer worked and the company appeared to have gone under.",
+      "tags": [
+        "kitchen",
+        "camera",
+        "sensor",
+        "subscription",
+        "health-claim",
+        "manufacturing"
+      ],
+      "source": "https://www.slashgear.com/1357306/what-happened-smartplate-shark-tank-season-7",
+      "also_source": "https://www.sharktankblog.com/business/smartplate"
+    },
+    {
+      "id": "snarks-the-smart-tire-company",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "The SMART Tire Company",
+      "what": "An airless tire made from a NASA-licensed shape-memory alloy, starting with a bicycle tire.",
+      "year": "Season 13 (2022)",
+      "decision": "passed",
+      "terms": "",
+      "reason": "He liked the technology but went cold when the founders could not give him concrete plans for how the business would operate and sell. He also balked at a retail price of $2,500 to $3,000, which they had been reluctant to reveal.",
+      "outcome": "No Shark invested. The product won CES 2023 innovation awards and a Time best-inventions listing, but the promised consumer release had still not happened.",
+      "tags": [
+        "hardware",
+        "price",
+        "founder",
+        "capital-heavy",
+        "outdoor",
+        "manufacturing"
+      ],
+      "source": "https://www.slashgear.com/1344609/what-happened-the-smart-tire-company-shark-tank-season-13"
+    },
+    {
+      "id": "snarks-inirv",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "Inirv",
+      "what": "Smart replacement stove knobs and a ceiling sensor that let you check burners and turn them off from a phone app or Alexa.",
+      "year": "Season 9 (2018)",
+      "decision": "passed",
+      "terms": "",
+      "reason": "He was the first Shark out. He doubted many people would pay $250 for four sensors to prevent a fire, arguing that people do not act in their own interest even when it is common sense, as shown by deaths from not using smoke alarms.",
+      "outcome": "No deal. A dispute with the prototype manufacturer followed; the company relaunched as Ome in 2021 and later released second-generation knobs.",
+      "tags": [
+        "smart-home",
+        "safety",
+        "kitchen",
+        "sensor",
+        "app-dependent",
+        "price",
+        "elderly"
+      ],
+      "source": "https://www.mashed.com/1034194/what-happened-to-inirv-after-shark-tank",
+      "also_source": "https://www.foodrepublic.com/1605182/inirv-shark-tank-now/"
+    },
+    {
+      "id": "snarks-woosh",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "Woosh",
+      "what": "A reusable whole-home HVAC air filter with sensors that link to Nest or Ecobee thermostats and say when the filter needs changing.",
+      "year": "Season 14",
+      "decision": "passed",
+      "terms": "",
+      "reason": "He said he liked everything about the business but thought it would be a hard sell to consumers, so he went out.",
+      "outcome": "The founder accepted a royalty-plus-equity offer from Kevin O'Leary that did not close. Months later the product still was not shipping to crowdfunding backers.",
+      "tags": [
+        "smart-home",
+        "sensor",
+        "subscription",
+        "consumable",
+        "app-dependent",
+        "mass-market"
+      ],
+      "source": "https://www.sharktankblog.com/business/woosh"
+    },
+    {
+      "id": "snarks-muteme",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "MuteMe",
+      "what": "A lit USB button, with companion software, that mutes your microphone during video calls.",
+      "year": "Season 13 (2021)",
+      "decision": "passed",
+      "terms": "",
+      "reason": "He went out over unfocused marketing. The founders had built a good product but had no clear plan to sell it: it had sold only 150 units in four weeks across every Staples store.",
+      "outcome": "No deal aired. The company kept selling online, reaching about 45,000 units by January 2023, and later bought rival Mutesync.",
+      "tags": [
+        "gadget",
+        "microphone",
+        "consumer-tech",
+        "retail-demo",
+        "software",
+        "margin"
+      ],
+      "source": "https://www.slashgear.com/1378722/what-happened-muteme-shark-tank-season-13"
+    },
+    {
+      "id": "snarks-codi",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "Codi",
+      "what": "An AI-enabled plush robot that tells stories, plays songs and sends reminders to children, controlled through a parent's phone app.",
+      "year": "Season 12 (2020)",
+      "decision": "passed",
+      "terms": "",
+      "reason": "He did not think the company could scale. The Sharks who went out pointed to competition from established players offering similar products for children.",
+      "outcome": "Robert Herjavec offered $500,000 for 25% and the founders accepted, but the deal reportedly never closed. Codi later went out of stock.",
+      "tags": [
+        "toy",
+        "baby",
+        "competition",
+        "app-dependent",
+        "consumer-tech",
+        "microphone"
+      ],
+      "source": "https://www.sharktankblog.com/business/codi",
+      "also_source": "https://www.slashgear.com/1676357/what-happened-codi-storytelling-robot-shark-tank-season-12"
+    },
+    {
+      "id": "snarks-self-balancing-unicycle",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "Self-balancing unicycle (SBU)",
+      "what": "A battery-powered, sensor-balanced electric unicycle, cheaper and more compact than a Segway.",
+      "year": "Season 4",
+      "decision": "passed",
+      "terms": "",
+      "reason": "He went out because he expected manufacturing to be a nightmare.",
+      "outcome": "Robert Herjavec and Kevin O'Leary agreed $300,000 for 33% on air. The company was still in business in 2022 with about $5 million in annual revenue.",
+      "tags": [
+        "hardware",
+        "manufacturing",
+        "capital-heavy",
+        "battery",
+        "outdoor",
+        "sensor"
+      ],
+      "source": "https://www.sharktankblog.com/business/self-balancing-unicycle"
+    },
+    {
+      "id": "snarks-psyonic-ability-hand",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "Psyonic Ability Hand",
+      "what": "A bionic prosthetic hand with fingertip sensors that give the wearer touch feedback.",
+      "year": "Season 15 (2024)",
+      "decision": "passed",
+      "terms": "",
+      "reason": "He was skeptical of the equity crowdfunding the company had relied on. If the technology was as revolutionary as claimed, he asked, why had venture capital and healthcare investors not backed it?",
+      "outcome": "Kevin O'Leary, Lori Greiner and Daymond John offered $1 million for 6%, which the founder accepted. The company later raised seed funding.",
+      "tags": [
+        "hardware",
+        "health-claim",
+        "sensor",
+        "wearable",
+        "valuation",
+        "capital-heavy"
+      ],
+      "source": "https://www.sharktankblog.com/business/psyonic",
+      "also_source": "https://www.slashgear.com/1771923/what-happened-psyonic-bionic-hand-shark-tank-season-15"
+    },
+    {
+      "id": "snarks-xcraft-phonedrone",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "xCraft PhoneDrone",
+      "what": "A propeller shell that turns a smartphone into a self-flying camera drone, from a company that also made a professional hybrid drone.",
+      "year": "Season 7 (2015)",
+      "decision": "backed",
+      "terms": "$1.5 million for 25% (all five Sharks, $300,000 each for 5%)",
+      "reason": "He was the last holdout: a $10 million counter-valuation nearly made him walk away. He joined only after the founders cut the valuation to $6 million and answered his remaining questions.",
+      "outcome": "Reports say xCraft did not end up partnering with the Sharks; it later sold mainly to surveyors, construction and government customers.",
+      "tags": [
+        "hardware",
+        "camera",
+        "gadget",
+        "app-dependent",
+        "valuation",
+        "consumer-tech"
+      ],
+      "source": "https://www.looper.com/1036789/whatever-happened-to-xcraft-after-shark-tank/",
+      "also_source": "https://www.thedronegirl.com/2015/11/04/heres-the-iphone-on-a-drone-that-won-over-mark-cuban-and-the-rest-of-shark-tank/"
+    },
+    {
+      "id": "snarks-mella",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "Mella",
+      "what": "A non-invasive underarm pet thermometer that syncs readings to an app shared with the vet.",
+      "year": "Season 15 (2024)",
+      "decision": "backed",
+      "terms": "$250,000 for 6%",
+      "reason": "He made the only offer, but said on air that the company should be selling more: it had sold only 2,500 units in 16 months. He would not raise the amount when the founders countered. Afterwards he said the product line fits the needs of pet owners.",
+      "outcome": "Both sides' press releases described the investment as closed, and the products were later carried by Walmart, Chewy and PetSmart.",
+      "tags": [
+        "pets",
+        "sensor",
+        "app-dependent",
+        "health-claim",
+        "hardware",
+        "valuation"
+      ],
+      "source": "https://www.sharktankblog.com/business/mella",
+      "also_source": "https://abc7chicago.com/mella-shark-tank-chicago-pet-care-company-mark-cuban/14492620/"
+    },
+    {
+      "id": "snarks-grind-basketball",
+      "shark": "snarks",
+      "investor": "Mark Cuban",
+      "product": "GRIND Basketball",
+      "what": "A portable, plug-in basketball shooting machine for practice.",
+      "year": "2021",
+      "decision": "backed",
+      "terms": "$250,000 for 25% (with Barbara Corcoran)",
+      "reason": "He said he loved the product and had ordered one while the show was being filmed. His one concern was that the machine had to plug into an outlet; the company was building a battery to fix that.",
+      "outcome": "",
+      "tags": [
+        "hardware",
+        "fitness",
+        "battery",
+        "price",
+        "outdoor"
+      ],
+      "source": "https://www.cnbc.com/2021/05/15/mark-cuban-other-investors-put-250000-in-basketball-tech-company-grind.html"
+    }
+  ],
+  "rules": [
+    {
+      "id": "parks-d1",
+      "shark": "parks",
+      "lens": "desirability",
+      "feature": "one_sentence_demo",
+      "effect": 2,
+      "rule": "Marks desirability up when the product can be shown doing its job in one sentence and a few seconds, the way a TV-shopping demonstration works.",
+      "why": "it showed what it does in seconds",
+      "cases": [
+        "parks-scrub-daddy",
+        "parks-frywall",
+        "parks-flexscreen",
+        "parks-phonesoap"
+      ]
+    },
+    {
+      "id": "parks-d2",
+      "shark": "parks",
+      "lens": "desirability",
+      "feature": "needs_explaining",
+      "effect": -3,
+      "rule": "Marks desirability down when it takes a paragraph to say what the product is, or the product confuses on first sight.",
+      "why": "the product confused on first sight",
+      "cases": [
+        "parks-keen-home-smart-vent"
+      ]
+    },
+    {
+      "id": "parks-d3",
+      "shark": "parks",
+      "lens": "desirability",
+      "feature": "everyday_problem",
+      "effect": 1,
+      "rule": "Marks desirability up when it takes away a problem a household meets every day: a better mousetrap.",
+      "why": "it fixed an everyday household annoyance",
+      "cases": [
+        "parks-squatty-potty",
+        "parks-peoples-designs-scooping-bowl",
+        "parks-scrub-daddy"
+      ]
+    },
+    {
+      "id": "parks-d4",
+      "shark": "parks",
+      "lens": "desirability",
+      "feature": "replaces_conversation",
+      "effect": -1,
+      "rule": "Marks desirability down when the technology stands in for a conversation people should be having with each other.",
+      "why": "the gadget stood in for a conversation",
+      "cases": [
+        "parks-lovesync"
+      ]
+    },
+    {
+      "id": "parks-d5",
+      "shark": "parks",
+      "lens": "desirability",
+      "feature": "generic",
+      "effect": -3,
+      "rule": "Marks desirability down when a shopper cannot tell it from what is already on the shelf: hero or zero.",
+      "why": "nothing about it was proprietary",
+      "cases": [
+        "parks-postcard-on-the-run"
+      ]
+    },
+    {
+      "id": "parks-v1",
+      "shark": "parks",
+      "lens": "viability",
+      "feature": "pricey",
+      "effect": -2,
+      "rule": "Marks viability down when the shelf price is beyond what most shoppers will pay on impulse.",
+      "why": "it was priced beyond most shoppers",
+      "cases": [
+        "parks-geoorbital",
+        "parks-lovesync"
+      ]
+    },
+    {
+      "id": "parks-v2",
+      "shark": "parks",
+      "lens": "viability",
+      "feature": "installation",
+      "effect": -2,
+      "rule": "Marks viability down when the buyer needs tools, an installer or a stranger in the home before it works.",
+      "why": "it asked a lot of the home before it worked",
+      "cases": [
+        "parks-toor"
+      ]
+    },
+    {
+      "id": "parks-v3",
+      "shark": "parks",
+      "lens": "viability",
+      "feature": "retail_ready",
+      "effect": 2,
+      "rule": "Marks viability up when it fits a small box on a store shelf and a TV-shopping slot: few parts, nothing to install.",
+      "why": "it was ready for a shelf and a shopping channel",
+      "cases": [
+        "parks-flexscreen",
+        "parks-phonesoap",
+        "parks-sleep-styler",
+        "parks-frywall"
+      ]
+    },
+    {
+      "id": "parks-v4",
+      "shark": "parks",
+      "lens": "viability",
+      "feature": "consumable",
+      "effect": 1,
+      "rule": "Marks viability up when there is a small refill or partner product the shopper buys again.",
+      "why": "it came with a repeat purchase that fits a shelf",
+      "cases": [
+        "parks-pristine-sprays"
+      ]
+    },
+    {
+      "id": "parks-f1",
+      "shark": "parks",
+      "lens": "feasibility",
+      "feature": "parts_heavy",
+      "effect": -2,
+      "rule": "Marks feasibility down when a lot must still be built and proven before the first unit ships, at a large ask.",
+      "why": "too much was still a prototype",
+      "cases": [
+        "parks-inirv",
+        "parks-keen-home-smart-vent"
+      ]
+    },
+    {
+      "id": "parks-f2",
+      "shark": "parks",
+      "lens": "feasibility",
+      "feature": "safety_claim",
+      "effect": -2,
+      "rule": "Marks feasibility down when the product promises safety or health and has to be right every time.",
+      "why": "it had to be right about safety or health every time",
+      "cases": [
+        "parks-breathometer",
+        "parks-inirv"
+      ]
+    },
+    {
+      "id": "parks-f3",
+      "shark": "parks",
+      "lens": "feasibility",
+      "feature": "parts_light",
+      "effect": 1,
+      "rule": "Marks feasibility up when there are few parts and nothing that has to be invented first.",
+      "why": "it was simple to make",
+      "cases": [
+        "parks-frywall",
+        "parks-scrub-daddy",
+        "parks-squatty-potty"
+      ]
+    },
+    {
+      "id": "parks-v5",
+      "shark": "parks",
+      "lens": "viability",
+      "feature": "generic",
+      "effect": -2,
+      "rule": "Marks viability down when nothing about it is proprietary, so any store brand can copy it.",
+      "why": "nothing about it was proprietary",
+      "cases": [
+        "parks-postcard-on-the-run"
+      ]
+    },
+    {
+      "id": "bucks-v1",
+      "shark": "bucks",
+      "lens": "viability",
+      "feature": "repeat_revenue",
+      "effect": 2,
+      "rule": "Marks viability up when the customer pays again: a refill, a filter or a subscription, with a royalty on each one.",
+      "why": "the customer paid again on every refill or month",
+      "cases": [
+        "bucks-woosh",
+        "bucks-groovebook",
+        "bucks-hampton-adams"
+      ]
+    },
+    {
+      "id": "bucks-v2",
+      "shark": "bucks",
+      "lens": "viability",
+      "feature": "one_time_purchase",
+      "effect": -1,
+      "rule": "Marks viability down when one sale is the whole relationship and nothing is ever bought again.",
+      "why": "nothing was ever bought again",
+      "cases": [
+        "bucks-rocketbook"
+      ]
+    },
+    {
+      "id": "bucks-v5",
+      "shark": "bucks",
+      "lens": "viability",
+      "feature": "cloud_no_fee",
+      "effect": -2,
+      "rule": "Marks viability down when every unit sold carries a running cost, such as a cloud service, with no income against it.",
+      "why": "the running costs had no repeat income against them",
+      "cases": [
+        "bucks-rocketbook"
+      ]
+    },
+    {
+      "id": "bucks-v3",
+      "shark": "bucks",
+      "lens": "viability",
+      "feature": "thin_margin",
+      "effect": -2,
+      "rule": "Marks viability down when the parts cost leaves too little between the cost of making it and the shelf price.",
+      "why": "the cost of making it ate the margin",
+      "cases": [
+        "bucks-kymera-electric-body-board"
+      ]
+    },
+    {
+      "id": "bucks-v4",
+      "shark": "bucks",
+      "lens": "viability",
+      "feature": "licensable_trick",
+      "effect": 2,
+      "rule": "Marks viability up when the clever part could be licensed to a company that already makes the appliance, with a royalty coming back.",
+      "why": "the clever part could be licensed to an existing maker",
+      "cases": [
+        "bucks-benjilock",
+        "bucks-ilumi",
+        "bucks-copa-di-vino",
+        "bucks-chefee"
+      ]
+    },
+    {
+      "id": "bucks-d1",
+      "shark": "bucks",
+      "lens": "desirability",
+      "feature": "pricey",
+      "effect": -2,
+      "rule": "Marks desirability down when a cheaper ordinary product already does the job well enough for most buyers.",
+      "why": "a cheap ordinary product did the job for most buyers",
+      "cases": [
+        "bucks-unikey",
+        "bucks-kymera-electric-body-board"
+      ]
+    },
+    {
+      "id": "bucks-d2",
+      "shark": "bucks",
+      "lens": "desirability",
+      "feature": "everyday_problem",
+      "effect": 1,
+      "rule": "Marks desirability up when it is a cheap answer to something that happens every day.",
+      "why": "it was a cheap answer to an everyday moment",
+      "cases": [
+        "bucks-illumibowl"
+      ]
+    },
+    {
+      "id": "bucks-d3",
+      "shark": "bucks",
+      "lens": "desirability",
+      "feature": "far_from_average",
+      "effect": 1,
+      "rule": "Marks desirability up when the product is protected and unlike anything on sale, so it can hold its price.",
+      "why": "it was protected and unlike anything on sale",
+      "cases": [
+        "bucks-benjilock"
+      ]
+    },
+    {
+      "id": "bucks-f1",
+      "shark": "bucks",
+      "lens": "feasibility",
+      "feature": "parts_light",
+      "effect": 2,
+      "rule": "Marks feasibility up when a factory could quote it this week: few parts, all off the shelf.",
+      "why": "a factory could make it from few parts",
+      "cases": [
+        "bucks-illumibowl",
+        "bucks-benjilock"
+      ]
+    },
+    {
+      "id": "bucks-f2",
+      "shark": "bucks",
+      "lens": "feasibility",
+      "feature": "capital_heavy",
+      "effect": -2,
+      "rule": "Marks feasibility down when building it eats capital before the first sale.",
+      "why": "building it ate capital before any sales",
+      "cases": [
+        "bucks-chefee",
+        "bucks-kymera-electric-body-board",
+        "bucks-doorbot"
+      ]
+    },
+    {
+      "id": "bucks-f3",
+      "shark": "bucks",
+      "lens": "feasibility",
+      "feature": "safety_claim",
+      "effect": -1,
+      "rule": "Marks feasibility down when the product has to prove an accuracy claim before it can be sold.",
+      "why": "it had an accuracy claim to prove",
+      "cases": [
+        "bucks-breathometer"
+      ]
+    },
+    {
+      "id": "sparks-d1",
+      "shark": "sparks",
+      "lens": "desirability",
+      "feature": "named_buyer",
+      "effect": 2,
+      "rule": "Marks desirability up when there is one buyer you can picture and a story they would repeat to a friend.",
+      "why": "there was a buyer you could picture and a story they would repeat",
+      "cases": [
+        "sparks-fidgetland",
+        "sparks-space-traveler",
+        "sparks-the-comfy",
+        "sparks-bombas"
+      ]
+    },
+    {
+      "id": "sparks-d2",
+      "shark": "sparks",
+      "lens": "desirability",
+      "feature": "trust_ask",
+      "effect": -2,
+      "rule": "Marks desirability down when the brand would rest on trust the device has not earned: an unproved claim, or a camera or microphone reporting from inside the home.",
+      "why": "buyers were asked to trust a claim nobody had proved",
+      "cases": [
+        "sparks-breathometer",
+        "sparks-larq"
+      ]
+    },
+    {
+      "id": "sparks-d3",
+      "shark": "sparks",
+      "lens": "desirability",
+      "feature": "nice_to_have",
+      "effect": -2,
+      "rule": "Marks desirability down when the product reads as a gimmick rather than something a buyer needs.",
+      "why": "it read as a gimmick",
+      "cases": [
+        "sparks-rocketbook",
+        "sparks-ionic-ear"
+      ]
+    },
+    {
+      "id": "sparks-d4",
+      "shark": "sparks",
+      "lens": "desirability",
+      "feature": "warmth",
+      "effect": 1,
+      "rule": "Marks desirability up when the product has warmth and a human story, the kind that sells without a discount.",
+      "why": "it had warmth and a human story",
+      "cases": [
+        "sparks-the-comfy",
+        "sparks-fidgetland"
+      ]
+    },
+    {
+      "id": "sparks-v1",
+      "shark": "sparks",
+      "lens": "viability",
+      "feature": "subscription",
+      "effect": -2,
+      "rule": "Marks viability down when a buyer who has paid for the device is then asked for a monthly fee.",
+      "why": "the buyer was asked for a fee on top of the device",
+      "cases": [
+        "sparks-flora"
+      ]
+    },
+    {
+      "id": "sparks-v2",
+      "shark": "sparks",
+      "lens": "viability",
+      "feature": "pricey",
+      "effect": -2,
+      "rule": "Marks viability down when the price is hard to justify to the buyer it is for.",
+      "why": "the price was hard to justify",
+      "cases": [
+        "sparks-larq"
+      ]
+    },
+    {
+      "id": "sparks-v3",
+      "shark": "sparks",
+      "lens": "viability",
+      "feature": "licensable_trick",
+      "effect": 1,
+      "rule": "Marks viability up when the design could be licensed, so the brand grows without owning every factory.",
+      "why": "the design could be licensed",
+      "cases": [
+        "sparks-muvez",
+        "sparks-flated",
+        "sparks-moki-door-step",
+        "sparks-bubbas-q"
+      ]
+    },
+    {
+      "id": "sparks-v4",
+      "shark": "sparks",
+      "lens": "viability",
+      "feature": "named_buyer",
+      "effect": 1,
+      "rule": "Marks viability up when a clear buyer makes every marketing dollar go further.",
+      "why": "a clear buyer made the marketing cheap",
+      "cases": [
+        "sparks-bombas"
+      ]
+    },
+    {
+      "id": "sparks-f1",
+      "shark": "sparks",
+      "lens": "feasibility",
+      "feature": "parts_heavy",
+      "effect": -2,
+      "rule": "Marks feasibility down when nothing has reached a customer yet and a lot is still to be built.",
+      "why": "nothing had reached a customer yet",
+      "cases": [
+        "sparks-grouphug",
+        "sparks-ionic-ear"
+      ]
+    },
+    {
+      "id": "sparks-f2",
+      "shark": "sparks",
+      "lens": "feasibility",
+      "feature": "battery_sensing",
+      "effect": -1,
+      "rule": "Marks feasibility down when keeping it powered is a chore the buyer did not sign up for.",
+      "why": "keeping it powered was a chore",
+      "cases": [
+        "sparks-ionic-ear"
+      ]
+    },
+    {
+      "id": "sparks-f3",
+      "shark": "sparks",
+      "lens": "feasibility",
+      "feature": "parts_light",
+      "effect": 1,
+      "rule": "Marks feasibility up when it is simple enough for the founders to make and sell now, so the test is the people.",
+      "why": "it was simple enough to make and sell now",
+      "cases": [
+        "sparks-fidgetland",
+        "sparks-mission-belt"
+      ]
+    },
+    {
+      "id": "snarks-f1",
+      "shark": "snarks",
+      "lens": "feasibility",
+      "feature": "safety_claim",
+      "effect": -3,
+      "rule": "Marks feasibility down hard when the device must be right about something that matters and nobody has shown how often it is wrong.",
+      "why": "nobody had shown the device was accurate",
+      "cases": [
+        "snarks-breathometer",
+        "snarks-pavlok",
+        "snarks-petnostics",
+        "snarks-smartplate"
+      ]
+    },
+    {
+      "id": "snarks-f2",
+      "shark": "snarks",
+      "lens": "feasibility",
+      "feature": "hard_recognition",
+      "effect": -2,
+      "rule": "Marks feasibility down when the pitch treats recognition from a camera or microphone as solved, or the technology is someone else's.",
+      "why": "the hard technology was not proven or not their own",
+      "cases": [
+        "snarks-smartplate",
+        "snarks-psyonic-ability-hand"
+      ]
+    },
+    {
+      "id": "snarks-f3",
+      "shark": "snarks",
+      "lens": "feasibility",
+      "feature": "capital_heavy",
+      "effect": -2,
+      "rule": "Marks feasibility down when making it at scale would be a manufacturing problem that needs a lot of money.",
+      "why": "making it at scale would be a manufacturing problem",
+      "cases": [
+        "snarks-self-balancing-unicycle",
+        "snarks-the-smart-tire-company",
+        "snarks-doorbot"
+      ]
+    },
+    {
+      "id": "snarks-f4",
+      "shark": "snarks",
+      "lens": "feasibility",
+      "feature": "parts_light",
+      "effect": 1,
+      "rule": "Marks feasibility up when ordinary parts already do the job and the cleverness is in how they are used.",
+      "why": "ordinary parts did the job in a clever way",
+      "cases": [
+        "snarks-groovebook",
+        "snarks-luminaid",
+        "snarks-mella"
+      ]
+    },
+    {
+      "id": "snarks-f5",
+      "shark": "snarks",
+      "lens": "feasibility",
+      "feature": "battery_sensing",
+      "effect": -1,
+      "rule": "Marks feasibility down when power is an open question: a battery to keep charged, or a cable where one is not wanted.",
+      "why": "how it was powered was the open question",
+      "cases": [
+        "snarks-grind-basketball"
+      ]
+    },
+    {
+      "id": "snarks-v1",
+      "shark": "snarks",
+      "lens": "viability",
+      "feature": "generic",
+      "effect": -3,
+      "rule": "Marks viability down when it is one more of a product established companies already sell.",
+      "why": "established companies already sold the same thing",
+      "cases": [
+        "snarks-codi",
+        "snarks-scottevest-patent-licensing"
+      ]
+    },
+    {
+      "id": "snarks-v2",
+      "shark": "snarks",
+      "lens": "viability",
+      "feature": "prevention_sell",
+      "effect": -2,
+      "rule": "Marks viability down when buyers must pay up front to prevent something rare, because people rarely act on that.",
+      "why": "it asked buyers to pay to prevent something rare",
+      "cases": [
+        "snarks-inirv",
+        "snarks-woosh"
+      ]
+    },
+    {
+      "id": "snarks-v3",
+      "shark": "snarks",
+      "lens": "viability",
+      "feature": "patent_defence",
+      "effect": -2,
+      "rule": "Marks viability down when a patent is offered as the main defence.",
+      "why": "a patent was offered as the defence",
+      "cases": [
+        "snarks-scottevest-patent-licensing",
+        "snarks-petnostics"
+      ]
+    },
+    {
+      "id": "snarks-v4",
+      "shark": "snarks",
+      "lens": "viability",
+      "feature": "cloud_camera",
+      "effect": -3,
+      "rule": "Marks viability down when a camera in every home and a service behind it would need a fortune to grow.",
+      "why": "it would need a fortune to grow",
+      "cases": [
+        "snarks-doorbot"
+      ]
+    },
+    {
+      "id": "snarks-d1",
+      "shark": "snarks",
+      "lens": "desirability",
+      "feature": "far_from_average",
+      "effect": 2,
+      "rule": "Marks desirability up only when nothing like it is on sale and the demonstration makes people stop.",
+      "why": "nothing like it was on sale",
+      "cases": [
+        "snarks-luminaid",
+        "snarks-xcraft-phonedrone",
+        "snarks-groovebook"
+      ]
+    },
+    {
+      "id": "snarks-d2",
+      "shark": "snarks",
+      "lens": "desirability",
+      "feature": "familiar_twist",
+      "effect": -1,
+      "rule": "Marks desirability down when the idea is a familiar product with one new trick.",
+      "why": "it was a familiar product with a trick",
+      "cases": [
+        "snarks-codi"
+      ]
+    },
+    {
+      "id": "snarks-d3",
+      "shark": "snarks",
+      "lens": "desirability",
+      "feature": "nice_to_have",
+      "effect": -1,
+      "rule": "Marks desirability down when it is a good product with no sharp reason to buy it now.",
+      "why": "there was no sharp reason to buy it now",
+      "cases": [
+        "snarks-muteme"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "shark": "parks",
+      "pattern": "Say what it is in one sentence. What is the sentence?",
+      "cases": [
+        "parks-keen-home-smart-vent"
+      ]
+    },
+    {
+      "shark": "parks",
+      "pattern": "What does the ten-second demonstration look like on a kitchen counter?",
+      "cases": [
+        "parks-frywall",
+        "parks-scrub-daddy"
+      ]
+    },
+    {
+      "shark": "parks",
+      "pattern": "Have strangers, not friends and family, bought it, and how many asked where to buy it?",
+      "cases": [
+        "parks-peoples-designs-scooping-bowl"
+      ]
+    },
+    {
+      "shark": "parks",
+      "pattern": "What does it cost on the shelf, and is that a price a shopper pays without discussing it?",
+      "cases": [
+        "parks-geoorbital"
+      ]
+    },
+    {
+      "shark": "parks",
+      "pattern": "What has to happen in the home before it works, and who does it?",
+      "cases": [
+        "parks-toor"
+      ]
+    },
+    {
+      "shark": "bucks",
+      "pattern": "What does one unit cost to land, and what does it sell for?",
+      "cases": [
+        "bucks-kymera-electric-body-board"
+      ]
+    },
+    {
+      "shark": "bucks",
+      "pattern": "When do I get my money back: what would a royalty per unit look like until I am repaid?",
+      "cases": [
+        "bucks-wicked-good-cupcakes",
+        "bucks-hampton-adams"
+      ]
+    },
+    {
+      "shark": "bucks",
+      "pattern": "What does the customer buy again, and how often?",
+      "cases": [
+        "bucks-rocketbook",
+        "bucks-woosh"
+      ]
+    },
+    {
+      "shark": "bucks",
+      "pattern": "Which company that already makes this appliance would license the clever part?",
+      "cases": [
+        "bucks-benjilock",
+        "bucks-ilumi"
+      ]
+    },
+    {
+      "shark": "bucks",
+      "pattern": "What is the valuation based on, with no sales yet?",
+      "cases": [
+        "bucks-woosh",
+        "bucks-chefee",
+        "bucks-doorbot"
+      ]
+    },
+    {
+      "shark": "sparks",
+      "pattern": "Who is the one person this is for, and what would they tell a friend about it?",
+      "cases": [
+        "sparks-the-comfy",
+        "sparks-fidgetland"
+      ]
+    },
+    {
+      "shark": "sparks",
+      "pattern": "Can you prove the claim, and who checked it?",
+      "cases": [
+        "sparks-breathometer",
+        "sparks-larq"
+      ]
+    },
+    {
+      "shark": "sparks",
+      "pattern": "When it gets hard, will the people behind it keep going?",
+      "cases": [
+        "sparks-baubles-soles",
+        "sparks-wanna-date"
+      ]
+    },
+    {
+      "shark": "sparks",
+      "pattern": "Why would a buyer pay a monthly fee after paying for the device?",
+      "cases": [
+        "sparks-flora"
+      ]
+    },
+    {
+      "shark": "sparks",
+      "pattern": "What has a real customer received so far?",
+      "cases": [
+        "sparks-grouphug"
+      ]
+    },
+    {
+      "shark": "snarks",
+      "pattern": "How often is it wrong, and how do you know?",
+      "cases": [
+        "snarks-breathometer",
+        "snarks-pavlok"
+      ]
+    },
+    {
+      "shark": "snarks",
+      "pattern": "If this works, why has a big company not done it already?",
+      "cases": [
+        "snarks-psyonic-ability-hand"
+      ]
+    },
+    {
+      "shark": "snarks",
+      "pattern": "What is your defence apart from the patent?",
+      "cases": [
+        "snarks-scottevest-patent-licensing",
+        "snarks-petnostics"
+      ]
+    },
+    {
+      "shark": "snarks",
+      "pattern": "Who builds the technology: you, or a contractor?",
+      "cases": [
+        "snarks-smartplate"
+      ]
+    },
+    {
+      "shark": "snarks",
+      "pattern": "How much money does it need before it sells itself?",
+      "cases": [
+        "snarks-doorbot",
+        "snarks-self-balancing-unicycle"
+      ]
+    },
+    {
+      "shark": "snarks",
+      "pattern": "There are plenty of these already. Why make one more?",
+      "cases": [
+        "snarks-codi"
+      ]
+    }
+  ]
+}

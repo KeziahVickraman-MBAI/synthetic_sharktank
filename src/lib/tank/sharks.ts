@@ -8,6 +8,10 @@
 import * as graphFile from "../../../config/tank/shark-graph.json";
 import { SHARK_DISCLAIMER, TANK_SHARKS } from "../../../config/tank/sharks";
 
+// Each Shark's case book and judging rules (config/tank/shark-cases.json) sit beside the graph:
+// the graph says who the Shark is, the case book says how it has judged products like these.
+export { caseStats, loadCaseBook, recordText, relevantCases, sharkRecord, validateCaseBook, type SharkCase, type SharkRule } from "./sharkCases";
+
 export const NODE_TYPES = ["shark", "expertise", "investment_style", "past_deal", "pet_hate"] as const;
 export type NodeType = (typeof NODE_TYPES)[number];
 

@@ -419,3 +419,185 @@ test('progress is read from the session events', () => {
   assert.equal(panelProgress({ events }, Date.now() + 16 * 60 * 1000).running, false, 'a lost run goes stale');
   assert.equal(panelProgress({ events: [] }).running, false);
 });
+
+// ---------- the case books, the rules, retrieval and the stricter reply checks ----------
+
+const caseBookJson = require('../config/tank/shark-cases.json');
+const { validateCaseBook, loadCaseBook, sharkRecord, relevantCases, recordText, firedRules, caseStats, CASE_TAGS } = require('../src/lib/tank/sharkCases.ts');
+const { ideaFeatures, RULE_FEATURE_IDS, shelfPrice, partsCost } = require('../src/lib/tank/ideaReading.ts');
+const { VERDICT_MIN_WORDS, GENERIC_INDEX } = require('../src/lib/tank/panel.ts');
+const ALL_NAMES = TANK_SHARKS.flatMap((s) => s.modelled_on);
+
+test('every Shark has a sourced case book of real decisions, and every graph deal is in it', () => {
+  assert.deepEqual(validateCaseBook(caseBookJson), []);
+  const book = loadCaseBook();
+  assert.equal(book.meta.grounded, true);
+  assert.equal(book.meta.disclaimer, SHARK_DISCLAIMER);
+  for (const c of book.cases) {
+    assert.ok(isSourceUrl(c.source), `${c.id} has a source URL`);
+    assert.ok(['backed', 'passed', 'offer_declined', 'lost_out'].includes(c.decision), c.id);
+    assert.ok(c.tags.length && c.tags.every((t) => CASE_TAGS.includes(t)), `${c.id} tags`);
+    assert.ok(!/["“”]/.test(c.reason), `${c.id} paraphrases, never quotes`);
+  }
+  for (const s of TANK_SHARKS) {
+    const rec = sharkRecord(s.id);
+    assert.ok(rec.cases.length >= 12 && rec.cases.length <= 30, `${s.id} has ${rec.cases.length} cases`);
+    assert.ok(rec.cases.every((c) => s.modelled_on.some((n) => c.investor.includes(n))), `${s.id}'s cases are its own investors' decisions`);
+    assert.ok(rec.cases.some((c) => c.decision === 'backed') && rec.cases.some((c) => c.decision !== 'backed'), `${s.id} has deals made and passed`);
+    assert.ok(rec.cases.filter((c) => c.tags.some((t) => ['hardware', 'gadget', 'smart-home', 'consumer-tech', 'subscription', 'e-commerce'].includes(t))).length >= 8, `${s.id} leans to tech and e-commerce`);
+  }
+  // The 22 deals in the knowledge graph are kept, once for each Shark that dealt with them.
+  for (const e of graphJson.edges.filter((x) => x.rel === 'MADE_DEAL')) assert.ok(book.cases.some((c) => c.shark === e.from && c.graph_deal === e.to && c.decision === e.stance), `${e.from} ${e.to}`);
+  assert.ok(caseStats().cases >= 60 && caseStats().sources >= 30);
+});
+
+test('every rule links to at least one of its own Shark\'s cases, on a known feature, 3 to 5 per lens', () => {
+  const book = loadCaseBook();
+  for (const r of book.rules) {
+    assert.ok(r.cases.length >= 1, `${r.id} links to a case`);
+    for (const id of r.cases) assert.equal(book.cases.find((c) => c.id === id)?.shark, r.shark, `${r.id} -> ${id}`);
+    assert.ok(RULE_FEATURE_IDS.includes(r.feature), `${r.id} feature`);
+    assert.ok(r.effect !== 0 && Math.abs(r.effect) <= 3);
+  }
+  for (const s of TANK_SHARKS) for (const lens of LENS_IDS) {
+    const n = book.rules.filter((r) => r.shark === s.id && r.lens === lens).length;
+    assert.ok(n >= 3 && n <= 5, `${s.id} ${lens}: ${n} rules`);
+  }
+  for (const q of book.questions) assert.match(q.pattern, /\?$/);
+  // A broken book is reported in words.
+  const bad = clone(caseBookJson);
+  delete bad.cases[0].source;
+  bad.rules[0].cases = [];
+  bad.rules[1].feature = 'mind_reading';
+  bad.rules[2].cases = [bad.cases.find((c) => c.shark !== bad.rules[2].shark).id];
+  const problems = validateCaseBook(bad);
+  assert.ok(problems.some((p) => /has no source URL/.test(p)));
+  assert.ok(problems.some((p) => /links to no case/.test(p)));
+  assert.ok(problems.some((p) => /unknown feature "mind_reading"/.test(p)));
+  assert.ok(problems.some((p) => /not one of its own Shark's cases/.test(p)));
+});
+
+test('retrieval finds the cases most like an AI device, and the record block reads as the cartoon\'s rules', () => {
+  const s = homeSession();
+  const read = (id) => readIdea(s.ideas.find((i) => i.id === id), s);
+  const products = (shark, ids) => relevantCases(shark, ids.map(read)).map((x) => x.case.product);
+  // A cloud camera that claims to spot spoiled food: Snarks recalls the unproven sensors and the capital-hungry camera.
+  const pantry = products('snarks', ['p2']);
+  assert.equal(pantry.length, 5);
+  assert.ok(pantry.some((p) => ['SmartPlate', 'Breathometer', 'DoorBot (later Ring)'].includes(p)), pantry.join(', '));
+  // A filter on a subscription: Bucks recalls the filter royalty and the subscription that paid.
+  assert.ok(products('bucks', ['p4']).some((p) => ['Woosh', 'GrooveBook'].includes(p)));
+  // Retrieval explains itself.
+  const top = relevantCases('snarks', [read('p2')])[0];
+  assert.ok(top.score > 0 && (top.tags.length || top.rules.length));
+  for (const sh of TANK_SHARKS) {
+    const text = recordText(sh.id, [read('p1'), read('p2')]);
+    assert.match(text, /^YOUR RECORD/);
+    for (const lens of ['Desirability:', 'Viability:', 'Feasibility:']) assert.ok(text.includes(lens));
+    assert.ok(sharkRecord(sh.id).rules.every((r) => text.includes(r.rule)), `${sh.id} record lists every rule`);
+    assert.ok(!/\bI am (Lori|Kevin|Barbara|Daymond|Mark)\b|\bmy (deal|investment) in\b/.test(text), `${sh.id} record never speaks as the person`);
+  }
+  // Features come from the idea's text.
+  assert.ok(ideaFeatures(read('p2')).has('cloud_camera') && ideaFeatures(read('p2')).has('safety_claim'));
+  assert.ok(ideaFeatures(read('p4')).has('repeat_revenue') && !ideaFeatures(read('p4')).has('one_time_purchase'));
+  assert.ok(firedRules('bucks', read('p4')).some((r) => r.feature === 'repeat_revenue'));
+  assert.deepEqual(shelfPrice('First batch of 300 units for under SGD 12,000. Retail price SGD 59 to 89.'), { currency: 'SGD', low: 59, high: 89 });
+  assert.equal(shelfPrice('no price'), null);
+  assert.equal(partsCost(['Load cell and circuit board', 'Silicone top mat']), 12);
+});
+
+test('the sample Sharks differ for their own reasons, cite their own cases, and never speak as the real person', () => {
+  for (const s of [homeSession(), fixtureSession('fx')]) {
+    const { options, control } = panelOptions(s);
+    const ids = options.map((i) => i.id);
+    const novelty = options.map((i) => s.novelty?.points[i.id]?.index ?? null);
+    const replies = Object.fromEntries(TANK_SHARKS.map((sh) => [sh.id, demoSharkReply(s, sh.id, options)]));
+    for (const sh of TANK_SHARKS) {
+      // The sample replies pass the same checks a model's reply must pass.
+      assert.equal(checkSharkReply(replies[sh.id], options.length, sh.contrarian, novelty), null, sh.id);
+      for (const e of replies[sh.id].evaluations) {
+        const all = JSON.stringify(e);
+        for (const name of ALL_NAMES) assert.ok(!all.includes(name) && !all.includes(name.split(' ').pop()), `${sh.id} never names ${name}`);
+        assert.ok(!/["“”]/.test(e.verdict), `${sh.id} quotes nobody`);
+        assert.ok(!/\b(said|says|told me|in (his|her|their) words)\b/i.test(e.verdict), `${sh.id} claims no one's words`);
+        assert.ok(!/\bI am (an investor|a real|the real)\b|\bmy (show|deal|investment)\b/i.test(e.verdict), `${sh.id} speaks as the cartoon`);
+        const cited = sharkRecord(sh.id).cases.filter((c) => e.verdict.includes(c.product));
+        if (/the record I am modelled on/.test(e.verdict)) assert.ok(cited.length >= 1, `${sh.id} cites a case from its own book: ${e.verdict}`);
+      }
+    }
+    const evaluations = TANK_SHARKS.flatMap((sh) => toEvaluations(sh.id, replies[sh.id], ids));
+    const ranking = rankPanel(evaluations, ids);
+    for (const id of ids) {
+      const evs = evaluations.filter((e) => e.idea_id === id);
+      assert.equal(new Set(evs.map((e) => e.verdict)).size, 4, 'four different verdicts');
+      assert.ok(new Set(evs.map((e) => LENS_IDS.map((l) => e.scores[l]).join())).size >= 3, 'the Sharks score differently');
+      const whys = evs.flatMap((e) => LENS_IDS.map((l) => e.why[l]));
+      assert.ok(new Set(whys).size >= whys.length - 2, 'reasons are each Shark\'s own');
+    }
+    // The four verdicts on the top idea each cite a different case.
+    const top = evaluations.filter((e) => e.idea_id === ranking[0].idea_id);
+    const cites = top.map((e) => sharkRecord(e.shark_id).cases.filter((c) => e.verdict.includes(c.product)).map((c) => c.product)[0]).filter(Boolean);
+    assert.equal(cites.length, 4, top.map((e) => e.verdict).join('\n'));
+    assert.equal(new Set(cites).size, 4, cites.join(', '));
+    // Useful disagreement: someone is in and someone is out on at least one kept idea, and the panel splits by 3 or more somewhere.
+    assert.ok(stanceSplits(ranking.filter((r) => r.idea_id !== control.id)).length >= 1);
+    assert.ok(findSplits(evaluations).length >= 2);
+    // The baseline control is still punished by Snarks.
+    const ctl = evaluations.find((e) => e.idea_id === control.id && e.shark_id === CONTRARIAN_ID);
+    assert.ok(ctl.generic_penalty >= 8 && ctl.stance === 'out' && /^Resembles/.test(ctl.verdict));
+    assert.equal(ranking[ranking.length - 1].idea_id, control.id);
+  }
+});
+
+test('a lazy reply goes back once: short verdicts, questions without a question mark, and no penalty on a generic option', () => {
+  const good = { option: 1, desirability: 7, desirability_why: 'd', viability: 6, viability_why: 'v', feasibility: 5, feasibility_why: 'f', generic_penalty: 0, stance: 'in', verdict: 'It shows what it does in seconds on a counter. I would put money behind a first batch, so I am in.', question: 'What does one unit cost to land?' };
+  const reply = (patch) => ({ evaluations: [{ ...good, ...patch }] });
+  assert.equal(checkSharkReply(reply({}), 1, false), null);
+  assert.match(checkSharkReply(reply({ verdict: 'accept' }), 1, false), /too short.*two full sentences/);
+  assert.match(checkSharkReply(reply({ verdict: 'Offers a robust and reliable solution for every household in the target market today.' }), 1, false), /too short/, 'one sentence is not enough');
+  assert.match(checkSharkReply(reply({ verdict: 'Good idea. I am in.' }), 1, false), new RegExp(`at least ${VERDICT_MIN_WORDS} words`));
+  assert.match(checkSharkReply(reply({ question: 'is this a practical and scalable solution' }), 1, false), /question mark/);
+  // The Contrarian may not take nothing off an option inside the baseline cluster; the feedback gives the index.
+  assert.match(checkSharkReply(reply({}), 1, true, [20]), /novelty index of 20 of 100/);
+  assert.equal(checkSharkReply(reply({ generic_penalty: 8 }), 1, true, [20]), null);
+  assert.equal(checkSharkReply(reply({}), 1, true, [GENERIC_INDEX + 1]), null);
+  assert.equal(checkSharkReply(reply({}), 1, true, [null]), null, 'not measured: not checked');
+  assert.equal(checkSharkReply(reply({}), 1, false, [20]), null, 'only the Contrarian');
+});
+
+test('the live prompt v2.1 carries the record next to the judging steps and worked examples', () => {
+  // The loader picks the highest version unless prompts/active.json pins one (src/lib/prompts.ts).
+  const versions = fs.readdirSync('prompts').map((f) => f.match(/^tank_shark\.v(\d+\.\d+)\.md$/)?.[1]).filter(Boolean).sort((x, y) => Number(x.split('.')[0]) - Number(y.split('.')[0]) || Number(x.split('.')[1]) - Number(y.split('.')[1]));
+  assert.equal(versions[versions.length - 1], '2.1');
+  assert.ok(!JSON.parse(fs.readFileSync('prompts/active.json', 'utf8')).tank_shark, 'not pinned to an older version');
+  const raw = fs.readFileSync('prompts/tank_shark.v2.1.md', 'utf8');
+  const p = { system: raw.split('=== USER ===')[0] };
+  const render = (t, vars) => t.replace(/\{\{(\w+)\}\}/g, (_, k) => {
+    assert.ok(k in vars, `{{${k}}} is provided by panelServer`);
+    return vars[k];
+  });
+  const at = (t) => p.system.indexOf(t);
+  assert.ok(at('{{record}}') > at('{{persona}}') && at('{{record}}') < at('HOW TO JUDGE'), 'the record sits just before the steps');
+  assert.match(p.system, /at most one case per verdict/);
+  assert.match(p.system, /WORKED EXAMPLES/);
+  for (const n of ['Parks', 'Bucks', 'Sparks', 'Snarks']) assert.ok(p.system.includes(`- ${n} (example`), n);
+  const vars = { shark_name: 'Snarks', shark_role: 'Contrarian Shark', modelled_on: 'Mark Cuban', persona: personaText('snarks'), record: recordText('snarks', []), home_lenses: 'Feasibility', penalty_rule: 'x', frameworks: frameworksText(), brief: 'b', options: 'o', count: '1', evidence: '' };
+  assert.ok(render(p.system, vars).includes('YOUR RECORD'));
+  assert.ok(fs.readFileSync('prompts/tank_shark.v2.0.md', 'utf8').includes('version: 2.0'), 'the old version is kept');
+});
+
+test('the import script refuses unsourced rows and reports what it would add', async () => {
+  const { TAGS, toCase, mergeCases, parseCsv } = await import('../scripts/import-shark-cases.mjs');
+  assert.deepEqual([...TAGS].sort(), [...CASE_TAGS].sort(), 'the script and the app agree on the tags');
+  const rows = parseCsv(fs.readFileSync('config/tank/shark-cases.example.csv', 'utf8'));
+  assert.equal(rows.length, 3);
+  assert.match(rows[0].terms, /\$500,000 for 15%/, 'quoted commas survive');
+  const { book, report } = mergeCases(clone(caseBookJson), rows);
+  assert.equal(report.added.length, 3);
+  assert.equal(report.refused.length, 0);
+  assert.deepEqual(validateCaseBook(book), [], 'the merged book is still valid');
+  assert.equal(mergeCases(book, rows).report.skipped.length, 3, 'a second import skips what is there');
+  assert.match(toCase({ ...rows[0], source: '' }).problems.join(), /no source URL/);
+  assert.match(toCase({ ...rows[0], decision: 'maybe' }).problems.join(), /decision/);
+  assert.equal(caseBookJson.cases.length, loadCaseBook().cases.length, 'nothing was written');
+});

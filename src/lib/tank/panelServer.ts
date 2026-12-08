@@ -10,11 +10,13 @@ import { UserError } from "./errors";
 import { briefText } from "./brief";
 import { demoRecommendation, demoSharkReply } from "./demo/panel";
 import { ideaPromptText } from "./ideas";
-import { callModel, pickProvider } from "./llm";
+import { callModel, liveProviders, pickProvider, TankLLMError } from "./llm";
 import { CALLOUT_INFO, CONTRARIAN_ID, PANEL_EVENT, calloutsFor, checkSharkReply, findSplits, lensLabel, panelOptions, rankPanel, toEvaluations } from "./panel";
 import { personaText } from "./sharks";
+import { clusterLabel, readIdea } from "./ideaReading";
+import { recordText } from "./sharkCases";
 import { getTank, logTankEvent, mutateTank, newId } from "./store";
-import { baselineIdeas, LENS_IDS, RecommendationOutput, SharkEvalOutput, TOTAL_MAX, type Idea, type PanelCallout, type PanelRank, type PanelSplit, type PanelState, type SharkEvaluation, type TankSession } from "./types";
+import { baselineIdeas, LENS_IDS, PROVIDERS, type ProviderId, RecommendationOutput, SharkEvalOutput, TOTAL_MAX, type Idea, type PanelCallout, type PanelRank, type PanelSplit, type PanelState, type SharkEvaluation, type TankSession } from "./types";
 
 const PENALTY_RULE = {
   other: "generic_penalty: you are not the Contrarian. Always return 0.",
@@ -89,7 +91,20 @@ async function mapLimit<T, R>(items: T[], limit: number, work: (item: T) => Prom
 const g = globalThis as typeof globalThis & { __tankPanelRuns?: Map<string, Promise<TankSession>> };
 const runs = (g.__tankPanelRuns ??= new Map());
 
-export function runPanel(id: string, opts: { control?: boolean; force?: boolean } = {}): Promise<TankSession> {
+/**
+ * Who judges: "sample" gives the scripted verdicts (no model); a lane id asks that model; nothing
+ * means the session's default (sample in a sample run, otherwise the first connected lane).
+ */
+export type PanelJudge = ProviderId | "sample";
+export const isPanelJudge = (v: unknown): v is PanelJudge => v === "sample" || PROVIDERS.some((p) => p.id === v);
+
+export interface PanelRunOptions {
+  control?: boolean;
+  force?: boolean;
+  judge?: PanelJudge;
+}
+
+export function runPanel(id: string, opts: PanelRunOptions = {}): Promise<TankSession> {
   const inFlight = runs.get(id);
   if (inFlight) return inFlight;
   const run = judge(id, opts).finally(() => runs.delete(id));
@@ -97,37 +112,59 @@ export function runPanel(id: string, opts: { control?: boolean; force?: boolean 
   return run;
 }
 
-async function judge(id: string, opts: { control?: boolean; force?: boolean }): Promise<TankSession> {
+async function judge(id: string, opts: PanelRunOptions): Promise<TankSession> {
   const s = await getTank(id);
   if (s.panel && !opts.force) return s;
   if (!s.brief) throw new UserError("Confirm your brief first.");
   const { options, control } = panelOptions(s, opts.control !== false);
   const optionIds = options.map((i) => i.id);
-  const provider = await pickProvider(s.mode);
+  // The owner may pick the judging model on the Sharks screen, whatever mode the ideas were made in.
+  const mode: TankSession["mode"] = opts.judge === "sample" ? "demo" : opts.judge ? "live" : s.mode;
+  let provider: ProviderId;
+  if (opts.judge && opts.judge !== "sample") {
+    if (!(await liveProviders()).includes(opts.judge)) throw new TankLLMError(`${PROVIDERS.find((p) => p.id === opts.judge)?.label ?? opts.judge} is not connected. Choose another model, or sample verdicts.`);
+    provider = opts.judge;
+  } else provider = await pickProvider(mode);
   const runId = newId("panel");
   await mutateTank(id, (t) => logTankEvent(t, PANEL_EVENT.started, { run: runId, option_ids: optionIds, control_id: control?.id ?? null, provider, forced: !!opts.force }));
 
   try {
     const shared = { frameworks: frameworksText(), brief: briefText(s.brief), options: optionsText(options), count: String(options.length) };
     const evidence = evidenceText(s, options);
+    // Each Shark's rules and the cases from its own book most like these options ("Your record", tank_shark v2.1).
+    const cluster = clusterLabel(baselineIdeas(s).map((i) => i.name));
+    const readings = options.map((i) => readIdea(i, s, cluster));
+    const novelty = options.map((i) => s.novelty?.points[i.id]?.index ?? null);
     // Cloud lanes take the four calls at once. A local open-weight model answers one at a time
     // anyway, so the calls are sent in turn and none of them times out waiting in its queue.
-    const replies = await mapLimit([...TANK_SHARKS], provider === "open" && s.mode !== "demo" ? 1 : TANK_SHARKS.length, async (shark) => {
+    const replies = await mapLimit([...TANK_SHARKS], provider === "open" && mode !== "demo" ? 1 : TANK_SHARKS.length, async (shark) => {
       const contrarian = shark.id === CONTRARIAN_ID;
-      const res = await callModel({
+      const ask = (m: TankSession["mode"]) => callModel({
         sessionId: id,
-        mode: s.mode,
+        mode: m,
         provider,
         stage: `panel:${shark.id}`,
         promptId: "tank_shark",
-        vars: { ...shared, shark_name: shark.name, shark_role: shark.role, modelled_on: shark.modelled_on.join(" and "), persona: personaText(shark.id), home_lenses: shark.home.map(lensLabel).join(" and "), penalty_rule: contrarian ? PENALTY_RULE.contrarian : PENALTY_RULE.other, evidence: contrarian ? evidence : "" },
+        vars: { ...shared, shark_name: shark.name, shark_role: shark.role, modelled_on: shark.modelled_on.join(" and "), persona: personaText(shark.id), record: recordText(shark.id, readings), home_lenses: shark.home.map(lensLabel).join(" and "), penalty_rule: contrarian ? PENALTY_RULE.contrarian : PENALTY_RULE.other, evidence: contrarian ? evidence : "" },
         schema: SharkEvalOutput,
-        check: (d) => checkSharkReply(d, options.length, contrarian),
+        check: (d) => checkSharkReply(d, options.length, contrarian, contrarian ? novelty : []),
         demo: () => demoSharkReply(s, shark.id, options),
         meta: { shark: shark.id, options: optionIds, run: runId },
       });
-      await mutateTank(id, (t) => logTankEvent(t, PANEL_EVENT.shark, { run: runId, shark_id: shark.id, ms: res.latency_ms, model: res.model }));
-      return { shark, res };
+      let res: Awaited<ReturnType<typeof ask>>;
+      let fallback = false;
+      try {
+        res = await ask(mode);
+      } catch (e) {
+        // A model reply that still fails the checks after its retry (common on small local models)
+        // costs that one Shark its live verdict, not the whole panel: it falls back to the sample
+        // verdict built from the same record, and the screen says so.
+        if (!(e instanceof TankLLMError) || mode === "demo") throw e;
+        res = await ask("demo");
+        fallback = true;
+      }
+      await mutateTank(id, (t) => logTankEvent(t, PANEL_EVENT.shark, { run: runId, shark_id: shark.id, ms: res.latency_ms, model: res.model, fallback }));
+      return { shark, res, fallback };
     });
 
     const evaluations = replies.flatMap(({ shark, res }) => toEvaluations(shark.id, res.data, optionIds));
@@ -138,7 +175,7 @@ async function judge(id: string, opts: { control?: boolean; force?: boolean }): 
 
     const rec = await callModel({
       sessionId: id,
-      mode: s.mode,
+      mode,
       provider,
       stage: "panel:recommend",
       promptId: "tank_recommend",
@@ -163,6 +200,7 @@ async function judge(id: string, opts: { control?: boolean; force?: boolean }): 
       provider: demo ? null : provider,
       model: [...new Set(replies.map((r) => r.res.model))].join(", "),
       demo,
+      sample_sharks: replies.filter((r) => r.fallback).map((r) => r.shark.id),
       created_at: new Date().toISOString(),
     };
     return await mutateTank(id, (t) => {
