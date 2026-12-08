@@ -6,31 +6,31 @@ export const BRIEF_QUESTIONS: { id: BriefField; label: string; help: string; pla
     id: "target_user",
     label: "Who is it for?",
     help: "The person who will use it. Be specific: a real kind of person in a real situation.",
-    placeholder: "e.g. People in small city flats who cook at home",
+    placeholder: "e.g. Parents of toddlers in small city flats",
   },
   {
     id: "problem",
     label: "What problem are they stuck with?",
     help: "What goes wrong today, in their words if you can.",
-    placeholder: "e.g. Their supermarket herb pots die within two weeks",
+    placeholder: "e.g. They cannot tell from another room whether the baby is asleep or just quiet",
   },
   {
     id: "context",
     label: "Where and when will they use it?",
     help: "The place, the moment and what else is going on.",
-    placeholder: "e.g. On a narrow kitchen windowsill, with wet hands, while cooking",
+    placeholder: "e.g. In a shared bedroom at night, lights off, phone in another room",
   },
   {
     id: "constraints",
     label: "What limits must the product respect?",
     help: "Size, materials, safety, shipping, anything off-limits. One per line works best.",
-    placeholder: "e.g. No electronics\nFits a 12 cm sill\nShips in a small box",
+    placeholder: "e.g. No camera in the bedroom\nWorks without a subscription\nShips in a small box",
   },
   {
     id: "budget",
     label: "What is the budget?",
     help: "What you can spend on a first batch, and the price a buyer would pay.",
-    placeholder: "e.g. First batch under SGD 4,000; retail SGD 25 to 39",
+    placeholder: "e.g. First batch under SGD 8,000; retail SGD 49 to 89",
   },
 ];
 

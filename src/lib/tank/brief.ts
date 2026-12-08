@@ -35,8 +35,16 @@ export function buildBrief(a: BriefAnswers, prev?: Brief | null): Brief {
 }
 
 /** The plain brief, as every model sees it (no provocation or persona: this is the BASELINE view). */
+/**
+ * The one product scope of the platform (team decision 2026-12-08). It leads the brief text, so
+ * every prompt that receives the brief (cards, personas, ideas, branches, Sharks) works inside it.
+ */
+export const PRODUCT_SCOPE =
+  "Product scope (fixed): AI-native tech hardware for the home, to be sold online by a small e-commerce store owner. Every idea is a physical device for use at home whose main job depends on built-in AI. Not plants, planters, furniture, decor, storage or other plain household items; not an app or a service on its own. If the brief below says no electronics, read it as: keep the electronics simple, cheap and off the shelf.";
+
 export function briefText(b: Brief): string {
   return [
+    PRODUCT_SCOPE,
     `Target user: ${b.target_user}`,
     `Problem: ${b.problem}`,
     `Context of use: ${b.context_of_use}`,

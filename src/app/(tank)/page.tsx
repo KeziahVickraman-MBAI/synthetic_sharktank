@@ -57,10 +57,10 @@ export default function Landing() {
         {/* ---------- Hero ---------- */}
         <section className={`${WRAP} grid items-center gap-12 pt-12 pb-20 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:pt-24 lg:pb-28`}>
           <div>
-            <p className="dt-label">For new physical products</p>
+            <p className="dt-label">For e-commerce owners: AI-native hardware for the home</p>
             <h1 className="mt-4 text-[2.5rem] leading-[1.05] sm:text-6xl">Get past the obvious idea.</h1>
             <p className="mt-6 max-w-[34rem] text-lg text-mist-hi">
-              Ask any AI for a product idea and you get the average of everything it has read. Synthetic Shark Tank pushes your ideas away from that average, then measures
+              Ask any AI for a smart-home product idea and you get the average of everything it has read. Synthetic Shark Tank pushes your ideas away from that average, then measures
               how far they got.
             </p>
             <div className="mt-9">
