@@ -185,7 +185,7 @@ export default function StudioScreen() {
   return (
     // The page's two tabs sit on the title row, so the model starts high on the first screen.
     <Tabs defaultValue="model" className="space-y-6">
-      <StageHeader stage="studio" intro="Each idea you kept becomes a solid you can turn, resize and print. The obvious answer is printed next to it.">
+      <StageHeader stage="studio">
         <TabsList aria-label="Prototype views">
           <TabsTrigger value="model">The model</TabsTrigger>
           <TabsTrigger value="pair">Print the matched pair</TabsTrigger>

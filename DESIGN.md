@@ -146,7 +146,7 @@ shadcn components can be added later.
 
 | Component | File | Notes |
 |---|---|---|
-| `Button` | `ui/button.tsx` | `primary` (near-black fill, white text), `secondary` and `outline` (white with a border), `ghost`, `danger` (red outline). 44px tall. One primary button per view. |
+| `Button` | `ui/button.tsx` | `primary` (near-black fill, white text), `secondary` and `outline` (white with a border), `ghost`, `danger` (red outline). 44px tall. One primary button per view: the action that completes the current task. A disabled primary is never shown as the next step; say what is still needed instead. Selected states (a chosen toggle) never use the primary fill. |
 | `Panel` | `ui/panel.tsx` | White, hairline border. `tone="inset"` for a grey area inside a panel. |
 | `Badge`, `ModelChip` | `ui/badge.tsx` | Chips. `ModelChip` shows the lane letter in its shape. |
 | `Input`, `Textarea`, `Label`, `Field` | `ui/input.tsx` | White fill, visible border, accent border and outline on focus. |
@@ -158,7 +158,7 @@ shadcn components can be added later.
 | `Score` | `ui/score.tsx` | A mono number with an optional `/max` and a thin bar. |
 | `Sonar`, `Ping` | `ui/sonar.tsx` | The loading spinner, block and inline. |
 | `SharkPortrait`, `SharkBadge` | `tank/SharkPortrait.tsx` | Shark pictures (section 7). |
-| `StageHeader`, `StageNext` | `tank/StageHeader.tsx` | Stage number, title, one-line purpose, why the stage exists; and the "continue" row. |
+| `StageHeader`, `StageNext` | `tank/StageHeader.tsx` | Stage label, title, one instruction sentence and the one-line "Why this stage" (opens to more), section 10. `StageNext`: while the next stage is locked, a quiet line saying what is still needed (no button); once open, a bar that stays at the bottom of the window with "Continue to …" (secondary while a decision on the stage is still pending). |
 | `StageRail` | `tank/StageRail.tsx` | The top bar with the eight stages and their state. |
 | `IdeaThumb` | `tank/IdeaThumb.tsx` | A small picture of an idea's 3D model, or its initials. |
 
@@ -172,8 +172,12 @@ turn per 40 seconds.
 ## 10. Writing
 
 Plain English, sentence case, short sentences. Say what a thing is before what it is called.
-Each stage says why it exists in one line under its title (regression to the mean, play, divergence,
-frameworks). Numbers always carry their unit or their scale ("0.31 from the baseline centre",
+Each stage header is short: the stage label and title, **one instruction sentence** saying what to do
+(`task` in `src/lib/tank/flow.ts`), and **one visible line under it, "Why this stage: …"**, naming the
+course concept the stage makes visible (`concept`: problem framing, play, regression to the mean,
+prototyping, evaluation frameworks, convergence). That line is a disclosure: it opens to the fuller
+explanation (`about` and `principle`). Supporting explanation lives behind a clearly labelled
+disclosure or tab, never in front of the stage's own action. Numbers always carry their unit or their scale ("0.31 from the baseline centre",
 "36.1 / 50", "1.51× more varied"). Avoid theme words ("dive", "surface", "the deep"): say "start",
 "back", "sample run".
 

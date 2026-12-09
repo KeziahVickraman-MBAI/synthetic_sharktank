@@ -68,7 +68,7 @@ export function ViewToolbar({
   return (
     <>
       <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-start justify-between gap-2">
-        <div role="radiogroup" aria-label="How to show the model" className="pointer-events-auto inline-flex rounded-lg border border-line bg-navy/95 p-1 shadow-sm backdrop-blur">
+        <div role="radiogroup" aria-label="How to show the model" className="pointer-events-auto inline-flex rounded-lg border border-line bg-ocean/95 p-1 shadow-sm backdrop-blur">
           {(
             [
               ["product", "Finished product"],
@@ -81,13 +81,13 @@ export function ViewToolbar({
               role="radio"
               aria-checked={look === id}
               onClick={() => onLook(id)}
-              className={cn("min-h-9 rounded-md px-3 text-sm font-medium transition-colors duration-150", look === id ? "bg-foam text-navy" : "text-mist-hi hover:bg-ocean hover:text-foam")}
+              className={cn("min-h-9 rounded-md px-3 text-sm font-medium transition-colors duration-150", look === id ? "bg-navy text-foam shadow-sm ring-1 ring-line-strong" : "text-mist-hi hover:bg-navy/60 hover:text-foam")}
             >
               {label}
             </button>
           ))}
         </div>
-        <Button variant={breakdown ? "secondary" : "primary"} size="sm" aria-pressed={breakdown} className="pointer-events-auto shadow-sm" onClick={() => onBreakdown(!breakdown)} disabled={!ready && !breakdown} title={!ready ? (problem ?? (loading ? "Taking the model apart…" : undefined)) : undefined}>
+        <Button variant="secondary" size="sm" aria-pressed={breakdown} className="pointer-events-auto shadow-sm" onClick={() => onBreakdown(!breakdown)} disabled={!ready && !breakdown} title={!ready ? (problem ?? (loading ? "Taking the model apart…" : undefined)) : undefined}>
           {breakdown ? <Combine aria-hidden /> : <Boxes aria-hidden />}
           {breakdown ? "Put it back together" : "Break down by parts"}
         </Button>

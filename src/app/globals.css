@@ -326,3 +326,11 @@ html.tank h3 {
   border-color: #f59e0b;
   background-color: color-mix(in srgb, #f59e0b 14%, var(--color-navy));
 }
+
+/* ---------- stage screens: keep focus and anchors clear of the sticky bars ---------- */
+/* The stage rail is sticky at the top and the Continue bar at the bottom: scrolling to a focused
+   control, an anchor or an error leaves room for both. */
+html:has(main[data-tank-stage]) {
+  scroll-padding-top: 116px;
+  scroll-padding-bottom: 88px;
+}

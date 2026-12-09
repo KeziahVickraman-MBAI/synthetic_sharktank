@@ -191,7 +191,7 @@ export default function Workbench({ idea, model, session, engine, preview, onPre
             {problem ? <span className="text-coral">{problem}</span> : building ? <span className="text-mist">Rebuilding the preview…</span> : dirty ? <span className="text-mist">This is a preview. It is not saved yet.</span> : <span className="text-mist">These dimensions are saved.</span>}
           </p>
           <div className="mt-3 flex flex-wrap gap-3">
-            <Button variant="primary" onClick={save} disabled={!dirty || saving || building || !!problem || off}>
+            <Button variant={dirty ? "primary" : "secondary"} onClick={save} disabled={!dirty || saving || building || !!problem || off}>
               {saving ? <Ping /> : null}
               Save these dimensions
             </Button>

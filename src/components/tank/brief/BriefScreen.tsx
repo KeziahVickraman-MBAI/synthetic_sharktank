@@ -100,7 +100,7 @@ export default function BriefScreen() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="space-y-12">
-        <StageHeader stage="brief" intro="Five short questions. Your answers become one structured brief, and every model is given exactly the same one." />
+        <StageHeader stage="brief" />
         {shown === "questions" && (
           <QuestionWalk
             step={step}

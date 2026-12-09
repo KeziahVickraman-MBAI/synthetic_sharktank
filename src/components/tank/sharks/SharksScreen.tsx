@@ -216,7 +216,7 @@ export default function SharksScreen() {
 
   return (
     <div className="space-y-8">
-      <StageHeader stage="sharks" intro="Four Sharks score every idea you kept on desirability, viability and feasibility. The ranking is worked out from their scores, and you see where they disagree." />
+      <StageHeader stage="sharks" />
 
       {!opts ? (
         <Panel tone="solid">
@@ -239,8 +239,8 @@ export default function SharksScreen() {
             </ul>
             <ControlSwitch on={control} onChange={setControl} opts={opts} />
           </section>
-          <MeetThePanel />
           <JudgePicker value={judge} onChange={setJudge} status={status} />
+          {/* The decision comes before the background on the Sharks, which follows for anyone who wants it. */}
           <div className="flex flex-wrap items-center gap-4">
             <Button variant="primary" size="lg" onClick={() => run(false)}>
               Bring in the Sharks
@@ -249,6 +249,7 @@ export default function SharksScreen() {
               {opts.options.length} option{opts.options.length === 1 ? "" : "s"}, four Sharks, three lenses each.
             </p>
           </div>
+          <MeetThePanel />
         </>
       ) : (
         <>
@@ -309,7 +310,7 @@ export default function SharksScreen() {
         </>
       )}
 
-      <StageNext from="sharks" />
+      <StageNext from="sharks" pending={panel && !session.winner ? "Crown an idea above, or decide on the Plan stage." : null} />
     </div>
   );
 }

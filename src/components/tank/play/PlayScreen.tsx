@@ -17,7 +17,6 @@ import OwnRule from "./OwnRule";
 import RuleCard, { StaticRuleCard } from "./RuleCard";
 import WildCard, { StaticPersonaCard } from "./WildCard";
 
-const INTRO = "Before any idea is made, pick one playful what-if. Every idea will be pushed through it, which is what moves them away from the average.";
 
 export default function PlayScreen() {
   const { session, call, act, busy } = useTank();
@@ -27,7 +26,7 @@ export default function PlayScreen() {
   if (!brief)
     return (
       <div className="space-y-12">
-        <StageHeader stage="play" intro={INTRO} />
+        <StageHeader stage="play" />
         <Panel className="dt-prose">
           <p>There is no brief to explore yet.</p>
           <Button asChild variant="primary" className="mt-4">
@@ -42,7 +41,7 @@ export default function PlayScreen() {
   if (playLocked(session))
     return (
       <div className="space-y-12">
-        <StageHeader stage="play" intro={INTRO} />
+        <StageHeader stage="play" />
         <p className="flex items-start gap-2 text-[15px] text-mist-hi">
           <Lock className="mt-1 size-4 shrink-0" aria-hidden />
           Locked: ideas have been made from this brief, so its what-if can no longer change. Start a new session to explore a different one.
@@ -83,7 +82,7 @@ export default function PlayScreen() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="space-y-12">
-        <StageHeader stage="play" intro={INTRO} />
+        <StageHeader stage="play" />
 
         <section aria-labelledby="hand-title" className="space-y-6">
           {hand.length === 0 ? (

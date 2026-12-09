@@ -21,7 +21,6 @@ import IdeaGraph from "./IdeaGraph";
 import IdeaPanel from "./IdeaPanel";
 import { AddIndustryDialog, RemoveIndustryDialog } from "./IndustryDialogs";
 
-const INTRO = "Your ideas, grouped by industry: the kind of AI-native device each one is, like an AI note-taker or an AI translator. Each industry also shows the obvious answer, in grey, so you can see how far your ideas have moved.";
 
 export default function IdeasScreen() {
   const { session, call, act, busy, busyKeys } = useTank();
@@ -35,7 +34,7 @@ export default function IdeasScreen() {
   if (locked)
     return (
       <div className="space-y-12">
-        <StageHeader stage="generate" intro={INTRO} />
+        <StageHeader stage="generate" />
         <Panel className="dt-prose">
           <p>{locked}</p>
           <Button asChild variant="primary" className="mt-4">
@@ -90,7 +89,7 @@ export default function IdeasScreen() {
   if (!industries.length && !earlier.length)
     return (
       <div className="space-y-12">
-        <StageHeader stage="generate" intro={INTRO} />
+        <StageHeader stage="generate" />
         <div className="dt-prose space-y-6">
           <h2 className="text-3xl">Four industries, three ideas in each.</h2>
           <p className="text-mist-hi">The industries are picked to fit your brief. Every idea is pushed through your what-if{session.brief?.provocation ? `, “${session.brief.provocation.title}”,` : ""} and a distant analogy.</p>
@@ -115,7 +114,7 @@ export default function IdeasScreen() {
   // ---------- the board ----------
   return (
     <div className="space-y-8">
-      <StageHeader stage="generate" intro={INTRO}>
+      <StageHeader stage="generate">
         {industries.length > 0 && (
           <>
         <Button variant="secondary" disabled={working || industries.length >= INDUSTRIES_MAX} onClick={() => setAdding(true)} title={industries.length >= INDUSTRIES_MAX ? `Up to ${INDUSTRIES_MAX} industries: remove one first` : undefined}>
@@ -141,7 +140,7 @@ export default function IdeasScreen() {
               ? "Finding four other industries. The models are writing their ideas, which can take a minute or two."
               : "Finding four other industries and their ideas."
             : (spreadLine(session) ?? "Measuring how far your ideas are from the obvious answers.")}{" "}
-          <span className="text-mist">Each number is an idea&rsquo;s novelty out of 100. Select an idea to read it, keep it or improve it.</span>
+          <span className="text-mist">Each number is an idea&rsquo;s novelty out of 100.</span>
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <p className="dt-label mr-1">
