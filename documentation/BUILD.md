@@ -63,7 +63,8 @@ Next.js route handlers (TypeScript)
    └─ prompts/tank_*.vX.Y.md     versioned prompts
 Python backend (FastAPI, port 8787, folder backend/)
    ├─ POST /embed        sentence embeddings (local model, no data leaves the machine)
-   └─ POST /cad/build    shape program -> watertight STL + OpenSCAD source + printability report
+   ├─ POST /cad/build    shape program -> watertight STL + OpenSCAD source + printability report
+   └─ POST /cad/parts    shape program -> one mesh per part (the viewer's finished look and break-down)
 ```
 
 - **Session:** one `TankSession` JSON per run (`types.ts`). Routes load it, change it, save it.
@@ -178,6 +179,7 @@ const { data, model, demo, prompt_version } = await callModel({
 | | | `{ id, action: "set_values", ideaId, values }` | Save slider values and rebuild |
 | `POST /api/tank/cad/build` | A | `{ program, values? }` | Stateless build. Returns `CadBuild` (not a session). 422 `{ error, errors[] }` for an invalid program, 503 when the backend is offline |
 | `GET /api/tank/cad/mesh?hash=` | A | – | The cached binary STL for a built mesh |
+| `POST /api/tank/cad/parts` | A | `{ program, values? }` | The model split into its parts for the viewer (`CadParts`); lights, screens and grilles come back filled (`src/lib/tank/finish.ts`). Cached on disk by the build hash. 503 when the backend is offline and it is not cached |
 | `POST /api/tank/panel` | F | `{ id, action: "run", control?, force? }` | Four Sharks judge the shortlist (plus a baseline control) |
 | `GET /api/tank/export?id=&kind=` | H | – | Downloads: `session`, `calls`, `skill`, `report`, `tree` |
 
@@ -195,6 +197,7 @@ const { data, model, demo, prompt_version } = await callModel({
 | `GET /health` | – | `{ ok, embed_engine, cad_engine }` |
 | `POST /embed` | `{ texts: string[] }` | `{ engine, dim, vectors: number[][] }` (unit length) |
 | `POST /cad/build` | `{ program: ShapeProgram, values?: {key: number} }` | `{ stl_b64, scad, report: PrintReport }`, or 422 `{ error, errors: string[] }` |
+| `POST /cad/parts` | `{ program, values?, inlays?: number[] }` | `{ pieces: [{ part, copy, inlay, volume, stl_b64 }] }`, or 422 as above |
 
 The Python service is stateless. The TypeScript bridge (`src/lib/tank/backend.ts`) adds the `hash`
 (sha256 of the program and values) and keeps built meshes in `data/cache/mesh/`, so a mesh that was
@@ -267,7 +270,7 @@ navigation" error on every load). Screens are `"use client"` components that cal
 with `<StageHeader stage="…" />` and end with `<StageNext from="…" />`.
 
 **A. Python backend and bridge**
-`backend/**`; `src/lib/tank/backend.ts`; `src/app/api/tank/cad/build/route.ts`; `src/app/api/tank/cad/mesh/route.ts`;
+`backend/**`; `src/lib/tank/backend.ts`; `src/app/api/tank/cad/build/route.ts`; `src/app/api/tank/cad/mesh/route.ts`; `src/app/api/tank/cad/parts/route.ts`;
 `scripts/dev-all.mjs`; the `dev:all` and `backend` scripts in `package.json`.
 
 **B. Ideas (and the retired generation and tree engine)**

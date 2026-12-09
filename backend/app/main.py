@@ -3,6 +3,7 @@
     GET  /health     -> { ok, embed_engine, cad_engine }
     POST /embed      { texts }             -> { engine, dim, vectors }   (unit-length vectors)
     POST /cad/build  { program, values? }  -> { stl_b64, scad, report }  or 422 { error, errors }
+    POST /cad/parts  { program, values?, inlays? } -> { pieces: [{ part, copy, inlay, volume, stl_b64 }] }
 
 Run from the repo root:
 
@@ -26,7 +27,7 @@ from fastapi.responses import JSONResponse
 
 from . import cad
 from .embed import MAX_TEXTS, embedder
-from .report import mesh_arrays, print_report, stl_bytes
+from .report import mesh_arrays, print_report, solid_arrays, stl_bytes
 from .scad import scad_source
 
 EMBED_WAIT_S = 20.0  # how long /embed waits for a model that is still loading before answering 503
@@ -127,4 +128,42 @@ async def cad_build(request: Request) -> Any:
         return _error(422, err.summary, err.errors)
     except Exception as err:  # a bug or a kernel failure: say so plainly rather than drop the connection
         log.exception("cad: unexpected failure")
+        return _error(500, f"The CAD engine hit an unexpected problem ({type(err).__name__}).")
+
+
+def parts_response(program: Any, values: Any, inlays: Any) -> dict[str, Any]:
+    """The model split into its parts for the viewer (see cad.view_pieces). Not for printing."""
+    started = time.perf_counter()
+    built = cad.build_program(program, values)
+    wanted = {int(i) for i in inlays if isinstance(i, int) and not isinstance(i, bool)} if isinstance(inlays, list) else set()
+    pieces = []
+    for piece in cad.view_pieces(built, wanted):
+        vertices, triangles = solid_arrays(piece.solid)
+        if not len(triangles):
+            continue
+        pieces.append(
+            {
+                "part": piece.part,
+                "copy": piece.copy,
+                "inlay": piece.inlay,
+                "volume": round(piece.solid.volume(), 2),
+                "stl_b64": base64.b64encode(stl_bytes(vertices, triangles)).decode("ascii"),
+            }
+        )
+    log.info("cad parts: %d parts -> %d pieces, %.0f ms", len(built.program.parts), len(pieces), 1000 * (time.perf_counter() - started))
+    return {"pieces": pieces}
+
+
+@app.post("/cad/parts")
+async def cad_parts(request: Request) -> Any:
+    body = await _json_object(request)
+    if body is None:
+        message = "the request body must be JSON shaped like { program, values?, inlays? }"
+        return _error(422, f"The shape program could not be built: {message}", [message])
+    try:
+        return await run_in_threadpool(parts_response, body.get("program"), body.get("values"), body.get("inlays"))
+    except cad.ProgramError as err:
+        return _error(422, err.summary, err.errors)
+    except Exception as err:
+        log.exception("cad parts: unexpected failure")
         return _error(500, f"The CAD engine hit an unexpected problem ({type(err).__name__}).")

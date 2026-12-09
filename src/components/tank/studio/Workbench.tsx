@@ -1,6 +1,6 @@
 "use client";
-// Everything beside and under the viewer for one built model: the sliders (with a live preview),
-// the printability report in words, "refine", and the downloads.
+// The column beside the viewer for one built model, in tabs: the sliders (with a live preview),
+// the parts, the printability report in words with "refine", and the downloads.
 // The parent gives this component a new `key` whenever the saved model changes, so its state
 // (the slider positions) always starts from what is saved.
 import { useEffect, useRef, useState } from "react";
@@ -13,6 +13,7 @@ import { Label, Textarea } from "@/components/ui/input";
 import { Panel, PanelLabel } from "@/components/ui/panel";
 import { Slider } from "@/components/ui/slider";
 import { Ping } from "@/components/ui/sonar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTank } from "../TankProvider";
 import { decodeBase64, loadMesh } from "../three/meshes";
 import { EngineOffError, fetchBuild, fileSlug, saveFile, sizeText } from "./files";
@@ -48,7 +49,7 @@ function CheckRow({ ok, label, detail }: { ok: boolean; label: string; detail: s
 
 export function PrintabilityChecks({ report }: { report: PrintReport }) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2">
+    <ul className="grid gap-4">
       <CheckRow ok={report.components === 1} label="One solid piece" detail={report.components === 1 ? "Every part is joined." : `${report.components} separate pieces: parts must overlap to fuse.`} />
       <CheckRow ok={report.watertight} label="Watertight" detail={report.watertight ? "A closed surface, so a slicer can tell inside from outside." : "The surface has gaps, so a slicer cannot tell inside from outside."} />
       <CheckRow ok={report.fits_bed} label="Fits a 220 × 220 × 250 mm printer" detail={`It measures ${sizeText(report)}.`} />
@@ -57,7 +58,7 @@ export function PrintabilityChecks({ report }: { report: PrintReport }) {
   );
 }
 
-export default function Workbench({ idea, model, session, engine, preview, onPreview, onEngine }: { idea: Idea; model: Model3D; session: TankSession; engine: boolean | null; preview: CadBuild | null; onPreview: (build: CadBuild | null) => void; onEngine: (on: boolean) => void }) {
+export default function Workbench({ idea, model, session, engine, preview, onPreview, onEngine, parts }: { idea: Idea; model: Model3D; session: TankSession; engine: boolean | null; preview: CadBuild | null; parts?: React.ReactNode; onPreview: (build: CadBuild | null, values?: Record<string, number>) => void; onEngine: (on: boolean) => void }) {
   const { call, busy } = useTank();
   const program = model.program;
   const saved = clampValues(program, model.values);
@@ -98,7 +99,7 @@ export default function Workbench({ idea, model, session, engine, preview, onPre
       try {
         const build = await fetchBuild(program, values);
         if (mine !== run.current) return;
-        onPreview(build);
+        onPreview(build, values);
         setProblem(null);
         onEngine(true);
       } catch (e) {
@@ -145,10 +146,26 @@ export default function Workbench({ idea, model, session, engine, preview, onPre
   const atDefaults = sameValues(draft, defaultValues(program));
 
   return (
-    <>
-      {/* ---------- right column: dimensions and downloads ---------- */}
-      <div className="space-y-6 lg:col-start-3 lg:row-span-2 lg:row-start-1">
-        <Panel tone="solid">
+    // One column beside the viewer, in tabs, so everything about the model is in reach without scrolling.
+    <div className="min-w-0 lg:col-start-3 lg:row-start-1">
+      <Tabs defaultValue="size">
+        <TabsList aria-label="About this model" className="gap-0">
+          <TabsTrigger value="size" className="px-3 text-sm">
+            Size
+          </TabsTrigger>
+          <TabsTrigger value="parts" className="px-3 text-sm">
+            Parts
+          </TabsTrigger>
+          <TabsTrigger value="print" className="px-3 text-sm">
+            Print check
+            {report && !report.printable && <span aria-label="needs work" className="size-2 rounded-full bg-coral" />}
+          </TabsTrigger>
+          <TabsTrigger value="files" className="px-3 text-sm">
+            Files
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="size" className="pt-4">
+          <Panel tone="solid">
           <PanelLabel>Dimensions</PanelLabel>
           <p className="mt-2 text-sm text-mist">Move a slider and the model is rebuilt. Nothing is saved until you say so.</p>
           <div className="mt-4 space-y-3">
@@ -182,27 +199,13 @@ export default function Workbench({ idea, model, session, engine, preview, onPre
               Reset
             </Button>
           </div>
-        </Panel>
-
-        <Panel tone="solid">
-          <PanelLabel>Downloads</PanelLabel>
-          <p className="mt-2 text-sm text-mist">For the dimensions shown. STL is the mesh a slicer prints; the .scad file is the same model as OpenSCAD source, with the sliders.</p>
-          <div className="mt-4 flex flex-col gap-3">
-            <Button onClick={() => download("stl")} disabled={stale}>
-              <Download aria-hidden />
-              STL for printing
-            </Button>
-            <Button onClick={() => download("scad")} disabled={stale}>
-              <Download aria-hidden />
-              OpenSCAD source
-            </Button>
-          </div>
-          {fileProblem && <p className="mt-3 text-sm text-coral">{fileProblem}</p>}
-        </Panel>
-      </div>
-
-      {/* ---------- under the viewer: printability ---------- */}
-      <Panel tone="solid" className="lg:col-start-2 lg:row-start-2">
+          </Panel>
+        </TabsContent>
+        <TabsContent value="parts" className="pt-4">
+          {parts}
+        </TabsContent>
+        <TabsContent value="print" className="pt-4">
+          <Panel tone="solid">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <PanelLabel>Printability</PanelLabel>
           {report ? (
@@ -234,7 +237,7 @@ export default function Workbench({ idea, model, session, engine, preview, onPre
                 ))}
               </ul>
             )}
-            <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 text-sm sm:grid-cols-3">
+            <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
               {[
                 ["Size", sizeText(report)],
                 ["Volume", `${fmt(report.volume_cm3)} cm³`],
@@ -286,7 +289,26 @@ export default function Workbench({ idea, model, session, engine, preview, onPre
             </p>
           )}
         </div>
-      </Panel>
-    </>
+          </Panel>
+        </TabsContent>
+        <TabsContent value="files" className="pt-4">
+          <Panel tone="solid">
+          <PanelLabel>Downloads</PanelLabel>
+          <p className="mt-2 text-sm text-mist">For the dimensions shown. STL is the mesh a slicer prints; the .scad file is the same model as OpenSCAD source, with the sliders.</p>
+          <div className="mt-4 flex flex-col gap-3">
+            <Button onClick={() => download("stl")} disabled={stale}>
+              <Download aria-hidden />
+              STL for printing
+            </Button>
+            <Button onClick={() => download("scad")} disabled={stale}>
+              <Download aria-hidden />
+              OpenSCAD source
+            </Button>
+          </div>
+          {fileProblem && <p className="mt-3 text-sm text-coral">{fileProblem}</p>}
+          </Panel>
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }

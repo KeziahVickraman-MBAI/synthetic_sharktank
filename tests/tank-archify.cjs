@@ -49,7 +49,7 @@ test('a broken description gives a plain error, not a crash', async () => {
   await assert.rejects(() => renderArchify({ ...DIAGRAMS.tree, nodes: [{ id: 'a', label: 'A', parent: 'nowhere' }] }), (e) => e instanceof ArchifyError && /could not be drawn/.test(e.message));
 });
 
-test('the sample session draws all three plan views', async () => {
+test('the sample session draws every plan view', async () => {
   // plan.ts imports through "@/"; point that at src/ for this test.
   const resolveAt = Module._resolveFilename;
   Module._resolveFilename = function (request, ...rest) {
@@ -65,4 +65,50 @@ test('the sample session draws all three plan views', async () => {
   }
   const launch = planDiagram(s, 'launch');
   for (const n of launch.nodes) assert.ok(n.label.length <= 13, `launch box label fits: ${n.label}`);
+});
+
+test('the launch plan is concrete: four phases with gates, owners, costs, the AI route, parts, the Sharks\' tests and paperwork', () => {
+  const { fixtureSession } = require('../src/lib/tank/demo/fixture.ts');
+  const { launchPlan, batchOf } = require('../src/lib/tank/launchPlan.ts');
+  const { planDiagram, planWinner, planStart } = require('../src/lib/tank/plan.ts');
+  assert.deepEqual(batchOf('First batch of 300 units for under SGD 25,000. Retail price SGD 99 to 149.'), { units: 300, budget: 25000 });
+  assert.deepEqual(batchOf(''), { units: 300, budget: null });
+
+  const s = fixtureSession('tank_20261209_plancontent');
+  const winner = planWinner(s);
+  const p = launchPlan(s, winner);
+  assert.equal(p.name, winner.name);
+  assert.equal(p.phases.length, 4);
+  for (const ph of p.phases) assert.match(ph.gate, /\d/, `${ph.label} has a number in its gate`);
+  assert.equal(p.tasks.filter((t) => t.gate).length, 4, 'one gate task per phase');
+  assert.deepEqual([...new Set(p.tasks.map((t) => t.lane))].sort(), ['ai', 'customers', 'maker', 'owner']);
+  for (const t of p.tasks) assert.ok(t.week >= 1 && t.week <= 8 && t.label.length <= 13 && t.detail.length > 40, t.id);
+  // The example winner listens, so the AI route is speech to text with the brief's privacy promise.
+  assert.ok(p.ai.capability.includes('speech to text'));
+  assert.match(p.ai.prototype, /Raspberry Pi|ESP32/);
+  assert.ok(p.ai.privacy.some((x) => /never leaves the home as audio/.test(x)));
+  assert.ok(!p.ai.privacy.some((x) => /^The AI is the product/.test(x)), 'only real privacy promises');
+  // Parts add up, and the price and budget come from the brief.
+  assert.equal(p.bom.parts, p.bom.lines.reduce((t, l) => t + l.cost, 0));
+  assert.equal(p.bom.landed, p.bom.parts + p.bom.assembly + p.bom.freight);
+  assert.deepEqual([p.price.low, p.price.high, p.batch.units, p.batch.budget], [99, 149, 300, 25000]);
+  assert.equal(p.launch.preorders, 100);
+  assert.ok(p.compliance.some((x) => /IMDA/.test(x)) && p.compliance.some((x) => /PDPA/.test(x)));
+  // The four Sharks ask the same sample question in the fixture: one test, all four names.
+  assert.equal(p.sharkTests.length, 1);
+  assert.match(p.sharkTests[0].shark, /Parks, Bucks, Sparks and Snarks/);
+
+  const launch = planDiagram(s, 'launch');
+  assert.equal(launch.schema_version, 2);
+  assert.equal(launch.phases.length, 4);
+  assert.equal(launch.nodes.filter((n) => n.tag && /^Gate/.test(n.tag)).length, 4);
+  const titles = launch.cards.map((c) => c.title).join(' | ');
+  for (const t of ['pass/fail gates', 'The AI, made concrete', 'Bill of materials', 'Compliance and shipping', 'Launch numbers']) assert.ok(titles.includes(t), t);
+  for (const id of launch.mainPath) assert.ok(launch.nodes.some((n) => n.id === id), id);
+
+  const weeks = planDiagram(s, 'weeks');
+  assert.equal(weeks.meta.evidence, 'illustrative');
+  assert.equal(weeks.events.length, p.tasks.length);
+  assert.equal(planStart(s).getUTCDay(), 1, 'the plan starts on a Monday');
+  assert.equal(weeks.events.filter((e) => e.kind === 'alert').length, 4);
 });

@@ -18,6 +18,7 @@ import { NoveltyBadge } from "@/components/ui/novelty";
 import { Panel, PanelLabel } from "@/components/ui/panel";
 import { Score } from "@/components/ui/score";
 import { Ping } from "@/components/ui/sonar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import IdeaThumb from "@/components/tank/IdeaThumb";
 import { SharkBadge } from "@/components/tank/SharkPortrait";
 import { StageHeader, StageNext } from "@/components/tank/StageHeader";
@@ -214,7 +215,7 @@ export default function SharksScreen() {
   };
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8">
       <StageHeader stage="sharks" intro="Four Sharks score every idea you kept on desirability, viability and feasibility. The ranking is worked out from their scores, and you see where they disagree." />
 
       {!opts ? (
@@ -261,34 +262,50 @@ export default function SharksScreen() {
             )}
           </div>
           <Pick session={session} panel={panel} />
-          <RankedList session={session} panel={panel} />
-          <Callouts session={session} />
-          <Disagreements session={session} panel={panel} />
-          <VerdictTabs session={session} panel={panel} />
-
-          <section className="space-y-4 rounded-xl border border-line bg-navy p-6">
-            <h2 className="text-2xl">Judge again</h2>
-            <p className="text-sm text-mist">
-              Running the panel again replaces the current verdicts{session.winner ? " and clears the idea you crowned" : ""}. Use it after you change which ideas you kept.
-            </p>
-            <ControlSwitch on={control} onChange={setControl} opts={opts} />
-            <JudgePicker value={judge} onChange={setJudge} status={status} />
-            {confirmAgain ? (
-              <div className="flex flex-wrap gap-3">
-                <Button variant="danger" onClick={() => run(true)}>
-                  Replace the verdicts
-                </Button>
-                <Button variant="ghost" onClick={() => setConfirmAgain(false)}>
-                  Keep them
-                </Button>
-              </div>
-            ) : (
-              <Button variant="secondary" onClick={() => setConfirmAgain(true)}>
-                <RotateCcw aria-hidden /> Judge again
-              </Button>
-            )}
-          </section>
-          <PanelRecord />
+          {/* The rest of the results in tabs, so the page stays about one screen long. */}
+          <Tabs defaultValue="ranking">
+            <TabsList aria-label="The panel's results">
+              <TabsTrigger value="ranking">Ranking</TabsTrigger>
+              <TabsTrigger value="verdicts">Verdicts by idea</TabsTrigger>
+              <TabsTrigger value="disagree">Where they disagree</TabsTrigger>
+              <TabsTrigger value="again">Judge again</TabsTrigger>
+            </TabsList>
+            <TabsContent value="ranking" className="space-y-8">
+              <RankedList session={session} panel={panel} />
+              <Callouts session={session} />
+            </TabsContent>
+            <TabsContent value="verdicts">
+              <VerdictTabs session={session} panel={panel} />
+            </TabsContent>
+            <TabsContent value="disagree">
+              <Disagreements session={session} panel={panel} />
+            </TabsContent>
+            <TabsContent value="again" className="space-y-6">
+              <section className="space-y-4 rounded-xl border border-line bg-navy p-6">
+                <h2 className="text-2xl">Judge again</h2>
+                <p className="text-sm text-mist">
+                  Running the panel again replaces the current verdicts{session.winner ? " and clears the idea you crowned" : ""}. Use it after you change which ideas you kept.
+                </p>
+                <ControlSwitch on={control} onChange={setControl} opts={opts} />
+                <JudgePicker value={judge} onChange={setJudge} status={status} />
+                {confirmAgain ? (
+                  <div className="flex flex-wrap gap-3">
+                    <Button variant="danger" onClick={() => run(true)}>
+                      Replace the verdicts
+                    </Button>
+                    <Button variant="ghost" onClick={() => setConfirmAgain(false)}>
+                      Keep them
+                    </Button>
+                  </div>
+                ) : (
+                  <Button variant="secondary" onClick={() => setConfirmAgain(true)}>
+                    <RotateCcw aria-hidden /> Judge again
+                  </Button>
+                )}
+              </section>
+              <PanelRecord />
+            </TabsContent>
+          </Tabs>
         </>
       )}
 

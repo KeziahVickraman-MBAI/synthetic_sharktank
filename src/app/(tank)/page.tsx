@@ -1,5 +1,4 @@
 // The landing page. The visual standard every other screen matches (DESIGN.md section 12).
-import Image from "next/image";
 import Link from "next/link";
 import { TANK_SHARKS } from "../../../config/tank/sharks";
 import { STAGES } from "@/lib/tank/flow";
@@ -7,6 +6,7 @@ import { FinMark } from "@/components/tank/Fin";
 import { SharkPortrait } from "@/components/tank/SharkPortrait";
 import AverageFigure from "@/components/tank/landing/AverageFigure";
 import EnterButtons from "@/components/tank/landing/EnterButtons";
+import HeroShark from "@/components/tank/landing/HeroShark";
 import ModelLanes from "@/components/tank/landing/ModelLanes";
 
 const TAKEAWAYS = [
@@ -68,13 +68,7 @@ export default function Landing() {
           </div>
           <div className="flex items-end justify-center gap-2 sm:gap-4" aria-label="The Sharks who judge your ideas">
             {pictured.map((sh, i) => (
-              <figure key={sh.id} className={`flex min-w-0 flex-1 flex-col items-center ${i === 1 ? "pb-8" : ""}`}>
-                <Image src={sh.image!} alt={sh.alt} width={336} height={336} sizes="(min-width: 640px) 176px, 30vw" priority className="h-auto w-full max-w-[176px]" />
-                <figcaption className="mt-2 text-center">
-                  <span className="block font-semibold text-foam">{sh.name}</span>
-                  <span className="block text-sm text-mist">{sh.role}</span>
-                </figcaption>
-              </figure>
+              <HeroShark key={sh.id} image={sh.image!} alt={sh.alt} name={sh.name} role={sh.role} raised={i === 1} />
             ))}
           </div>
         </section>

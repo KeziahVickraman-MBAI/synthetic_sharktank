@@ -1,4 +1,4 @@
-// Downloads for a session: GET /api/tank/export?id=<session>&kind=report|skill|session|calls|tree
+// Downloads for a session: GET /api/tank/export?id=<session>&kind=report|skill|session|calls|tree|bmc
 // (report_md is the same file as report). 400 with a plain message for anything that cannot be built.
 import type { NextRequest } from "next/server";
 import { tankHandle, UserError } from "@/lib/tank/api";

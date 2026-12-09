@@ -10,7 +10,7 @@ import "server-only";
 import { promises as fsp } from "fs";
 import { join } from "path";
 import { createHash, randomBytes } from "crypto";
-import type { BackendHealth, CadBuild, PrintReport, ShapeProgram } from "./types";
+import type { BackendHealth, CadBuild, CadParts, CadPiece, PrintReport, ShapeProgram } from "./types";
 
 export const BACKEND_URL = process.env.TANK_BACKEND_URL || "http://127.0.0.1:8787";
 
@@ -253,4 +253,68 @@ export async function readBuildMeta(hash: string): Promise<{ scad: string; repor
   } catch {
     return null;
   }
+}
+
+// ---------- the model taken apart, for the viewer ----------
+
+const splitting = new Map<string, Promise<CadParts>>();
+const PARTS_VERSION = "p2"; // bump when the backend's way of splitting changes
+
+/**
+ * The model split into its parts (and the listed openings filled), for the product look and
+ * the break-down in the viewer. Cached on disk beside the mesh, so it still shows with the
+ * backend off. Throws CadProgramError or BackendOfflineError as buildCad does.
+ */
+export async function cadParts(program: ShapeProgram, values: Record<string, number> | undefined, inlays: number[]): Promise<CadParts> {
+  const hash = cadHash(program, values);
+  const key = `${hash}.${PARTS_VERSION}.${createHash("sha256").update(inlays.join(",")).digest("hex").slice(0, 8)}`;
+  const file = join(MESH_DIR, `${key}.parts.json`);
+  try {
+    const cached = JSON.parse(await fsp.readFile(file, "utf8")) as CadParts;
+    if (Array.isArray(cached?.pieces)) return cached;
+  } catch {
+    // not cached yet
+  }
+  let run = splitting.get(key);
+  if (!run) {
+    run = requestParts(hash, file, program, effectiveValues(program, values), inlays).finally(() => splitting.delete(key));
+    splitting.set(key, run);
+  }
+  return run;
+}
+
+async function requestParts(hash: string, file: string, program: ShapeProgram, values: Record<string, number>, inlays: number[]): Promise<CadParts> {
+  let status: number;
+  let body: { pieces?: unknown; error?: unknown; errors?: unknown } | null;
+  try {
+    const res = await fetch(`${BASE}/cad/parts`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ program, values, inlays }),
+      signal: AbortSignal.timeout(CAD_TIMEOUT_MS),
+      cache: "no-store",
+    });
+    status = res.status;
+    body = await res.json().catch(() => null);
+  } catch (err) {
+    throw new BackendOfflineError(err instanceof Error && err.name === "TimeoutError" ? TOO_SLOW : OFFLINE);
+  }
+  const said = body && typeof body.error === "string" ? body.error : "";
+  if (status === 422) {
+    const errors = body && Array.isArray(body.errors) ? body.errors.filter((e): e is string => typeof e === "string") : [];
+    throw new CadProgramError(said || "The shape program could not be built.", errors.length ? errors : [said || "the program is not valid"]);
+  }
+  if (status === 404) throw new BackendOfflineError("The 3D engine is out of date and cannot take a model apart. Restart it (npm run dev:all) to get the newest version.");
+  if (status < 200 || status >= 300 || !body || !Array.isArray(body.pieces)) {
+    throw new BackendOfflineError(`The 3D engine could not take this model apart (error ${status}${said ? `: ${said}` : ""}).`);
+  }
+  const pieces = (body.pieces as CadPiece[]).filter((p) => p && typeof p.stl_b64 === "string" && Number.isInteger(p.part) && isBinaryStl(Buffer.from(p.stl_b64, "base64")));
+  const parts: CadParts = { hash, pieces };
+  try {
+    await fsp.mkdir(MESH_DIR, { recursive: true });
+    await writeAtomic(file, JSON.stringify(parts));
+  } catch (err) {
+    console.error("Could not write the parts cache:", err);
+  }
+  return parts;
 }

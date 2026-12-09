@@ -188,3 +188,20 @@ test('the calls export is oldest first with a summary of stages, lanes, attempts
   assert.deepEqual(out.summary, { calls: 4, live: 3, demo: 1, failed: 1, second_attempts: 1, latency_ms: 3500, tokens_in: 300, tokens_out: 150, by_stage: { 'generate:baseline': { claude: 1, open: 2 }, 'play:deal': { claude: 1 } } });
   assert.equal(out.session_id, 't');
 });
+
+test('the Business Model Canvas fills all nine boxes from the session, escapes text, and leaks nothing', () => {
+  const { bmcModel, bmcHtml, bmcMarkdown, BMC_BLOCKS } = require('../src/lib/tank/bmc.ts');
+  const s = crowned();
+  const m = bmcModel(s);
+  assert.ok(m, 'a crowned session has a canvas');
+  for (const id of BMC_BLOCKS) assert.ok(m.blocks[id].items.length > 0, `${id} has content`);
+  const html = bmcHtml(m, NOW);
+  assert.match(html, /^<!doctype html>/);
+  assert.ok(!/<script/i.test(html), 'no script in the page');
+  assertNoLeak('bmc html', html);
+  assertNoLeak('bmc markdown', bmcMarkdown(m, NOW));
+  const evil = { ...m, name: '<img src=x onerror=alert(1)>' };
+  assert.ok(!bmcHtml(evil, NOW).includes('<img src=x'), 'untrusted text is escaped');
+  assert.deepEqual(X.exportFile(s, 'bmc').contentType, 'text/html; charset=utf-8');
+  assert.ok(X.isExportKind('bmc'));
+});

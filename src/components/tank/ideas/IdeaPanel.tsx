@@ -2,7 +2,7 @@
 // The one side panel of the Ideas screen: an idea in full, with its two actions (Keep, Augment with AI).
 import { useState } from "react";
 import { Sparkles, Star } from "lucide-react";
-import { industryById } from "../../../../config/tank/industries";
+import { industryIn } from "../../../../config/tank/industries";
 import { dimsText } from "@/lib/tank/ideas";
 import type { Idea, TankSession } from "@/lib/tank/types";
 import IdeaThumb from "@/components/tank/IdeaThumb";
@@ -39,7 +39,7 @@ export default function IdeaPanel({ session, idea, onClose, onKeep, onAugment, k
   const [instruction, setInstruction] = useState("");
   if (!idea) return null;
   const obvious = idea.set === "baseline";
-  const industry = industryById(idea.industry);
+  const industry = industryIn(session.custom_industries, idea.industry);
   const index = session.novelty?.points[idea.id]?.index;
   const { ai, rest } = splitDescription(idea.description);
   const earlier = idea.earlier ?? [];

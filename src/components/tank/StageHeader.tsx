@@ -11,14 +11,15 @@ import { useTank } from "./TankProvider";
 export function StageHeader({ stage, title, intro, children, className }: { stage: StageId; title?: string; intro?: React.ReactNode; children?: React.ReactNode; className?: string }) {
   const info = stageInfo(stage);
   return (
-    <div className={cn("flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between", className)}>
-      <div className="max-w-[760px]">
+    // Kept short, so the stage's own work starts high on the first screen.
+    <div className={cn("flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between", className)}>
+      <div className="max-w-[820px]">
         <p className="dt-label">
           Stage {info.n} <span className="mx-1 text-faded">/</span> {info.title}
         </p>
-        <h1 className="mt-2 text-3xl sm:text-4xl">{title ?? info.verb}</h1>
-        {intro && <p className="mt-3 text-lg text-mist-hi">{intro}</p>}
-        <p className="mt-3 text-[15px] text-mist">
+        <h1 className="mt-1 text-2xl sm:text-3xl">{title ?? info.verb}</h1>
+        {intro && <p className="mt-2 text-[15px] text-mist-hi">{intro}</p>}
+        <p className="mt-1 text-sm text-mist">
           <span className="font-medium text-mist-hi">Why this stage: </span>
           {info.principle}
         </p>
@@ -36,15 +37,16 @@ export function StageNext({ from, label, note, className }: { from: StageId; lab
   const info = stageInfo(next);
   const reason = lockReason(next, session);
   return (
-    <div className={cn("flex flex-col items-start gap-3 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between", className)}>
+    // Stays at the bottom of the window, so the way on is always in reach without scrolling.
+    <div className={cn("sticky bottom-0 z-30 -mx-6 flex flex-col items-start gap-2 border-t border-line bg-abyss/95 px-6 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between lg:-mx-8 lg:px-8 print:hidden", className)}>
       <p className="text-sm text-mist">{reason ?? note ?? `Next: stage ${info.n}, ${info.title.toLowerCase()}. ${info.verb}.`}</p>
       {reason ? (
-        <Button variant="primary" size="lg" disabled>
+        <Button variant="primary" disabled>
           {label ?? `Continue to ${info.title}`}
           <ArrowRight aria-hidden />
         </Button>
       ) : (
-        <Button asChild variant="primary" size="lg">
+        <Button asChild variant="primary">
           <Link href={stagePath(session.id, next)}>
             {label ?? `Continue to ${info.title}`}
             <ArrowRight aria-hidden />

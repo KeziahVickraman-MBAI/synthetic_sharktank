@@ -1,7 +1,7 @@
 // Downloads for the Prototype stage: file names from the idea's name, the build call that
 // returns STL and OpenSCAD for the current dimensions, and the matched pair's README.
 import { defaultValues } from "@/lib/tank/shape";
-import type { CadBuild, Idea, PrintReport, ShapeProgram, TankSession } from "@/lib/tank/types";
+import type { CadBuild, CadParts, Idea, PrintReport, ShapeProgram, TankSession } from "@/lib/tank/types";
 
 /** "Tilt Keel Pot" -> "tilt-keel-pot" */
 export const fileSlug = (name: string) =>
@@ -23,6 +23,15 @@ export async function fetchBuild(program: ShapeProgram, values?: Record<string, 
   const body = (await res.json().catch(() => null)) as (CadBuild & { error?: string; errors?: string[] }) | null;
   if (res.status === 503) throw new EngineOffError(body?.error ?? "The 3D engine is not running.");
   if (!res.ok || !body || body.error) throw new Error(body?.errors?.[0] ?? body?.error ?? `The model could not be built (${res.status}).`);
+  return body;
+}
+
+/** The model taken apart for the viewer's product look and break-down (see /api/tank/cad/parts). */
+export async function fetchParts(program: ShapeProgram, values: Record<string, number>, signal?: AbortSignal): Promise<CadParts> {
+  const res = await fetch("/api/tank/cad/parts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ program, values }), signal });
+  const body = (await res.json().catch(() => null)) as (CadParts & { error?: string; errors?: string[] }) | null;
+  if (res.status === 503) throw new EngineOffError(body?.error ?? "The 3D engine is not running.");
+  if (!res.ok || !body || body.error || !Array.isArray(body.pieces)) throw new Error(body?.errors?.[0] ?? body?.error ?? `The model could not be taken apart (${res.status}).`);
   return body;
 }
 

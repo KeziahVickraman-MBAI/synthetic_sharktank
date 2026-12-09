@@ -5,19 +5,24 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, TriangleAlert } from "lucide-react";
 import { api } from "@/lib/client";
 import { MAX_SHORTLIST, typicalBaseline } from "@/lib/tank/actions";
+import { demoProgram } from "@/lib/tank/demo/shapes";
+import { clampValues } from "@/lib/tank/shape";
 import { baselineIdeas, ideaById, platformIdeas, shortlist, treeIdeas, type CadBuild, type Idea, type TankSession, type TankStatus } from "@/lib/tank/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { NoveltyBadge } from "@/components/ui/novelty";
 import { Panel, PanelLabel } from "@/components/ui/panel";
 import { Ping, Sonar } from "@/components/ui/sonar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import IdeaThumb from "../IdeaThumb";
 import { StageHeader, StageNext } from "../StageHeader";
 import { useTank } from "../TankProvider";
 import { decodeBase64 } from "../three/meshes";
-import Viewer from "../three/Viewer";
+import Viewer, { type ViewerLook } from "../three/Viewer";
 import { sizeText } from "./files";
 import MatchedPair from "./MatchedPair";
+import PartsList from "./PartsList";
+import { PartCard, useParts, ViewToolbar } from "./ViewControls";
 import Workbench from "./Workbench";
 
 /** Is the Python engine up? Starts from the provider's first check, then asks again every few seconds. */
@@ -40,6 +45,14 @@ function useEngine(status: TankStatus | null): [boolean | null, (on: boolean) =>
 
 const indexOf = (s: TankSession, idea: Idea) => s.novelty?.points[idea.id]?.index ?? -1;
 const mostNovel = (s: TankSession, list: Idea[]) => [...list].sort((a, b) => indexOf(s, b) - indexOf(s, a))[0] ?? null;
+
+/** A scripted sample model written before the current scripted programs (for example the old generic dish): build it again, once. */
+const staleSample = (s: TankSession, idea: Idea) => {
+  const m = idea.model3d;
+  if (!m || m.source !== "demo" || s.mode !== "demo") return false;
+  // A scripted refine only changes the sliders, so comparing the parts keeps a refined model.
+  return JSON.stringify(m.program.parts) !== JSON.stringify(demoProgram(idea).parts);
+};
 
 /** The pair to print unless the user picks otherwise. */
 function pairDefaults(s: TankSession): { platform: Idea | null; baseline: Idea | null } {
@@ -107,7 +120,13 @@ export default function StudioScreen() {
   const [engine, setEngine] = useEngine(status);
   const [pick, setPick] = useState<{ platform?: string; baseline?: string }>({});
   const [chosen, setChosen] = useState<string | null>(null);
-  const [preview, setPreview] = useState<{ key: string; build: CadBuild } | null>(null);
+  const [preview, setPreview] = useState<{ key: string; build: CadBuild; values?: Record<string, number> } | null>(null);
+  const [lit, setLit] = useState<{ key: string; index: number } | null>(null);
+  const [look, setLook] = useState<ViewerLook>("product");
+  const [breakdown, setBreakdown] = useState(false);
+  const [spread, setSpread] = useState(0.7);
+  const [regroup, setRegroup] = useState(0);
+  const [picked, setPicked] = useState<{ key: string; index: number } | null>(null);
 
   const defaults = pairDefaults(session);
   const platform = ideaById(session, pick.platform) ?? defaults.platform;
@@ -137,6 +156,14 @@ export default function StudioScreen() {
     };
     for (const idea of [platform, baseline]) if (idea && !idea.model3d) ask(idea, "write");
     if (engine) for (const idea of listed) if (idea.model3d && !idea.model3d.report) ask(idea, "build");
+    if (engine)
+      for (const idea of [...listed, platform, baseline])
+        if (idea && staleSample(session, idea)) {
+          const key = `${idea.id}:upgrade`;
+          if (t.has(key) || busy(`cad:${idea.id}`)) continue;
+          t.add(key);
+          call("cad", { action: "generate", ideaId: idea.id, force: true }, { key: `cad:${idea.id}`, quiet: true }).catch(() => {});
+        }
   });
 
   const modelKey = selected && model ? `${selected.id}:${model.updated_at}` : "";
@@ -145,11 +172,25 @@ export default function StudioScreen() {
   const shown = live?.report ?? model?.report ?? null;
   const description = selected ? `${selected.name}. ${shown ? `${sizeText(shown)}. ${shown.printable ? "Printable as it is." : `Needs work: ${shown.warnings[0] ?? "it fails a printability check."}`}` : "No 3D model yet."}` : "No idea selected.";
   const full = short.length >= MAX_SHORTLIST;
+  const values = model ? clampValues(model.program, model.values) : {};
+  // The model taken apart, for the values on screen (a slider preview's, or the saved ones).
+  const shownValues = live && preview?.values ? preview.values : model?.report || model?.hash ? values : null;
+  const { parts, loading: partsLoading, problem: partsProblem } = useParts(model?.program ?? null, shownValues);
+  const pickedPart = picked && picked.key === modelKey ? picked.index : null;
+  const activePart = lit && lit.key === modelKey ? lit.index : pickedPart;
+  const highlight = model && activePart !== null ? { program: model.program, values: shownValues ?? values, index: activePart } : null;
+  const showing = breakdown ? "product" : look;
   const build = (idea: Idea) => call("cad", { action: "generate", ideaId: idea.id }, { key: `cad:${idea.id}` }).catch(() => {});
 
   return (
-    <div className="space-y-10">
-      <StageHeader stage="studio" intro="Each idea you kept becomes a solid you can turn, resize and print. The obvious answer is printed next to it." />
+    // The page's two tabs sit on the title row, so the model starts high on the first screen.
+    <Tabs defaultValue="model" className="space-y-6">
+      <StageHeader stage="studio" intro="Each idea you kept becomes a solid you can turn, resize and print. The obvious answer is printed next to it.">
+        <TabsList aria-label="Prototype views">
+          <TabsTrigger value="model">The model</TabsTrigger>
+          <TabsTrigger value="pair">Print the matched pair</TabsTrigger>
+        </TabsList>
+      </StageHeader>
 
       {engine === false && (
         <Panel tone="solid" role="status" className="flex items-start gap-3 border-coral/50">
@@ -163,7 +204,8 @@ export default function StudioScreen() {
         </Panel>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)_300px] lg:items-start">
+        <TabsContent value="model" className="pt-0">
+      <div className="grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)_340px] lg:items-start">
         {/* ---------- left: what can be prototyped ---------- */}
         <nav aria-label="Ideas to prototype" className="min-w-0 space-y-6 lg:row-span-2">
           <IdeaGroup title={`Kept (${short.length} of ${MAX_SHORTLIST})`} hint="Nothing is kept yet. Keep an idea on the Ideas screen." ideas={short} selectedId={selected?.id ?? null} onSelect={setChosen} />
@@ -177,8 +219,8 @@ export default function StudioScreen() {
             <>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="text-2xl text-foam">{selected.name}</h2>
-                  <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mist">
+                  <h2 className="text-xl text-foam">{selected.name}</h2>
+                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mist">
                     <span>{selected.set === "baseline" ? "What any AI suggests" : "Your idea"}</span>
                     <span>
                       Novelty <NoveltyBadge index={session.novelty?.points[selected.id]?.index} />
@@ -190,11 +232,48 @@ export default function StudioScreen() {
                   {selected.shortlisted ? "Kept" : "Keep"}
                 </Button>
               </div>
-              <p className="mt-2 text-sm text-mist">{selected.pitch}</p>
+              <p className="mt-1 line-clamp-2 text-sm text-mist" title={selected.pitch}>
+                {selected.pitch}
+              </p>
               {model?.hash || liveBytes ? (
                 <>
-                  <Viewer className="mt-4 h-[320px] sm:h-[460px]" fitKey={selected.id} models={[{ id: selected.id, hash: model?.hash, stl: liveBytes, tone: selected.set === "baseline" ? "baseline" : "platform" }]} description={description} />
-                  <p className="mt-2 text-sm text-mist">Drag to turn, scroll to zoom, right-drag to pan. With the view in focus, the arrow keys turn it and + and - zoom. The grid is a 220 mm print bed.</p>
+                  <Viewer
+                    className="mt-3 h-[420px] sm:h-[500px] lg:h-[calc(100vh-445px)] lg:max-h-[680px] lg:min-h-[380px]"
+                    fitKey={selected.id}
+                    highlight={highlight}
+                    look={showing}
+                    parts={parts}
+                    breakdown={breakdown}
+                    spread={spread}
+                    regroup={regroup}
+                    onPick={(index) => setPicked(index === null ? null : { key: modelKey, index })}
+                    models={[{ id: selected.id, hash: model?.hash, stl: liveBytes, tone: selected.set === "baseline" ? "baseline" : "platform" }]}
+                    description={description}
+                  >
+                  <ViewToolbar
+                    look={showing}
+                    onLook={(l) => {
+                      setLook(l);
+                      if (l === "print") setBreakdown(false);
+                    }}
+                    breakdown={breakdown}
+                    onBreakdown={(on) => {
+                      setBreakdown(on);
+                      if (!on) setRegroup((n) => n + 1);
+                    }}
+                    spread={spread}
+                    onSpread={setSpread}
+                    onRegroup={() => setRegroup((n) => n + 1)}
+                    ready={!!parts && parts.pieces.length > 1}
+                    loading={partsLoading}
+                    problem={partsProblem ?? (parts && parts.pieces.length <= 1 ? "This model is one solid with no separate parts, so there is nothing to take apart." : null)}
+                  />
+                    {model && pickedPart !== null && <PartCard program={model.program} values={shownValues ?? values} part={pickedPart} onClose={() => setPicked(null)} />}
+                  </Viewer>
+                  <p className="mt-2 text-xs text-mist">
+                    Drag to turn, scroll to zoom, right-drag to pan (arrow keys and + / - with the view in focus).{" "}
+                    {showing === "print" ? "The grid is a 220 mm print bed; the file prints as this one piece." : "Shown as the finished product; the file you download prints as one piece."}
+                  </p>
                 </>
               ) : (
                 <Panel tone="inset" className="mt-4 grid min-h-[320px] place-items-center text-center">
@@ -220,12 +299,25 @@ export default function StudioScreen() {
           )}
         </div>
 
-        {selected && model && <Workbench key={modelKey} idea={selected} model={model} session={session} engine={engine} preview={live} onPreview={(b) => setPreview(b ? { key: modelKey, build: b } : null)} onEngine={setEngine} />}
+        {selected && model && (
+          <Workbench
+            key={modelKey}
+            idea={selected}
+            model={model}
+            session={session}
+            engine={engine}
+            preview={live}
+            onPreview={(b, v) => setPreview(b ? { key: modelKey, build: b, values: v } : null)}
+            onEngine={setEngine}
+            parts={<PartsList program={model.program} values={values} report={shown} active={activePart} onActive={(index) => setLit(index === null ? null : { key: modelKey, index })} />}
+          />
+        )}
       </div>
-
-      <MatchedPair baseline={baseline} platform={platform} baselineOptions={baselineIdeas(session)} platformOptions={platformOptions} onPick={(which, id) => setPick((p) => ({ ...p, [which]: id }))} />
-
+        </TabsContent>
+        <TabsContent value="pair" className="pt-0">
+          <MatchedPair baseline={baseline} platform={platform} baselineOptions={baselineIdeas(session)} platformOptions={platformOptions} onPick={(which, id) => setPick((p) => ({ ...p, [which]: id }))} />
+        </TabsContent>
       <StageNext from="studio" />
-    </div>
+    </Tabs>
   );
 }

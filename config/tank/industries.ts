@@ -47,7 +47,49 @@ export const INDUSTRIES: Industry[] = [
 ];
 
 export const industryById = (id: string | null | undefined) => INDUSTRIES.find((x) => x.id === id) ?? null;
+
+// ---------- industries the owner types in ----------
+// A session can carry up to MAX_CUSTOM industries of its own (session.custom_industries). They look
+// like the catalogue's: an id, a name, a one-line description given to the model, and an icon.
+
+export const MAX_CUSTOM = 4;
+export const CUSTOM_PREFIX = "custom-";
+export const CUSTOM_NAME_MAX = 60;
+export const CUSTOM_DESCRIPTION_MAX = 200;
+
+/** An industry from the catalogue, or else one of the session's own. */
+export const industryIn = (custom: readonly Industry[] | undefined, id: string | null | undefined): Industry | null => industryById(id) ?? custom?.find((x) => x.id === id) ?? null;
+
+const clean = (t: unknown, max: number) => String(t ?? "").replace(/\s+/g, " ").trim().slice(0, max).trim();
+const idPart = (name: string) =>
+  name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40) || "industry";
+
+/**
+ * An industry from what the owner typed: a name and, optionally, one line on it. Returns null when
+ * there is no name. The id comes from the name, so typing the same name again finds the same industry.
+ */
+export function makeCustomIndustry(input: { name?: unknown; description?: unknown }): Industry | null {
+  const name = clean(input.name, CUSTOM_NAME_MAX);
+  if (!name) return null;
+  const description = clean(input.description, CUSTOM_DESCRIPTION_MAX) || `AI-native home devices for ${name.toLowerCase()}: hardware whose main job is done by AI.`;
+  return {
+    id: `${CUSTOM_PREFIX}${idPart(name)}`,
+    name,
+    description,
+    icon: "Sparkles",
+    keywords: [],
+    sample: { obvious: `AI ${name} Assistant`, things: ["kitchen counter", "front door", "desk"] },
+  };
+}
 /** The four areas shown first for the example brief, in screen order. They match the hand-written sample ideas. */
 export const EXAMPLE_INDUSTRY_IDS = ["voice-memory", "family-organiser", "kids-learning", "language"];
 export const INDUSTRIES_SHOWN = 4;
+/** The most industries the board can hold at once (a shuffle or a fresh start still shows INDUSTRIES_SHOWN). */
+export const INDUSTRIES_MAX = 6;
 export const IDEAS_PER_INDUSTRY = 3;

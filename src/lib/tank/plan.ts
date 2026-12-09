@@ -1,12 +1,14 @@
-// Stage 6 (Plan): the session as three Archify diagrams the owner can explore and download.
+// Stage 6 (Plan): the session as four Archify diagrams the owner can explore and download.
+//   launch  the eight-week launch plan for the winning idea: phases, owners, gates (workflow)
+//   weeks   the same plan on a calendar, starting next Monday (timeline)
 //   map     the brief, the industries and every idea in them (tree)
 //   log     everything that happened, in order (timeline)
-//   launch  what to do next with the winning idea (workflow)
+// The plan itself (tasks, costs, gates, parts) is worked out in launchPlan.ts.
 // Pure: builds the diagram descriptions only. src/lib/tank/archify.ts draws them.
-import { industryById } from "../../../config/tank/industries";
-import { tankShark } from "../../../config/tank/sharks";
+import { industryIn } from "../../../config/tank/industries";
 import { panelCallouts, readPanel } from "./panel";
 import { sessionTimeline, type TimelineKind } from "./timeline";
+import { launchPlan, planMoney, PLAN_LANES, type LaunchPlan, type PlanLane, type PlanTask } from "./launchPlan";
 import { obviousIdea, industryIdeas, shortlist, type Idea, type TankSession } from "./types";
 
 import type { PlanView } from "./planViews";
@@ -41,7 +43,7 @@ export function ideaMapDiagram(s: TankSession): Diagram {
   const nodes: Record<string, unknown>[] = [{ id: "brief", label: "Your brief", sublabel: clip(s.brief?.target_user ?? "", 60), emphasis: true }];
   const industries = s.industries ?? [];
   for (const indId of industries) {
-    const ind = industryById(indId);
+    const ind = industryIn(s.custom_industries, indId);
     const nid = aid("ind", indId);
     nodes.push({ id: nid, label: ind?.name ?? indId, parent: "brief" });
     for (const idea of industryIdeas(s, indId)) {
@@ -63,7 +65,7 @@ export function ideaMapDiagram(s: TankSession): Diagram {
     for (const i of strays) nodes.push({ id: aid("idea", i.id), label: i.name, parent: "earlier", sublabel: "kept", emphasis: true });
   }
   const cards = industries
-    .map((indId) => ({ ind: industryById(indId), ideas: industryIdeas(s, indId) }))
+    .map((indId) => ({ ind: industryIn(s.custom_industries, indId), ideas: industryIdeas(s, indId) }))
     .filter((x) => x.ind && x.ideas.length)
     .slice(0, 4)
     .map((x, k) => ({ dot: (["cyan", "emerald", "violet", "amber"] as const)[k], title: x.ind!.name, items: x.ideas.map((i) => `${i.name}: ${clip(i.pitch, 110)}`) }));
@@ -120,67 +122,178 @@ export function journeyDiagram(s: TankSession): Diagram {
   };
 }
 
-// ---------- launch: what to do next ----------
+// ---------- launch: the eight-week plan as a workflow ----------
+
+/** Where each plan task sits in the workflow: its column (phase), and any task folded into it. */
+const BOXES: Record<string, { col: number; lane?: PlanLane | "paperwork"; tag?: string; fold?: string[] }> = {
+  parts: { col: 0 },
+  print: { col: 0 },
+  ai_bench: { col: 0 },
+  fit: { col: 1 },
+  bench: { col: 1, tag: "Gate 1" },
+  homes: { col: 2, tag: "Gate 2", fold: ["use", "sharks"] },
+  price: { col: 2 },
+  bom: { col: 3 },
+  tooling: { col: 3 },
+  ondevice: { col: 3 },
+  cost_gate: { col: 4, tag: "Gate 3" },
+  certify: { col: 4, lane: "paperwork" },
+  page: { col: 5, fold: ["share"] },
+  commit: { col: 5, lane: "customers", tag: "Gate 4" },
+};
+const TYPE_OF: Record<string, string> = { owner: "frontend", maker: "backend", ai: "cloud", customers: "external", paperwork: "database" };
+const LABEL_OF: Record<string, string> = { page: "Store page", commit: "Pre-orders" };
+
+function planCards(p: LaunchPlan, s: TankSession) {
+  const panel = readPanel(s);
+  const rank = panel?.ranking.find((r) => r.idea_id === p.idea?.id);
+  const m = (n: number) => planMoney(p, n);
+  const callouts = panelCallouts(s).flatMap((c) => (c.idea ? [`${c.label}: ${c.idea.name} (${c.reading})`] : []));
+  return [
+    { dot: "cyan", title: `The winner: ${p.name}`, items: [p.idea?.pitch ?? "", rank ? `Shark score ${rank.total} out of 30 (${rank.ins} in, ${rank.outs} out)` : "", panel?.recommendation.idea_id === p.idea?.id ? clip(panel?.recommendation.rationale ?? "", 300) : "", ...callouts].filter(Boolean) },
+    { dot: "rose", title: "Four pass/fail gates", items: p.phases.map((ph) => `${ph.label}: ${ph.gate}`) },
+    { dot: "violet", title: "The AI, made concrete", items: [`What it must do: ${p.ai.capability.join("; ")}`, `Prototype: ${p.ai.prototype}`, `Production: ${p.ai.production}`, ...p.ai.privacy.map((x) => `Promise from the brief: ${x}`)] },
+    {
+      dot: "amber",
+      title: "Bill of materials (rough count: replace with quotes)",
+      items: [
+        ...p.bom.lines.map((l) => `${l.part}: ${m(l.cost)}`),
+        `Assembly, test, box and manual: ${m(p.bom.assembly)}`,
+        `Freight and duty (about 10%): ${m(p.bom.freight)}`,
+        `Landed cost: ${m(p.bom.landed)} a unit${p.bom.ceiling ? `, against a ceiling of ${m(p.bom.ceiling)} (a third of the price)` : ""}`,
+        p.price ? `Price ${m(p.price.target)} (range ${m(p.price.low)} to ${m(p.price.high)}): margin about ${p.bom.margin}%` : "",
+      ].filter(Boolean),
+    },
+    ...(p.sharkTests.length || p.splits.length ? [{ dot: "orange", title: "The Sharks' doubts, turned into tests", items: [...p.sharkTests.map((t) => `${t.shark}: ${t.test}`), ...p.splits.map((x) => `Disagreement: ${x}`)] }] : []),
+    { dot: "slate", title: "Compliance and shipping", items: p.compliance },
+    {
+      dot: "emerald",
+      title: "Launch numbers and files",
+      items: [
+        p.price ? `Pre-order price: ${m(p.price.target)}` : "Pre-order price: the brief's retail price",
+        `Commit to the first ${p.batch.units} units at ${p.launch.preorders} pre-orders by week 8`,
+        p.launch.upfront ? `First batch at the landed cost: about ${m(p.bom.landed * p.batch.units)} of the ${m(p.launch.upfront)} budget, leaving ${m(p.launch.upfront - p.bom.landed * p.batch.units)} for tooling and certification` : "",
+        `Housing: STL and OpenSCAD source in the Prototype stage${p.print.size ? ` (${p.print.size}${p.print.grams ? `, about ${p.print.grams} g` : ""})` : ""}`,
+        "Report, skill file and session: the downloads on this page",
+      ].filter(Boolean),
+    },
+  ];
+}
 
 export function launchDiagram(s: TankSession): Diagram {
-  const win = planWinner(s);
-  const name = win?.name ?? "Your idea";
-  const model = win?.model3d;
-  const dims = win ? `${win.dimensions.length_mm} × ${win.dimensions.width_mm} × ${win.dimensions.height_mm} mm` : "";
-  const panel = readPanel(s);
-  const rank = panel?.ranking.find((r) => r.idea_id === win?.id);
-  const evals = (panel?.evaluations ?? []).filter((e) => e.idea_id === win?.id);
-  const ask = (sharkId: string) => evals.find((e) => e.shark_id === sharkId)?.question ?? "";
-  const parts = (win?.materials ?? []).slice(0, 5);
-
-  const nodes = [
-    { id: "choose", lane: "owner", col: 0, type: "frontend", icon: "flag", label: "Pick winner", sublabel: clip(name, 24), emphasis: true,
-      explanation: clip(`${name}: ${win?.pitch ?? ""}${rank ? ` Shark score ${rank.total} out of 30 (${rank.ins} in, ${rank.outs} out).` : ""}${panel?.recommendation.rationale ? ` ${panel.recommendation.rationale}` : ""}`, 1200) },
-    { id: "print", lane: "maker", col: 1, type: "backend", icon: "start", label: "Print housing", sublabel: model?.report?.printable ? "STL ready" : "build the 3D model",
-      explanation: clip(`Download the STL from the Prototype stage and print it${model?.report ? ` (${model.report.bbox_mm.map((n) => Math.round(n)).join(" × ")} mm, about ${Math.round(model.report.est_grams)} g of PLA)` : dims ? ` (${dims})` : ""}. Print the plain-prompt idea next to it to show the difference.`, 1200) },
-    { id: "parts", lane: "maker", col: 2, type: "backend", icon: "briefcase", label: "Fit the parts", sublabel: clip(parts[0] || "sensor and board", 22),
-      explanation: clip(`Fit off-the-shelf parts into the printed housing: ${parts.join(", ") || "the sensor, the board and the power supply"}. ${win?.form ?? ""}`, 1200) },
-    { id: "home", lane: "customers", col: 3, type: "external", icon: "person", label: "Home test", sublabel: "five homes, two weeks",
-      explanation: clip(`Put working prototypes in five real homes for two weeks. Questions the Sharks want answered: ${[ask("sparks"), ask("parks")].filter(Boolean).join(" ") || "Does it get used after the first week? Would someone pay for it?"}`, 1200) },
-    { id: "money", lane: "owner", col: 4, type: "security", icon: "decision", label: "Cost check", sublabel: "unit cost vs price",
-      explanation: clip(`Get two supplier quotes for the parts and the moulded housing, then check the margin against the retail price in the brief (${s.brief?.budget ?? "see the brief"}). ${ask("bucks")} ${ask("snarks")}`.trim(), 1200) },
-    { id: "list", lane: "owner", col: 5, type: "cloud", icon: "success", label: "List online", sublabel: "pre-order page",
-      explanation: clip(`Open a pre-order page on the store with photos of the printed prototype and one clear line on what the AI does. Launch the first batch when pre-orders cover it.`, 1200) },
-  ];
+  const p = launchPlan(s, planWinner(s));
+  const byId = new Map(p.tasks.map((t) => [t.id, t]));
+  const nodes = Object.entries(BOXES).flatMap(([id, box]) => {
+    const t = byId.get(id);
+    if (!t) return [];
+    const lane = box.lane ?? t.lane;
+    const folded = (box.fold ?? []).map((f) => byId.get(f)).filter((x): x is PlanTask => !!x);
+    const when = `Week ${t.week}${folded.length ? `–${Math.max(t.week, ...folded.map((f) => f.week))}` : ""}`;
+    const text = [`${when}. ${t.detail}`, ...folded.map((f) => `${f.title}. ${f.detail}`)].join(" ");
+    return [{
+      id,
+      lane,
+      col: box.col,
+      type: t.gate ? "security" : TYPE_OF[lane],
+      label: LABEL_OF[id] ?? t.label,
+      sublabel: clip(t.sublabel, 24),
+      ...(box.tag ? { tag: box.tag } : {}),
+      ...(t.gate ? { emphasis: true } : {}),
+      explanation: clip(text, 1200),
+    }];
+  });
   const edges = [
-    { id: "e_print", from: "choose", to: "print" },
-    { id: "e_parts", from: "print", to: "parts" },
-    { id: "e_home", from: "parts", to: "home" },
-    { id: "e_money", from: "home", to: "money", label: "still used" },
-    { id: "e_list", from: "money", to: "list", label: "margin holds" },
+    { id: "e1", from: "parts", to: "fit" },
+    { id: "e2", from: "print", to: "fit" },
+    { id: "e3", from: "ai_bench", to: "bench" },
+    { id: "e4", from: "fit", to: "bench" },
+    { id: "e5", from: "bench", to: "homes", label: "pass" },
+    { id: "e6", from: "homes", to: "price" },
+    { id: "e7", from: "price", to: "bom" },
+    { id: "e8", from: "bom", to: "tooling" },
+    { id: "e9", from: "bench", to: "ondevice" },
+    { id: "e10", from: "bom", to: "cost_gate" },
+    { id: "e11", from: "cost_gate", to: "certify" },
+    { id: "e12", from: "cost_gate", to: "page", label: "pass" },
+    { id: "e13", from: "page", to: "commit" },
   ];
-  const callouts = panelCallouts(s).flatMap((c) => (c.idea ? [`${c.label}: ${c.idea.name} (${c.reading})`] : []));
-  const verdicts = evals.map((e) => `${tankShark(e.shark_id).name} (${e.stance}): ${clip(e.verdict, 140)}`);
-  const cards = [
-    { dot: "cyan", title: `The winner: ${name}`, items: [win?.pitch ?? "", dims ? `Size: ${dims}` : "", rank ? `Shark score: ${rank.total} out of 30` : ""].filter(Boolean) },
-    ...(callouts.length ? [{ dot: "violet", title: "The panel's call-outs", items: callouts }] : []),
-    ...(verdicts.length ? [{ dot: "amber", title: "What the Sharks said", items: verdicts }] : []),
-    { dot: "emerald", title: "Files for the next stage", items: ["STL for printing and OpenSCAD source: Prototype stage", "Report, skill file and session: the downloads on this page"] },
-  ];
+  const used = new Set(nodes.map((n) => n.lane));
+  const lanes = [...PLAN_LANES, { id: "paperwork" as const, label: "Paperwork" }].filter((l) => used.has(l.id));
   return {
     schema_version: 2, // version 2 sizes the columns to fit the boxes
     diagram_type: "workflow",
     meta: {
-      ...meta(s, `Launch plan: ${name}`, "From the winning idea to a pre-order page. Select a step to read what to do."),
-      legend: { entries: { frontend: { label: "Decide" }, backend: { label: "Make" }, external: { label: "Test with people" }, security: { label: "Check the money" }, cloud: { label: "Sell" } } },
+      ...meta(s, `Launch plan: ${p.name}`, `Eight weeks from the winning idea to ${p.launch.preorders} pre-orders. Select a box for what to do, what it costs and the gate to pass.`),
+      legend: { entries: { frontend: { label: "Store owner" }, backend: { label: "Make" }, cloud: { label: "AI and firmware" }, external: { label: "Customers" }, database: { label: "Paperwork" }, security: { label: "Pass/fail gate" } } },
     },
-    lanes: [
-      { id: "owner", label: "Store owner" },
-      { id: "maker", label: "Maker" },
-      { id: "customers", label: "Customers" },
+    lanes,
+    phases: [
+      { id: "p1", label: "Weeks 1–2 · Prototype", fromCol: 0, toCol: 1 },
+      { id: "p2", label: "Weeks 3–4 · Homes", fromCol: 2, toCol: 2 },
+      { id: "p3", label: "Weeks 5–6 · Cost and comply", fromCol: 3, toCol: 4 },
+      { id: "p4", label: "Weeks 7–8 · Launch", fromCol: 5, toCol: 5, variant: "emphasis" },
     ],
-    mainPath: nodes.map((n) => n.id),
+    mainPath: ["print", "fit", "bench", "homes", "price", "bom", "cost_gate", "page", "commit"],
     nodes,
     edges,
-    cards,
+    cards: planCards(p, s),
+  };
+}
+
+// ---------- weeks: the same plan on a calendar ----------
+
+/** The Monday after the day the winner was picked (or the session last changed). */
+export function planStart(s: TankSession): Date {
+  const from = new Date(Date.parse(s.winner?.decided_at ?? s.updated_at ?? s.created_at) || Date.now());
+  const d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()));
+  const add = ((8 - d.getUTCDay()) % 7) || 7; // days to the next Monday
+  d.setUTCDate(d.getUTCDate() + add);
+  return d;
+}
+
+export function weeksDiagram(s: TankSession): Diagram {
+  const p = launchPlan(s, planWinner(s));
+  const start = planStart(s);
+  const sg = p.currency === "SGD" || p.currency === "S$";
+  const offset = sg ? "+08:00" : "Z";
+  const at = (t: PlanTask) => {
+    const d = new Date(start);
+    d.setUTCDate(d.getUTCDate() + (t.week - 1) * 7 + t.day);
+    return `${d.toISOString().slice(0, 10)}T${t.gate ? "17:00" : "09:00"}:00${offset}`;
+  };
+  const tasks = [...p.tasks].sort((a, b) => a.week - b.week || a.day - b.day);
+  const events = tasks.map((t) => ({
+    id: `t_${t.id}`,
+    at: at(t),
+    title: clip(t.title, 70),
+    detail: clip(`${p.phases[t.phase].label}. ${t.detail}`, 1200),
+    lane: t.lane,
+    kind: t.gate ? "alert" : "default",
+  }));
+  const used = new Set(events.map((e) => e.lane));
+  const day = (n: number) => {
+    const d = new Date(start);
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  };
+  return {
+    schema_version: 1,
+    diagram_type: "timeline",
+    meta: {
+      ...meta(s, `Week by week: ${p.name}`, `From ${day(0)} to ${day(53)}. Red marks a pass/fail gate; select an event for what to do.`),
+      evidence: "illustrative",
+      ...(sg ? { timezone: "Asia/Singapore" } : {}),
+    },
+    layout: { breaks: "none", width: 1100 },
+    lanes: PLAN_LANES.filter((l) => used.has(l.id)),
+    events,
+    cards: [
+      { dot: "rose", title: "Four pass/fail gates", items: p.phases.map((ph) => `${ph.label}: ${ph.gate}`) },
+      { dot: "cyan", title: "Each phase", items: p.phases.map((ph) => `${ph.label}: ${ph.goal}`) },
+    ],
   };
 }
 
 export function planDiagram(s: TankSession, view: PlanView): Diagram {
-  return view === "map" ? ideaMapDiagram(s) : view === "log" ? journeyDiagram(s) : launchDiagram(s);
+  return view === "map" ? ideaMapDiagram(s) : view === "log" ? journeyDiagram(s) : view === "weeks" ? weeksDiagram(s) : launchDiagram(s);
 }

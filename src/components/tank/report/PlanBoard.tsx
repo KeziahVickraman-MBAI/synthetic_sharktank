@@ -21,7 +21,7 @@ export default function PlanBoard({ session }: { session: TankSession }) {
         <h2 id="plan-board" className="text-2xl">
           Your plan
         </h2>
-        <p className="text-mist-hi">Three views of the same run. Select a box to read more; use Export inside a view for an image.</p>
+        <p className="text-mist-hi">Four views of the same run: the launch plan, the same plan week by week, every idea, and everything that happened. Select a box to read more; use Export inside a view for an image.</p>
       </div>
       <Tabs value={view} onValueChange={(v) => setView(v as PlanView)}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">

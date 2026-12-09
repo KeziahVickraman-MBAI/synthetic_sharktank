@@ -41,6 +41,7 @@ The first run creates `backend/.venv` and downloads the embedding model (about 6
 | `GET /health` | – | `{ ok, embed_engine, cad_engine }`. `embed_engine` is `null` while the model is loading or if it could not be loaded. |
 | `POST /embed` | `{ texts: string[] }` (at most 256) | `{ engine, dim, vectors }`, one unit-length vector per text. `503 { error }` when there is no model. |
 | `POST /cad/build` | `{ program, values? }` | `{ stl_b64, scad, report }`, or `422 { error, errors[] }` when the program cannot be evaluated. |
+| `POST /cad/parts` | `{ program, values?, inlays? }` | `{ pieces: [{ part, copy, inlay, volume, stl_b64 }] }`: the built model split into its parts for the viewer (each region belongs to the last added part that covers it; the cuts listed in `inlays` come back filled). Never for printing. |
 
 ```bash
 curl -s localhost:8787/health

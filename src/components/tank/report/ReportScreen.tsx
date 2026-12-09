@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, Textarea } from "@/components/ui/input";
 import { Panel } from "@/components/ui/panel";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const one = (v: number) => v.toFixed(1);
 const f3 = (v: number | null | undefined) => (typeof v === "number" ? v.toFixed(3) : "not measured");
@@ -428,6 +429,7 @@ function Journey({ session, m }: { session: TankSession; m: ReportModel }) {
 
 const DOWNLOADS = [
   { kind: "report", title: "The report (Markdown)", text: "This page as a file: the concept, the scores, the novelty numbers and the pair." },
+  { kind: "bmc", title: "The Business Model Canvas (HTML)", text: "One printable page: customers, value, channels, revenue, costs, partners and the Sharks' riskiest guesses, filled in from this idea and its launch plan." },
   { kind: "skill", title: "The skill (SKILL.md)", text: "The procedure, the prompts, the frameworks and the Shark profiles, so another agent can repeat the process." },
   { kind: "session", title: "The session (JSON)", text: "Everything in this run: the brief, every idea, the novelty numbers and the panel." },
   { kind: "calls", title: "Every model call (JSON)", text: "Each prompt, model and output, oldest first, to compare the three models." },
@@ -463,11 +465,13 @@ function Downloads({ session }: { session: TankSession }) {
   );
 }
 
+const TAB = "data-[state=inactive]:hidden print:!block print:pt-10";
+
 export default function ReportScreen() {
   const { session, act, busy } = useTank();
   const m = reportModel(session);
   return (
-    <div className="mx-auto max-w-[1200px] space-y-10">
+    <div className="mx-auto max-w-[1200px] space-y-6">
       <StageHeader stage="report">
         {m && (
           <Button onClick={() => window.print()} className="print:hidden">
@@ -490,18 +494,27 @@ export default function ReportScreen() {
       ) : (
         <>
           <div className="mx-auto max-w-[820px]">{!m.crowned && <Decide session={session} m={m} />}</div>
-          <PlanBoard session={session} />
-          <details className="group mx-auto max-w-[820px] rounded-xl border border-line bg-navy p-6 print:border-0 print:p-0 [&[open]]:space-y-10">
-            <summary className="flex min-h-11 cursor-pointer items-center text-lg font-semibold text-foam marker:text-mist">The full report: scores, evidence and the printable pair</summary>
-            <Concept m={m} challenge={session.brief?.challenge ?? null} />
-            <Scores m={m} />
-            <Evidence session={session} m={m} />
-            <Pair session={session} m={m} />
-            <Journey session={session} m={m} />
-          </details>
-          <div className="mx-auto max-w-[820px]">
-            <Downloads session={session} />
-          </div>
+          {/* Three tabs rather than one long page. All three stay mounted, and all three print. */}
+          <Tabs defaultValue="plan">
+            <TabsList aria-label="The plan and the report" className="print:hidden">
+              <TabsTrigger value="plan">Launch plan</TabsTrigger>
+              <TabsTrigger value="report">Full report</TabsTrigger>
+              <TabsTrigger value="files">Downloads</TabsTrigger>
+            </TabsList>
+            <TabsContent value="plan" forceMount className={TAB}>
+              <PlanBoard session={session} />
+            </TabsContent>
+            <TabsContent value="report" forceMount className={`${TAB} mx-auto max-w-[820px] space-y-10`}>
+              <Concept m={m} challenge={session.brief?.challenge ?? null} />
+              <Scores m={m} />
+              <Evidence session={session} m={m} />
+              <Pair session={session} m={m} />
+              <Journey session={session} m={m} />
+            </TabsContent>
+            <TabsContent value="files" forceMount className={`${TAB} mx-auto max-w-[820px]`}>
+              <Downloads session={session} />
+            </TabsContent>
+          </Tabs>
           {m.crowned && (
             <p className="print:hidden">
               <Button variant="ghost" size="sm" disabled={busy("uncrown")} onClick={() => act("uncrown").catch(() => {})}>

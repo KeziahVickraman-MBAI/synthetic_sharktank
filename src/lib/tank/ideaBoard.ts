@@ -5,7 +5,7 @@
 // No "server-only" here, so tests can load it.
 import { z } from "zod";
 import { ANALOGY_DOMAINS, domainByName, type AnalogyDomain } from "../../../config/tank/analogy-domains";
-import { EXAMPLE_INDUSTRY_IDS, IDEAS_PER_INDUSTRY, INDUSTRIES, INDUSTRIES_SHOWN, industryById, type Industry } from "../../../config/tank/industries";
+import { EXAMPLE_INDUSTRY_IDS, IDEAS_PER_INDUSTRY, INDUSTRIES, INDUSTRIES_SHOWN, industryById, industryIn, type Industry } from "../../../config/tank/industries";
 import { briefText, playText } from "./brief";
 import { EXAMPLE_AUGMENTS, EXAMPLE_BY_INDUSTRY } from "./demo/example";
 import { UserError } from "./errors";
@@ -43,7 +43,8 @@ export const isHeld = (s: TankSession, idea: Idea) =>
   idea.shortlisted || !!s.panel?.option_ids.includes(idea.id) || s.panel?.control_id === idea.id || s.winner?.idea_id === idea.id || s.winner?.baseline_id === idea.id;
 
 /** The areas on screen now, as deck entries. */
-export const shownIndustries = (s: TankSession): Industry[] => (s.industries ?? []).map((id) => industryById(id)).filter((x): x is Industry => !!x);
+export const industryOf = (s: Pick<TankSession, "custom_industries">, id: string | null | undefined): Industry | null => industryIn(s.custom_industries, id);
+export const shownIndustries = (s: TankSession): Industry[] => (s.industries ?? []).map((id) => industryOf(s, id)).filter((x): x is Industry => !!x);
 
 // ---------- which industries ----------
 
@@ -58,10 +59,17 @@ export function industryFit(industry: Industry, brief: Brief): number {
  * before areas seen earlier (least recently seen first); then the best fit to the brief's words.
  * Without `rng` the pick is fully repeatable (sample mode). With it, ties are broken at random.
  */
-export function pickIndustries(brief: Brief, o: { current?: readonly string[]; seen?: readonly string[]; example?: boolean; rng?: Rng; n?: number } = {}): Industry[] {
+export function pickIndustries(brief: Brief, o: { current?: readonly string[]; seen?: readonly string[]; example?: boolean; rng?: Rng; n?: number; fixed?: readonly Industry[] } = {}): Industry[] {
   const current = o.current ?? [];
   const seen = o.seen ?? [];
   const n = o.n ?? INDUSTRIES_SHOWN;
+  // The owner's own industries come first; the catalogue fills the places that are left.
+  const fixed = (o.fixed ?? []).slice(0, n);
+  if (fixed.length) {
+    if (fixed.length >= n) return [...fixed];
+    const taken = [...current, ...fixed.map((x) => x.id)];
+    return [...fixed, ...pickIndustries(brief, { ...o, fixed: [], example: false, current: taken, n: n - fixed.length })];
+  }
   if (o.example && seen.length === 0 && current.length === 0) return EXAMPLE_INDUSTRY_IDS.slice(0, n).map((id) => industryById(id)!);
   const order = o.rng ? shuffled(INDUSTRIES, o.rng) : INDUSTRIES;
   return order
@@ -224,7 +232,7 @@ export function augmentJob(s: TankSession, idea: Idea, instruction: string | nul
     promptId: PROMPT_AUGMENT,
     vars: {
       brief: briefText(s.brief!),
-      industry: industryById(idea.industry) ? industryLine(industryById(idea.industry)!) : "(any kind of AI-native home device)",
+      industry: industryOf(s, idea.industry) ? industryLine(industryOf(s, idea.industry)!) : "(any kind of AI-native home device)",
       idea: `${ideaPromptText(idea)}${idea.analogy ? `\nAnalogy: ${idea.analogy}` : ""}`,
       instruction: instruction ?? NO_INSTRUCTION,
     },
@@ -341,7 +349,7 @@ interface Stamp {
 }
 
 const brief = (x: Idea) => ({ id: x.id, name: x.name });
-const named = (id: string) => ({ id, name: industryById(id)?.name ?? id });
+const named = (s: TankSession, id: string) => ({ id, name: industryOf(s, id)?.name ?? id });
 
 function addIdeas(s: TankSession, m: MadeIdeas, a: Stamp, at: string): Idea[] {
   const ideas = m.replies.map((reply) => ({
@@ -361,7 +369,7 @@ function removeIdeas(s: TankSession, gone: readonly Idea[]) {
 }
 
 function logFailures(s: TankSession, result: BoardResult, at: string) {
-  for (const f of result.failed) s.events.push({ at, type: "ideas_failed", detail: { industry: named(f.industry), provider: f.provider, error: f.error } });
+  for (const f of result.failed) s.events.push({ at, type: "ideas_failed", detail: { industry: named(s, f.industry), provider: f.provider, error: f.error } });
 }
 
 /** What one area received, as a log entry: its ideas, its obvious answer, and the forced domains. */
@@ -372,7 +380,7 @@ function logMade(s: TankSession, industry: string, made: { m: MadeIdeas; ideas: 
     at,
     type: "ideas_made",
     detail: {
-      industry: named(industry),
+      industry: named(s, industry),
       ideas: mine.filter((x) => !x.m.obvious).flatMap((x) => x.ideas.map((idea) => ({ ...brief(idea), provider: idea.provider, model: idea.model }))),
       obvious: mine.filter((x) => x.m.obvious).flatMap((x) => x.ideas.map(brief))[0] ?? null,
       domains: mine.filter((x) => !x.m.obvious).flatMap((x) => x.m.domains),
@@ -387,8 +395,10 @@ function logMade(s: TankSession, industry: string, made: { m: MadeIdeas; ideas: 
  * Sharks have judged); obvious answers stay in the session as the yardstick for novelty.
  * Returns false when there was nothing to do (a second "start").
  */
-export function applyIndustries(s: TankSession, a: Stamp & { reason: "start" | "shuffle"; industries: readonly string[]; result: BoardResult }): boolean {
+export function applyIndustries(s: TankSession, a: Stamp & { reason: "start" | "shuffle"; industries: readonly string[]; result: BoardResult; custom?: readonly Industry[] }): boolean {
   if (a.reason === "start" && s.industries?.length) return false;
+  const custom = (a.custom ?? []).filter((x) => a.industries.includes(x.id));
+  if (custom.length) s.custom_industries = [...(s.custom_industries ?? []).filter((x) => !custom.some((c) => c.id === x.id)), ...custom];
   const at = (a.now ?? new Date()).toISOString();
   const before = s.industries ?? [];
   const board = s.ideas.filter((x) => x.set === "platform" && x.industry);
@@ -401,8 +411,9 @@ export function applyIndustries(s: TankSession, a: Stamp & { reason: "start" | "
     type: "industries_shown",
     detail: {
       reason: a.reason,
-      industries: a.industries.map(named),
-      replaced: before.map(named),
+      industries: a.industries.map((id) => named(s, id)),
+      replaced: before.map((id) => named(s, id)),
+      custom: custom.map((x) => ({ id: x.id, name: x.name })),
       removed: removed.map((x) => ({ ...brief(x), industry: x.industry })),
       kept: s.ideas.filter((x) => x.shortlisted).map(brief),
     },
@@ -411,6 +422,53 @@ export function applyIndustries(s: TankSession, a: Stamp & { reason: "start" | "
   for (const id of a.industries) logMade(s, id, made, at);
   logFailures(s, a.result, at);
   return true;
+}
+
+/** "Add industry": one more industry on the board, with its ideas. False when it is already there. */
+export function applyAddIndustry(s: TankSession, a: Stamp & { industry: Industry; custom: boolean; result: BoardResult }): boolean {
+  if ((s.industries ?? []).includes(a.industry.id)) return false;
+  const at = (a.now ?? new Date()).toISOString();
+  if (a.custom) s.custom_industries = [...(s.custom_industries ?? []).filter((x) => x.id !== a.industry.id), a.industry];
+  s.industries = [...(s.industries ?? []), a.industry.id];
+  s.industries_seen = [...(s.industries_seen ?? []), a.industry.id];
+  s.events.push({
+    at,
+    type: "industries_shown",
+    detail: { reason: "add", industries: s.industries.map((id) => named(s, id)), added: named(s, a.industry.id), custom: a.custom ? [named(s, a.industry.id)] : [], replaced: [], removed: [], kept: s.ideas.filter((x) => x.shortlisted).map(brief) },
+  });
+  const made = a.result.made.map((m) => ({ m, ideas: addIdeas(s, m, a, at) }));
+  logMade(s, a.industry.id, made, at);
+  logFailures(s, a.result, at);
+  return true;
+}
+
+/**
+ * "Remove industry": it leaves the board and so do its ideas, except kept ideas (and anything the
+ * Sharks have judged). Its obvious answer stays in the session as the yardstick for novelty, as in a
+ * shuffle. At least one industry must stay. Returns the ideas that went, or null when nothing was removed.
+ */
+export function applyRemoveIndustry(s: TankSession, a: { industry: string; now?: Date }): Idea[] | null {
+  const shown = s.industries ?? [];
+  if (!shown.includes(a.industry) || shown.length < 2) return null;
+  const at = (a.now ?? new Date()).toISOString();
+  const gone = industryIdeas(s, a.industry).filter((x) => !isHeld(s, x));
+  const kept = industryIdeas(s, a.industry).filter((x) => isHeld(s, x));
+  removeIdeas(s, gone);
+  const was = named(s, a.industry);
+  s.industries = shown.filter((id) => id !== a.industry);
+  s.events.push({
+    at,
+    type: "industries_shown",
+    detail: { reason: "remove", industries: s.industries.map((id) => named(s, id)), removed: gone.map((x) => ({ ...brief(x), industry: x.industry })), removedIndustry: was, replaced: [], custom: [], kept: kept.map(brief) },
+  });
+  return gone;
+}
+
+/** How many of an industry's ideas a removal would delete, and how many it would leave (kept or judged). */
+export function removalEffect(s: TankSession, industry: string): { goes: number; stays: number } {
+  const mine = industryIdeas(s, industry);
+  const stays = mine.filter((x) => isHeld(s, x)).length;
+  return { goes: mine.length - stays, stays };
 }
 
 /** "Shuffle ideas" in one area: its ideas that are not kept go, and the new ones take their place. */
@@ -428,7 +486,7 @@ export function applyShuffleIdeas(s: TankSession, a: Stamp & { industry: string;
     at,
     type: "ideas_shuffled",
     detail: {
-      industry: named(a.industry),
+      industry: named(s, a.industry),
       removed: removed.map(brief),
       kept: industryIdeas(s, a.industry).filter((x) => x.shortlisted).map(brief),
       ideas: made.filter((x) => !x.m.obvious).flatMap((x) => x.ideas.map((idea) => ({ ...brief(idea), provider: idea.provider, model: idea.model }))),
@@ -474,7 +532,7 @@ export function applyAugment(s: TankSession, a: { ideaId: string; instruction: s
   s.events.push({
     at,
     type: "idea_augmented",
-    detail: { id: idea.id, industry: idea.industry ? named(idea.industry) : null, instruction: a.instruction, before: was.name, after: idea.name, change: idea.change, version: idea.earlier!.length + 1, provider: a.provider, model: a.model, demo: a.demo },
+    detail: { id: idea.id, industry: idea.industry ? named(s, idea.industry) : null, instruction: a.instruction, before: was.name, after: idea.name, change: idea.change, version: idea.earlier!.length + 1, provider: a.provider, model: a.model, demo: a.demo },
   });
   return idea;
 }

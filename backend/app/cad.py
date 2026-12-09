@@ -424,10 +424,45 @@ def _torus(ring_d: float, tube_d: float) -> Manifold:
     return Manifold.revolve(profile, segments(ring_d + tube_d)).translate((0.0, 0.0, tube_d / 2))
 
 
-def part_solid(part: Part) -> Manifold:
-    """One part, in place: shape on its base -> rotate -> move -> repeat around Z."""
+SOFT_SHARE = 0.16  # the finished look rounds every edge of a box or cylinder by this share of its smallest size…
+SOFT_MIN_MM = 0.4
+SOFT_MAX_MM = 3.5  # …between these limits, as a moulded part would be
+
+
+def soft_radius(part: Part) -> float:
+    """How much the finished look rounds the edges of this part (0 for spheres and tori, already round)."""
     size = part.size_v
     if part.shape == "box":
+        smallest = min(size[0], size[1], size[2])
+    elif part.shape == "cylinder":
+        smallest = min(max(size[0], size[1]), size[2])
+    else:
+        return 0.0
+    return min(SOFT_MAX_MM, max(SOFT_MIN_MM, SOFT_SHARE * smallest), 0.45 * smallest)
+
+
+def _soft_shape(part: Part, r: float) -> Manifold:
+    """The part's shape on its base with every edge rounded by r: the shape shrunk by r all round,
+    then swept by a ball of radius r (a Minkowski sum). Same outside size as the sharp shape."""
+    size = part.size_v
+    ball = Manifold.sphere(r, 16)
+    if part.shape == "box":
+        x, y, z = (max(0.05, v - 2 * r) for v in size[:3])
+        core = _box(x, y, z, max(0.0, part.round_v - r))
+    else:
+        bottom, top, height = max(0.05, size[0] - 2 * r), max(0.0, size[1] - 2 * r), max(0.05, size[2] - 2 * r)
+        core = _cylinder(bottom, max(top, 0.05) if size[1] > 0 else 0.0, height, part.sides)
+    return core.translate((0.0, 0.0, r)).minkowski_sum(ball)
+
+
+def part_solid(part: Part, soft: bool = False) -> Manifold:
+    """One part, in place: shape on its base -> rotate -> move -> repeat around Z. `soft` rounds
+    the edges of a box or cylinder (the finished look in the viewer; never for printing)."""
+    size = part.size_v
+    r = soft_radius(part) if soft else 0.0
+    if r > 0:
+        solid = _soft_shape(part, r)
+    elif part.shape == "box":
         solid = _box(size[0], size[1], size[2], part.round_v)
     elif part.shape == "cylinder":
         solid = _cylinder(size[0], size[1], size[2], part.sides)
@@ -563,3 +598,62 @@ def explain_pieces(built: Built, pieces: list[Manifold]) -> str:
             " — make those cuts smaller so the pieces stay joined."
         )
     return f"The result is {count} separate pieces — overlap parts by at least 1 mm so they join into one."
+
+
+# ---------- the model taken apart (for the viewer's product look and its break-down) ----------
+
+MAX_VIEW_PIECES = 80  # more than this and repeated parts stay together as one piece each
+MIN_VIEW_VOLUME = 0.5  # mm3: slivers smaller than this are left out
+
+
+@dataclass
+class ViewPiece:
+    part: int  # 0-based index of the part in the program
+    copy: int  # which separate lump of that part (0 for most parts; each copy of a repeat)
+    inlay: bool  # True: the solid an opening removed, shown filled (a light pipe, a screen, a grille)
+    solid: Manifold  # in the same frame as Built.solid
+
+
+def _lumps(solid: Manifold, split: bool) -> list[Manifold]:
+    if solid.is_empty() or solid.volume() < MIN_VIEW_VOLUME:
+        return []
+    if not split:
+        return [solid]
+    return [lump for lump in solid_pieces(solid) if lump.volume() >= MIN_VIEW_VOLUME]
+
+
+def view_pieces(built: Built, inlays: set[int] | None = None, soft: bool = True) -> list[ViewPiece]:
+    """The finished solid split into the parts that made it, for showing (never for printing).
+
+    Each region of the model belongs to the LAST added part that covers it, so a button pressed
+    into a body comes out whole and leaves its socket in the body, as in a real assembly. Every
+    added piece keeps the cuts made after it. For the cuts listed in `inlays`, the solid that the
+    cut removed is returned too, trimmed by everything after it, so a light ring or a screen can
+    be shown filled in its own material. Pieces of a repeated part come out one per copy.
+    With `soft`, every added box and cylinder has its edges rounded as a moulded part would
+    (openings stay crisp), so the pieces show the finished product rather than the print."""
+    inlays = inlays or set()
+    parts = built.program.parts
+    solids = [part_solid(part, soft=True) if soft and part.op == "add" else piece for part, piece in zip(parts, built.part_solids)]
+    count = len(parts)
+    later_adds: list[Manifold] = [Manifold()] * (count + 1)
+    later_cuts: list[Manifold] = [Manifold()] * (count + 1)
+    for i in range(count - 1, -1, -1):
+        later_adds[i] = later_adds[i + 1] + solids[i] if parts[i].op == "add" else later_adds[i + 1]
+        later_cuts[i] = later_cuts[i + 1] + solids[i] if parts[i].op == "cut" else later_cuts[i + 1]
+
+    raw: list[tuple[int, bool, Manifold, bool]] = []
+    so_far = Manifold()
+    for i, (part, piece) in enumerate(zip(parts, solids)):
+        if part.op == "add":
+            raw.append((i, False, piece - later_cuts[i + 1] - later_adds[i + 1], part.repeat > 1))
+        elif i in inlays and not so_far.is_empty():
+            raw.append((i, True, (so_far ^ piece) - later_cuts[i + 1] - later_adds[i + 1], part.repeat > 1))
+        so_far = _apply(so_far, part, piece)
+
+    split = sum(len(_lumps(solid, True)) if rep else 1 for _, _, solid, rep in raw) <= MAX_VIEW_PIECES
+    out: list[ViewPiece] = []
+    for i, inlay, solid, rep in raw:
+        for k, lump in enumerate(_lumps(solid, split and rep)):
+            out.append(ViewPiece(part=i, copy=k, inlay=inlay, solid=lump.translate(built.offset)))
+    return out

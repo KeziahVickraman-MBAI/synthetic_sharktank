@@ -1,8 +1,8 @@
 "use client";
-// The ideas as a graph: the brief in the centre, four industries around it, and each industry's
+// The ideas as a graph: the brief in the centre, the industries around it (one to six), and each industry's
 // three ideas and its obvious answer branching outward. Below 768px the same nodes are a list
 // grouped by industry. Positions are percentages of the canvas, so the graph scales with the page.
-import { Shuffle, Star } from "lucide-react";
+import { Minus, Shuffle, Star } from "lucide-react";
 import type { Industry } from "../../../../config/tank/industries";
 import type { Idea, TankSession } from "@/lib/tank/types";
 import { industryIdeas, obviousIdea } from "@/lib/tank/types";
@@ -20,6 +20,10 @@ export interface GraphProps {
   selectedId: string | null;
   onSelect: (idea: Idea) => void;
   onShuffleIdeas: (industry: Industry) => void;
+  /** The minus on an industry. It asks first; nothing is removed here. */
+  onRemove: (industry: Industry) => void;
+  /** False when only one industry is left: at least one must stay. */
+  canRemove: boolean;
   /** The id of the industry whose ideas are being shuffled now, if any. */
   shuffling: string | null;
   /** Something is in flight: the shuffle buttons wait. */
@@ -27,15 +31,31 @@ export interface GraphProps {
 }
 
 const ROWS = 4; // three ideas and the obvious answer
-const SLOT = 100 / (ROWS * 2); // each side of the canvas holds two industries, so eight rows
+const ROW_PX = 100; // height of one row of nodes, so the canvas grows with the number of industries on a side
 const IDEA_X = { left: 10.5, right: 89.5 };
 const IDEA_EDGE = { left: 20.5, right: 79.5 }; // the inner edge of an idea node, where its line arrives
 const INDUSTRY_X = { left: 33, right: 67 };
 
-/** Where industry k sits: 0 top left, 1 top right, 2 bottom left, 3 bottom right. */
-const place = (k: number) => ({ side: k % 2 === 0 ? ("left" as const) : ("right" as const), top: k < 2 });
-const industryY = (k: number) => (place(k).top ? 25 : 75);
-const ideaY = (k: number, row: number) => (place(k).top ? 0 : 50) + SLOT * (row + 0.5);
+/**
+ * Where industry k sits. Industries alternate left, right, left ... and stack down their side, each
+ * in an equal band of the canvas: with n industries a side holds up to ceil(n / 2) bands.
+ */
+const place = (k: number, n: number) => {
+  const side = k % 2 === 0 ? ("left" as const) : ("right" as const);
+  const bands = Math.ceil((n - (side === "left" ? 0 : 1)) / 2); // how many industries share this side
+  return { side, band: Math.floor(k / 2), bands };
+};
+const industryY = (k: number, n: number) => {
+  const p = place(k, n);
+  return ((p.band + 0.5) * 100) / p.bands;
+};
+const ideaY = (k: number, n: number, row: number) => {
+  const p = place(k, n);
+  const height = 100 / p.bands;
+  return p.band * height + (height / ROWS) * (row + 0.5);
+};
+/** Tall enough that two bands of four rows each keep the old 800px, and one band is never cramped. */
+const canvasHeight = (n: number) => Math.max(ROWS * ROW_PX + 60, Math.ceil(n / 2) * ROWS * ROW_PX);
 const curve = (x1: number, y1: number, x2: number, y2: number) => `M ${x1} ${y1} C ${(x1 + x2) / 2} ${y1}, ${(x1 + x2) / 2} ${y2}, ${x2} ${y2}`;
 
 /** One idea as a node: thumbnail, name, novelty number and a small model mark. The obvious answer is grey and dashed. */
@@ -80,13 +100,24 @@ function IdeaNode({ idea, session, selected, onSelect }: { idea: Idea; session: 
   return obvious ? body : <NoveltyGlow index={index} className="rounded-xl hover:opacity-100 focus-within:opacity-100">{body}</NoveltyGlow>;
 }
 
-function IndustryHead({ industry, onShuffleIdeas, shuffling, working, className, style }: { industry: Industry; onShuffleIdeas: (industry: Industry) => void; shuffling: boolean; working: boolean; className?: string; style?: React.CSSProperties }) {
+function IndustryHead({ industry, onShuffleIdeas, onRemove, canRemove, shuffling, working, className, style }: { industry: Industry; onShuffleIdeas: (industry: Industry) => void; onRemove: (industry: Industry) => void; canRemove: boolean; shuffling: boolean; working: boolean; className?: string; style?: React.CSSProperties }) {
   return (
-    <div className={cn("rounded-xl border border-line-strong bg-ocean p-3", className)} style={style}>
+    <div className={cn("relative rounded-xl border border-line-strong bg-ocean p-3 pr-11", className)} style={style}>
       <p className="flex items-center gap-2 text-sm leading-tight font-semibold text-foam" title={industry.description}>
         <IndustryIcon name={industry.icon} className="size-5 shrink-0" />
         {industry.name}
       </p>
+      <Button
+        size="icon"
+        variant="ghost"
+        className="absolute top-1 right-1 size-9"
+        disabled={working || !canRemove}
+        onClick={() => onRemove(industry)}
+        aria-label={`Remove ${industry.name}`}
+        title={canRemove ? `Remove ${industry.name}` : "Keep at least one industry"}
+      >
+        <Minus aria-hidden />
+      </Button>
       <Button size="sm" variant="ghost" className="mt-1 -ml-2" disabled={working} onClick={() => onShuffleIdeas(industry)}>
         {shuffling ? <Ping /> : <Shuffle aria-hidden />}
         {shuffling ? "Shuffling" : "Shuffle ideas"}
@@ -101,23 +132,24 @@ const nodesOf = (s: TankSession, industry: Industry): Idea[] => {
   return [...industryIdeas(s, industry.id).slice(0, ROWS - 1), ...(obvious ? [obvious] : [])];
 };
 
-export default function IdeaGraph({ session, industries, selectedId, onSelect, onShuffleIdeas, shuffling, working }: GraphProps) {
+export default function IdeaGraph({ session, industries, selectedId, onSelect, onShuffleIdeas, onRemove, canRemove, shuffling, working }: GraphProps) {
   const challenge = session.brief?.challenge ?? "";
+  const n = industries.length;
   return (
     <>
       {/* ---------- 768px and wider: the graph ---------- */}
       <div className="hidden overflow-x-auto md:block">
-      <div className="relative h-[800px] min-w-[920px]" role="group" aria-label="Ideas grouped by industry">
+      <div className="relative min-w-[920px]" style={{ height: canvasHeight(n) }} role="group" aria-label="Ideas grouped by industry">
         <svg className="absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
           {industries.map((industry, k) => {
-            const { side } = place(k);
+            const { side } = place(k, n);
             return (
               <g key={industry.id} fill="none" strokeWidth={1.25}>
-                <path d={curve(50, 50, INDUSTRY_X[side], industryY(k))} className="stroke-line-strong" vectorEffect="non-scaling-stroke" />
+                <path d={curve(50, 50, INDUSTRY_X[side], industryY(k, n))} className="stroke-line-strong" vectorEffect="non-scaling-stroke" />
                 {nodesOf(session, industry).map((idea, row) => (
                   <path
                     key={idea.id}
-                    d={curve(INDUSTRY_X[side], industryY(k), IDEA_EDGE[side], ideaY(k, row))}
+                    d={curve(INDUSTRY_X[side], industryY(k, n), IDEA_EDGE[side], ideaY(k, n, row))}
                     className="stroke-line-strong"
                     strokeDasharray={idea.set === "baseline" ? "4 4" : undefined}
                     vectorEffect="non-scaling-stroke"
@@ -136,19 +168,21 @@ export default function IdeaGraph({ session, industries, selectedId, onSelect, o
         </div>
 
         {industries.map((industry, k) => {
-          const { side } = place(k);
+          const { side } = place(k, n);
           return (
             <div key={industry.id}>
               <IndustryHead
                 industry={industry}
                 onShuffleIdeas={onShuffleIdeas}
+                onRemove={onRemove}
+                canRemove={canRemove}
                 shuffling={shuffling === industry.id}
                 working={working}
                 className="absolute w-[16%] -translate-x-1/2 -translate-y-1/2"
-                style={{ left: `${INDUSTRY_X[side]}%`, top: `${industryY(k)}%` }}
+                style={{ left: `${INDUSTRY_X[side]}%`, top: `${industryY(k, n)}%` }}
               />
               {nodesOf(session, industry).map((idea, row) => (
-                <div key={idea.id} className="absolute w-[20%] -translate-x-1/2 -translate-y-1/2" style={{ left: `${IDEA_X[side]}%`, top: `${ideaY(k, row)}%` }}>
+                <div key={idea.id} className="absolute w-[20%] -translate-x-1/2 -translate-y-1/2" style={{ left: `${IDEA_X[side]}%`, top: `${ideaY(k, n, row)}%` }}>
                   <IdeaNode idea={idea} session={session} selected={selectedId === idea.id} onSelect={onSelect} />
                 </div>
               ))}
@@ -162,7 +196,7 @@ export default function IdeaGraph({ session, industries, selectedId, onSelect, o
       <div className="space-y-8 md:hidden">
         {industries.map((industry) => (
           <section key={industry.id} aria-label={industry.name} className="space-y-2">
-            <IndustryHead industry={industry} onShuffleIdeas={onShuffleIdeas} shuffling={shuffling === industry.id} working={working} />
+            <IndustryHead industry={industry} onShuffleIdeas={onShuffleIdeas} onRemove={onRemove} canRemove={canRemove} shuffling={shuffling === industry.id} working={working} />
             <ul className="space-y-2 border-l border-line-strong pl-3">
               {nodesOf(session, industry).map((idea) => (
                 <li key={idea.id}>

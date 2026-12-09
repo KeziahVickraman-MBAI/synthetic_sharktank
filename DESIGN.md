@@ -117,10 +117,10 @@ Almost none. Motion is used only where it explains a change.
 - A new branch in the Idea Tree may draw in once from its parent.
 - On the Sharks screen, before the first verdict, Snarks rises from below once: a fin first, then the tile
   (400ms in all). It is the only motion on that screen.
-- Hovering a Shark (its picture, card or badge) is the one playful exception: the Shark gives one
-  quick swim with a ripple under it (700ms), then bobs gently for as long as the pointer stays;
-  Snarks' fin breaks the surface and sways. It never moves on its own, and the tile takes a faint
-  accent tint. Styles: "Shark hover" in `src/app/globals.css`.
+- Hovering a Shark (its picture, card or badge) is the one playful exception: the Shark swims
+  (lifts, swings and bobs, with a ripple under it) for as long as the pointer stays; Snarks' fin
+  rises and sways. It never moves on its own, and the tile takes a faint accent tint. Driven by
+  pointer events and `motion` in `src/components/tank/SharkPortrait.tsx`, not CSS :hover.
 - Every other animation lasts **200–400ms** with **ease-out**. No bouncing, no looping, no ambient motion.
   Shared presets live in `src/components/ui/motion.ts`.
 - Loading is a plain spinner (`<Sonar>`, `<Ping>`), always with a sentence saying what is happening.

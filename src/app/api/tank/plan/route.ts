@@ -1,4 +1,4 @@
-// GET /api/tank/plan?id=<session>&view=launch|map|log[&download=1]
+// GET /api/tank/plan?id=<session>&view=launch|weeks|map|log[&download=1]
 // One Plan-stage diagram as an interactive Archify page (shown in a frame, or downloaded).
 import type { NextRequest } from "next/server";
 import { tankHandle, UserError } from "@/lib/tank/api";
@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
     const id = req.nextUrl.searchParams.get("id");
     const view = req.nextUrl.searchParams.get("view");
     if (!id) throw new UserError("Missing session id");
-    if (!isPlanView(view)) throw new UserError("view must be launch, map or log");
+    if (!isPlanView(view)) throw new UserError("view must be launch, weeks, map or log");
     const s = await getTank(id);
     let html: string;
     try {

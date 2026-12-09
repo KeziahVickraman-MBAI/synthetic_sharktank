@@ -43,7 +43,7 @@ import {
 } from "./types";
 
 export const APP_NAME = "Synthetic Shark Tank";
-export const EXPORT_KINDS = ["report", "report_md", "skill", "session", "calls", "tree"] as const;
+export const EXPORT_KINDS = ["report", "report_md", "skill", "session", "calls", "tree", "bmc"] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];
 export const isExportKind = (v: string | null | undefined): v is ExportKind => (EXPORT_KINDS as readonly string[]).includes(v ?? "");
 
@@ -112,6 +112,7 @@ export function exportFile(s: TankSession, kind: ExportKind): { filename: string
   const winner = ideaById(s, s.winner?.idea_id);
   const base = (winner ? slug(winner.name) : slug((s.brief?.challenge ?? "").replace(/^how might we design a new physical product for /i, ""), 40)) || slug(s.id) || "session";
   if (kind === "skill") return { filename: "SKILL.md", contentType: "text/markdown; charset=utf-8" };
+  if (kind === "bmc") return { filename: `${base}-business-model-canvas.html`, contentType: "text/html; charset=utf-8" };
   if (kind === "report" || kind === "report_md") return { filename: `${base}-report.md`, contentType: "text/markdown; charset=utf-8" };
   return { filename: `${base}-${kind}.json`, contentType: "application/json; charset=utf-8" };
 }
@@ -544,7 +545,7 @@ const STEPS: Record<StageId, { inputs: string; steps: string[]; output: string; 
       "Pick four industries (areas of home life the product could serve, such as looking after elderly relatives, kitchen and cooking, bathroom, energy and utilities) that fit the brief.",
       "For each industry, ask for three ideas pushed away from the average (the brief, the what-if, the persona and one forced distant analogy per idea), spread across the connected models, and for one obvious answer: what any model gives when simply asked. Show the obvious answer in grey beside the others.",
       "Draw the result as a map: the brief in the centre, the four industries around it, the ideas branching from each. Show each idea's novelty number on its node.",
-      "Offer exactly four actions: shuffle industries (four new ones; kept ideas stay), shuffle ideas (inside one industry), augment with AI (an improved version replaces the idea and the earlier version is kept) and keep (up to four ideas go forward).",
+      "Let the owner type up to four industries of their own (they take places on the board and the catalogue fills the rest). Offer these actions: use your own industries, shuffle industries (four new ones; kept ideas stay), shuffle ideas (inside one industry), augment with AI (an improved version replaces the idea and the earlier version is kept) and keep (up to four ideas go forward).",
       "Log every action so the journey can be replayed later.",
       "The detail below describes the model calls behind those actions.",
       "Send the brief to three models in parallel: two from different makers and one open-weight model.",

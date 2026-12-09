@@ -14,6 +14,11 @@ export interface Palette {
   edge: THREE.Color;
   model: THREE.Color;
   baseline: THREE.Color;
+  /** Crease lines drawn over a model, so slots, rings and buttons read at a glance. */
+  line: THREE.Color;
+  /** The highlighted part: an added piece, and a cut (an opening). */
+  part: THREE.Color;
+  opening: THREE.Color;
 }
 
 /** Any CSS colour (hex, rgb, oklch…) as a three.js colour, by letting a canvas paint it. */
@@ -33,13 +38,20 @@ function cssColor(names: string[]): THREE.Color {
 /** The scene's colours, from the theme tokens in globals.css. Read at mount so the viewer follows the theme. */
 export function readPalette(): Palette {
   const background = cssColor(["--color-abyss"]);
-  const model = cssColor(["--color-mist"]); // the muted mid-tone reads as a solid on a light or a dark page
+  const accent = cssColor(["--color-cyan"]);
+  const mist = cssColor(["--color-mist"]);
+  // Your idea in a soft version of the accent, the obvious answer in plain grey: both read as
+  // solids on a light page, and the two are never confused.
+  const model = accent.clone().lerp(new THREE.Color(1, 1, 1), 0.38);
   return {
     background,
-    grid: cssColor(["--color-ocean"]),
-    edge: model,
+    grid: cssColor(["--color-ocean-hi", "--color-ocean"]),
+    edge: mist,
     model,
-    baseline: model.clone().lerp(background, 0.5), // the baseline is the same colour, washed out
+    baseline: mist.clone().lerp(background, 0.25),
+    line: model.clone().lerp(new THREE.Color(0, 0, 0), 0.55),
+    part: new THREE.Color("#f59e0b"),
+    opening: cssColor(["--color-coral"]),
   };
 }
 
@@ -54,17 +66,34 @@ export function parseStl(bytes: ArrayBuffer): THREE.BufferGeometry {
   return geometry;
 }
 
-export const modelMaterial = (color: THREE.Color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0 });
+export const modelMaterial = (color: THREE.Color) => new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0.02 });
 
-/** Plain neutral light: a soft sky, a key light from above and a weak fill from the other side. */
-export function addLights(scene: THREE.Scene): void {
-  scene.add(new THREE.HemisphereLight(new THREE.Color(1, 1, 1), new THREE.Color(0.45, 0.45, 0.45), 1.3));
-  const key = new THREE.DirectionalLight(new THREE.Color(1, 1, 1), 2.2);
+/** Studio light: a soft sky, a key light from above (it casts the soft shadow), a fill and a rim from behind. */
+export function addLights(scene: THREE.Scene): THREE.DirectionalLight {
+  scene.add(new THREE.HemisphereLight(new THREE.Color(1, 1, 1), new THREE.Color(0.5, 0.5, 0.52), 1.15));
+  const key = new THREE.DirectionalLight(new THREE.Color(1, 0.98, 0.95), 2.4);
   key.position.set(-180, -260, 420);
-  scene.add(key);
-  const fill = new THREE.DirectionalLight(new THREE.Color(1, 1, 1), 0.7);
-  fill.position.set(260, 220, 160);
+  scene.add(key, key.target);
+  const fill = new THREE.DirectionalLight(new THREE.Color(0.92, 0.95, 1), 0.8);
+  fill.position.set(260, -120, 160);
   scene.add(fill);
+  const rim = new THREE.DirectionalLight(new THREE.Color(1, 1, 1), 0.9);
+  rim.position.set(120, 320, 220);
+  scene.add(rim);
+  return key;
+}
+
+/** Crease lines over a model: the edges where faces meet at more than 30 degrees. */
+export function creaseLines(geometry: THREE.BufferGeometry, color: THREE.Color): THREE.LineSegments {
+  return new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 30), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.35 }));
+}
+
+/** A floor that shows only the soft shadow under the model. */
+export function shadowFloor(beds: number): THREE.Mesh {
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(BED_PITCH * beds + 400, BED_MM + 400), new THREE.ShadowMaterial({ opacity: 0.16 }));
+  floor.position.z = -0.05;
+  floor.receiveShadow = true;
+  return floor;
 }
 
 /** `beds` print beds of 220 mm side by side along X, as a faint 10 mm grid with a stronger outline. */
@@ -101,7 +130,7 @@ export function frame(camera: THREE.PerspectiveCamera, box: THREE.Box3, target: 
   const fit = Math.min(fov, 2 * Math.atan(Math.tan(fov / 2) * camera.aspect)); // the narrower of the two angles
   const distance = (Math.max(sphere.radius, 10) / Math.sin(fit / 2)) * margin;
   const azimuth = THREE.MathUtils.degToRad(-55);
-  const elevation = THREE.MathUtils.degToRad(26);
+  const elevation = THREE.MathUtils.degToRad(24);
   camera.position.set(target.x + distance * Math.cos(elevation) * Math.cos(azimuth), target.y + distance * Math.cos(elevation) * Math.sin(azimuth), target.z + distance * Math.sin(elevation));
   camera.near = Math.max(1, distance / 100);
   camera.far = distance * 20;

@@ -52,9 +52,15 @@ function step(e: TankEvent): Omit<TimelineStep, "at"> | null {
       const shown = names(d.industries).join(", ");
       const removed = list(d.removed);
       const kept = names(d.kept);
-      if (d.reason !== "shuffle") return { kind: "industries", title: "Picked four industries for the brief", detail: shown, ideaIds: [] };
+      const own = names(d.custom);
+      if (d.reason === "add") return { kind: "industries", title: `Added an industry: ${str(obj(d.added).name)}`, detail: own.length ? "One of your own." : "", ideaIds: [] };
+      if (d.reason === "remove") {
+        const gone = names(removed);
+        return { kind: "industries", title: `Removed an industry: ${str(obj(d.removedIndustry).name)}`, detail: [gone.length ? `Its ideas went: ${quote(gone)}.` : "", kept.length ? `Kept: ${quote(kept)}.` : ""].filter(Boolean).join(" "), ideaIds: [...ids(removed), ...ids(d.kept)] };
+      }
+      if (d.reason !== "shuffle") return { kind: "industries", title: own.length ? `Started with your own industries: ${own.join(", ")}` : "Picked four industries for the brief", detail: shown, ideaIds: [] };
       const parts = [`Now showing: ${shown}.`, names(d.replaced).length ? `In place of: ${names(d.replaced).join(", ")}.` : "", removed.length ? `Shuffled away: ${quote(names(removed))}.` : "", kept.length ? `Kept: ${quote(kept)}.` : ""];
-      return { kind: "shuffle", title: "Shuffled industries", detail: parts.filter(Boolean).join(" "), ideaIds: [...ids(removed), ...ids(d.kept)] };
+      return { kind: "shuffle", title: own.length ? `Brought in your own industries: ${own.join(", ")}` : "Shuffled industries", detail: parts.filter(Boolean).join(" "), ideaIds: [...ids(removed), ...ids(d.kept)] };
     }
     case "ideas_made": {
       const made = list(d.ideas);

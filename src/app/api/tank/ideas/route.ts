@@ -1,6 +1,9 @@
 // POST /api/tank/ideas -> the updated TankSession. Stage 3 (Ideas): ideas grouped by industry.
 //   { id, action: "start" }                         pick four industries for the brief and make their ideas
 //   { id, action: "shuffle_industries" }            swap in four other industries (kept ideas stay)
+//   { id, action: "custom_industries", industries: [{ name, description? }] }   use up to four industries the owner typed; the catalogue fills the rest
+//   { id, action: "add_industry", name, description? | catalogue }   one more industry on the board (up to six)
+//   { id, action: "remove_industry", industry }                      take one off (kept ideas stay; at least one remains)
 //   { id, action: "shuffle_ideas", industry }       replace one industry's ideas that are not kept
 //   { id, action: "augment", ideaId, instruction? } an improved version of one idea, in its place
 // The model calls run OUTSIDE the session lock; the result is then written into the newest copy.
@@ -8,13 +11,16 @@ import type { NextRequest } from "next/server";
 import { tankHandle, UserError } from "@/lib/tank/api";
 import {
   applyAugment,
+  applyAddIndustry,
   applyIndustries,
+  applyRemoveIndustry,
   applyShuffleIdeas,
   areaIdeasJob,
   areaObviousJob,
   assertBoardOpen,
   augmentJob,
   boardLanes,
+  industryOf,
   pickIndustries,
   planIndustries,
   planIndustry,
@@ -26,7 +32,7 @@ import {
 import { callModel, pickProvider, providerStatuses } from "@/lib/tank/llm";
 import { getTank, mutateTank, newId } from "@/lib/tank/store";
 import type { ProviderId, TankSession } from "@/lib/tank/types";
-import { industryById } from "../../../../../config/tank/industries";
+import { CUSTOM_PREFIX, INDUSTRIES_MAX, MAX_CUSTOM, industryById, makeCustomIndustry, type Industry } from "../../../../../config/tank/industries";
 
 export const maxDuration = 300; // a local open-weight model can take minutes
 
@@ -67,6 +73,15 @@ export async function POST(req: NextRequest) {
     if (!id) throw new UserError("Missing session id");
     const s = await getTank(id);
     assertBoardOpen(s);
+    if (body.action === "remove_industry") {
+      // No model is needed to take an industry away.
+      const industry = industryOf(s, String(body.industry ?? ""));
+      if (!industry || !s.industries?.includes(industry.id)) throw new UserError("That industry is not on screen. Reload the page and try again.");
+      if (s.industries.length < 2) throw new UserError("Keep at least one industry on the board.");
+      return mutateTank(id, (now) => {
+        applyRemoveIndustry(now, { industry: industry.id });
+      });
+    }
     const lanes = boardLanes(s, await providerStatuses());
     // Sample runs are repeatable: the same session state gives the same picks.
     const rng = s.mode === "demo" ? seededRng(`${s.id}:${s.events.length}`) : undefined;
@@ -84,8 +99,44 @@ export async function POST(req: NextRequest) {
         });
       }
 
+      case "add_industry": {
+        // One more industry: a name the owner typed, or one from the catalogue by id.
+        if (!s.industries?.length) throw new UserError("Show the first ideas before adding an industry.");
+        if (s.industries.length >= INDUSTRIES_MAX) throw new UserError(`The board holds up to ${INDUSTRIES_MAX} industries. Remove one first.`);
+        const fromList = body.catalogue ? industryById(String(body.catalogue)) : null;
+        const typed = fromList ? null : makeCustomIndustry({ name: body.name, description: body.description });
+        const industry = fromList ?? (typed ? (industryById(typed.id.slice(CUSTOM_PREFIX.length)) ?? typed) : null);
+        if (!industry) throw new UserError("Type the industry's name, or pick one from the list.");
+        if (s.industries.includes(industry.id)) throw new UserError(`${industry.name} is already on the board.`);
+        const result = await runPlans(s, planIndustries(s, [industry], lanes, rng));
+        return mutateTank(id, (now) => {
+          applyAddIndustry(now, { industry, custom: industry.id.startsWith(CUSTOM_PREFIX), result, newId: ideaId });
+        });
+      }
+
+      case "custom_industries": {
+        // The owner types up to four industries. They take places on the board; the catalogue fills the rest.
+        const typed = Array.isArray(body.industries) ? body.industries.slice(0, 12) : [];
+        const own: Industry[] = [];
+        for (const raw of typed) {
+          const made = raw && typeof raw === "object" ? makeCustomIndustry(raw as Record<string, unknown>) : null;
+          if (!made || own.some((x) => x.id === made.id)) continue;
+          // A name that is already a catalogue industry uses the catalogue's, so it keeps its icon and wording.
+          const known = industryById(made.id.slice(CUSTOM_PREFIX.length)) ?? null;
+          own.push(known ?? made);
+        }
+        if (!own.length) throw new UserError("Type at least one industry, for example “Elderly care” or “Balcony gardening”.");
+        if (own.length > MAX_CUSTOM) throw new UserError(`Use up to ${MAX_CUSTOM} industries at a time.`);
+        const reason = s.industries?.length ? "shuffle" : "start";
+        const picks = pickIndustries(s.brief!, { fixed: own, current: s.industries, seen: s.industries_seen, rng: s.mode === "live" ? Math.random : undefined });
+        const result = await runPlans(s, planIndustries(s, picks, lanes, rng));
+        return mutateTank(id, (now) => {
+          applyIndustries(now, { reason, industries: picks.map((p) => p.id), custom: own.filter((x) => x.id.startsWith(CUSTOM_PREFIX)), result, newId: ideaId });
+        });
+      }
+
       case "shuffle_ideas": {
-        const industry = industryById(String(body.industry ?? ""));
+        const industry = industryOf(s, String(body.industry ?? ""));
         if (!industry || !s.industries?.includes(industry.id)) throw new UserError("That industry is not on screen. Reload the page and try again.");
         const count = shuffleCount(s, industry.id);
         if (count === 0) throw new UserError("Every idea here is kept. Take one out of Kept to shuffle it.");

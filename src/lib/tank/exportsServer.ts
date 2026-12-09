@@ -9,6 +9,7 @@ import { TANK_SHARKS } from "../../../config/tank/sharks";
 import { activeVersion } from "../prompts";
 import { readRunLog } from "../store";
 import { UserError } from "./errors";
+import { bmcHtml, bmcModel } from "./bmc";
 import { callsExport, exportFile, redact, redactDeep, reportMarkdown, sessionExport, skillMarkdown, treeExport, type ExportKind, type PromptText, type RunCall } from "./exports";
 import { personaText } from "./sharks";
 import type { TankSession } from "./types";
@@ -88,6 +89,12 @@ export async function buildExport(s: TankSession, kind: ExportKind): Promise<{ b
     case "calls":
       body = json(callsExport(s.id, await gatherCalls(s.id), now));
       break;
+    case "bmc": {
+      const m = bmcModel(s);
+      if (!m) throw new UserError("There is no canvas yet. Keep at least one idea first.");
+      body = redact(bmcHtml(m, now), secrets);
+      break;
+    }
     case "tree":
       body = json(treeExport(s, now));
       break;

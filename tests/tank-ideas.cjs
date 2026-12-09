@@ -298,3 +298,84 @@ test('the summary line compares distance from the average answer', () => {
   assert.equal(board.spreadLine(measured(0.44)), 'Your ideas sit 2.2× as far from the average answer as the obvious answers do.');
   assert.match(board.spreadLine(measured(0.2)), /about as close/);
 });
+
+test('your own industries: they take places on the board, the catalogue fills the rest, and every screen can name them', () => {
+  const { makeCustomIndustry, industryIn } = require('../config/tank/industries.ts');
+  const own = [makeCustomIndustry({ name: '  Balcony   gardening ', description: '' }), makeCustomIndustry({ name: 'Elderly care', description: 'Help for grandparents living alone.' })];
+  assert.equal(makeCustomIndustry({ name: '   ' }), null);
+  assert.equal(own[0].name, 'Balcony gardening');
+  assert.equal(own[0].id, 'custom-balcony-gardening');
+  assert.equal(makeCustomIndustry({ name: 'BALCONY gardening' }).id, own[0].id, 'the same name finds the same industry');
+  assert.ok(own[0].description.length > 10);
+
+  // first time: nothing on screen yet
+  const s = ready();
+  const picks = board.pickIndustries(s.brief, { fixed: own, current: s.industries, seen: s.industries_seen, example: true });
+  assert.equal(picks.length, 4);
+  assert.deepEqual(picks.slice(0, 2).map((p) => p.id), own.map((o) => o.id));
+  assert.equal(new Set(picks.map((p) => p.id)).size, 4);
+  assert.equal(board.pickIndustries(s.brief, { fixed: [...own, ...own, ...own].slice(0, 6) }).length, 4, 'never more than four');
+
+  const result = runPlans(s, board.planIndustries(s, picks, PROVIDER_IDS));
+  assert.ok(board.applyIndustries(s, { reason: 'start', industries: picks.map((p) => p.id), custom: own, result, newId }));
+  assert.deepEqual(s.custom_industries.map((x) => x.id), own.map((x) => x.id));
+  assert.equal(board.shownIndustries(s).length, 4);
+  assert.equal(board.shownIndustries(s)[0].name, 'Balcony gardening');
+  assert.equal(industryIn(s.custom_industries, 'custom-elderly-care').name, 'Elderly care');
+  assert.equal(industryIdeas(s, 'custom-balcony-gardening').length, 3);
+  assert.ok(obviousIdea(s, 'custom-balcony-gardening'));
+  const ev = s.events.find((e) => e.type === 'industries_shown');
+  assert.deepEqual(ev.detail.industries.slice(0, 2).map((x) => x.name), ['Balcony gardening', 'Elderly care']);
+
+  // later: swapping in one more of your own replaces places on screen; the earlier ones stay named
+  const more = makeCustomIndustry({ name: 'Home cinema' });
+  const again = board.pickIndustries(s.brief, { fixed: [more], current: s.industries, seen: s.industries_seen });
+  assert.equal(again[0].id, 'custom-home-cinema');
+  assert.equal(again.filter((p) => s.industries.includes(p.id)).length, 0, 'none of the four on screen come back');
+  board.applyIndustries(s, { reason: 'shuffle', industries: again.map((p) => p.id), custom: [more], result: runPlans(s, board.planIndustries(s, again, PROVIDER_IDS)), newId });
+  assert.ok(s.custom_industries.some((x) => x.id === 'custom-home-cinema') && s.custom_industries.some((x) => x.id === 'custom-elderly-care'));
+  assert.equal(board.industryOf(s, 'custom-elderly-care').name, 'Elderly care');
+});
+
+test('add and remove an industry: the plus adds one with its ideas, the minus keeps kept ideas and the obvious answer, one always stays', () => {
+  const { makeCustomIndustry, industryById, INDUSTRIES_MAX } = require('../config/tank/industries.ts');
+  const s = start(ready());
+  assert.equal(s.industries.length, 4);
+
+  // plus: a typed industry, then one from the list
+  const own = makeCustomIndustry({ name: 'Elderly care' });
+  assert.ok(board.applyAddIndustry(s, { industry: own, custom: true, result: runPlans(s, board.planIndustries(s, [own], PROVIDER_IDS)), newId }));
+  assert.equal(s.industries.length, 5);
+  assert.equal(s.industries.at(-1), 'custom-elderly-care');
+  assert.equal(industryIdeas(s, 'custom-elderly-care').length, 3);
+  assert.ok(obviousIdea(s, 'custom-elderly-care'));
+  const kitchen = industryById('kitchen');
+  assert.ok(board.applyAddIndustry(s, { industry: kitchen, custom: false, result: runPlans(s, board.planIndustries(s, [kitchen], PROVIDER_IDS)), newId }));
+  assert.equal(s.industries.length, 6);
+  assert.equal(INDUSTRIES_MAX, 6);
+  assert.equal(board.applyAddIndustry(s, { industry: kitchen, custom: false, result: { made: [], failed: [] }, newId }), false, 'the same industry cannot be added twice');
+  assert.deepEqual(board.shownIndustries(s).map((x) => x.id), s.industries);
+
+  // minus: what the dialog will say, then the removal
+  const keep = industryIdeas(s, 'custom-elderly-care')[0];
+  applyAction(s, { action: 'shortlist', ideaId: keep.id });
+  assert.deepEqual(board.removalEffect(s, 'custom-elderly-care'), { goes: 2, stays: 1 });
+  const obvious = obviousIdea(s, 'custom-elderly-care');
+  const gone = board.applyRemoveIndustry(s, { industry: 'custom-elderly-care' });
+  assert.equal(gone.length, 2);
+  assert.equal(s.industries.length, 5);
+  assert.ok(!s.industries.includes('custom-elderly-care'));
+  assert.ok(s.ideas.includes(keep) && keep.shortlisted, 'a kept idea stays');
+  assert.ok(s.ideas.includes(obvious), 'the obvious answer stays as the yardstick');
+  assert.equal(industryIdeas(s, 'custom-elderly-care').length, 1);
+  assert.equal(board.industryOf(s, 'custom-elderly-care').name, 'Elderly care', 'its name is still known for the kept idea');
+  const ev = s.events.filter((e) => e.type === 'industries_shown').at(-1);
+  assert.equal(ev.detail.reason, 'remove');
+  assert.equal(ev.detail.removedIndustry.name, 'Elderly care');
+
+  // removing something not on screen does nothing; the last industry cannot be removed
+  assert.equal(board.applyRemoveIndustry(s, { industry: 'pets' }), null);
+  for (const id of s.industries.slice(1)) board.applyRemoveIndustry(s, { industry: id });
+  assert.equal(s.industries.length, 1);
+  assert.equal(board.applyRemoveIndustry(s, { industry: s.industries[0] }), null);
+});

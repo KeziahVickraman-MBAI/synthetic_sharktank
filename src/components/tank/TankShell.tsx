@@ -19,7 +19,7 @@ export default function TankShell({ children }: { children: React.ReactNode }) {
     <TankProvider id={id}>
       <ScrollReset />
       <StageRail />
-      <main id="main-content" className="mx-auto w-full max-w-[1200px] flex-1 px-6 py-10 lg:px-8 lg:py-14">
+      <main id="main-content" className="mx-auto w-full max-w-[1200px] flex-1 px-6 pt-8 pb-6 lg:px-8 lg:pt-10">
         {children}
       </main>
     </TankProvider>

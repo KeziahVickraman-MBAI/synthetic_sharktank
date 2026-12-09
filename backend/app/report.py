@@ -15,6 +15,7 @@ import struct
 from typing import Any
 
 import numpy as np
+from manifold3d import Manifold
 
 from .cad import Built, explain_pieces, solid_pieces
 from .expr import format_number
@@ -38,7 +39,12 @@ _OVERHANG_NORMAL_Z = -math.sin(math.radians(45.0)) - 1e-3
 def mesh_arrays(built: Built) -> tuple[np.ndarray, np.ndarray]:
     """The solid as (vertices [n, 3] float32, triangles [m, 3] vertex indices). Triangles are
     wound anticlockwise seen from outside, so their normals point outwards."""
-    mesh = built.solid.to_mesh()
+    return solid_arrays(built.solid)
+
+
+def solid_arrays(solid: Manifold) -> tuple[np.ndarray, np.ndarray]:
+    """Any manifold3d solid as (vertices, triangles), as mesh_arrays."""
+    mesh = solid.to_mesh()
     vertices = np.asarray(mesh.vert_properties, dtype=np.float32)[:, :3]
     triangles = np.asarray(mesh.tri_verts, dtype=np.int64)
     merge_from, merge_to = np.asarray(mesh.merge_from_vert, dtype=np.int64), np.asarray(mesh.merge_to_vert, dtype=np.int64)

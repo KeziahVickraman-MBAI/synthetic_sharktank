@@ -3,6 +3,7 @@
 // The "...Output" schemas are what we ask a model to return. They use only required,
 // simple fields so the same schema works for Claude, GPT and small open-weight models.
 import { z } from "zod";
+import type { Industry } from "../../../config/tank/industries";
 
 export const TANK_VERSION = 1 as const;
 
@@ -317,6 +318,19 @@ export interface CadBuild {
   report: PrintReport;
 }
 
+/** One piece of a model taken apart for the viewer (never printed): see cad.view_pieces in the backend. */
+export interface CadPiece {
+  part: number; // index of the part in the program
+  copy: number; // which lump of that part (each copy of a repeated part)
+  inlay: boolean; // the solid an opening removed, shown filled (a light pipe, a screen, a grille)
+  volume: number; // mm3
+  stl_b64: string; // binary STL, base64, in the same frame as the printed mesh
+}
+export interface CadParts {
+  hash: string;
+  pieces: CadPiece[];
+}
+
 // ---------- Stage 4: divergence and novelty ----------
 
 export interface NoveltyPoint {
@@ -474,6 +488,8 @@ export interface TankSession {
   industries?: string[];
   /** Stage 3 (Ideas): every area shown so far, in order, so a shuffle brings in new ones first. */
   industries_seen?: string[];
+  /** Stage 3 (Ideas): industries the owner typed in, kept so every screen can name them (config/tank/industries.ts makeCustomIndustry). */
+  custom_industries?: Industry[];
 }
 
 // ---------- Small helpers shared by every stage ----------
