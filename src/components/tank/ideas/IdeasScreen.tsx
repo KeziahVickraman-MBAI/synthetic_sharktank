@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { Ping, Sonar } from "@/components/ui/sonar";
 import CustomIndustries from "./CustomIndustries";
+import EarlierIdeas from "./EarlierIdeas";
 import IdeaGraph from "./IdeaGraph";
 import IdeaPanel from "./IdeaPanel";
 import { AddIndustryDialog, RemoveIndustryDialog } from "./IndustryDialogs";
@@ -45,6 +46,8 @@ export default function IdeasScreen() {
     );
 
   const industries = shownIndustries(session);
+  // Sessions from before the industry board hold ideas with no industry: list them rather than hide them.
+  const earlier = session.ideas.filter((i) => !i.industry);
   const kept = shortlist(session);
   const selected = session.ideas.find((i) => i.id === selectedId) ?? null;
   const live = session.mode === "live";
@@ -84,7 +87,7 @@ export default function IdeasScreen() {
   };
 
   // ---------- before the first ideas ----------
-  if (!industries.length)
+  if (!industries.length && !earlier.length)
     return (
       <div className="space-y-12">
         <StageHeader stage="generate" intro={INTRO} />
@@ -113,6 +116,8 @@ export default function IdeasScreen() {
   return (
     <div className="space-y-8">
       <StageHeader stage="generate" intro={INTRO}>
+        {industries.length > 0 && (
+          <>
         <Button variant="secondary" disabled={working || industries.length >= INDUSTRIES_MAX} onClick={() => setAdding(true)} title={industries.length >= INDUSTRIES_MAX ? `Up to ${INDUSTRIES_MAX} industries: remove one first` : undefined}>
           <Plus aria-hidden />
           Add industry
@@ -121,6 +126,8 @@ export default function IdeasScreen() {
           {shufflingAll ? <Ping /> : <Shuffle aria-hidden />}
           {shufflingAll ? "Shuffling" : "Shuffle industries"}
         </Button>
+          </>
+        )}
       </StageHeader>
 
       <div className="space-y-3">
@@ -160,9 +167,25 @@ export default function IdeasScreen() {
         )}
       </div>
 
-      <div className={shufflingAll ? "pointer-events-none opacity-50" : undefined} aria-busy={shufflingAll}>
-        <IdeaGraph session={session} industries={industries} selectedId={selectedId} onSelect={select} onShuffleIdeas={shuffleIdeas} onRemove={setRemoving} canRemove={industries.length > 1} shuffling={shufflingOne} working={working} />
-      </div>
+      {industries.length > 0 && (
+        <div className={shufflingAll ? "pointer-events-none opacity-50" : undefined} aria-busy={shufflingAll}>
+          <IdeaGraph session={session} industries={industries} selectedId={selectedId} onSelect={select} onShuffleIdeas={shuffleIdeas} onRemove={setRemoving} canRemove={industries.length > 1} shuffling={shufflingOne} working={working} />
+        </div>
+      )}
+      {earlier.length > 0 && <EarlierIdeas session={session} ideas={earlier} selectedId={selectedId} onSelect={select} />}
+      {industries.length === 0 && (
+        <div className="space-y-3 border-t border-line pt-6">
+          <p className="text-sm text-mist">This session was made before ideas were grouped by industry. You can add four industries with new ideas; the earlier ideas above stay as they are.</p>
+          {busy("ideas:start") ? (
+            <Sonar label="Making ideas by industry" detail={live ? "The connected models are writing ideas for four industries. This can take a minute or two." : "Laying out four industries and their ideas."} className="items-start text-left" />
+          ) : (
+            <Button variant="secondary" disabled={working} onClick={start}>
+              <Lightbulb aria-hidden />
+              Add ideas by industry
+            </Button>
+          )}
+        </div>
+      )}
 
       <AddIndustryDialog open={adding} onOpenChange={setAdding} shownIds={industries.map((x) => x.id)} onAdd={addOne} />
       <RemoveIndustryDialog

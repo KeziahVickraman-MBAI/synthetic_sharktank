@@ -59,7 +59,7 @@ const canvasHeight = (n: number) => Math.max(ROWS * ROW_PX + 60, Math.ceil(n / 2
 const curve = (x1: number, y1: number, x2: number, y2: number) => `M ${x1} ${y1} C ${(x1 + x2) / 2} ${y1}, ${(x1 + x2) / 2} ${y2}, ${x2} ${y2}`;
 
 /** One idea as a node: thumbnail, name, novelty number and a small model mark. The obvious answer is grey and dashed. */
-function IdeaNode({ idea, session, selected, onSelect }: { idea: Idea; session: TankSession; selected: boolean; onSelect: (idea: Idea) => void }) {
+export function IdeaNode({ idea, session, selected, onSelect }: { idea: Idea; session: TankSession; selected: boolean; onSelect: (idea: Idea) => void }) {
   const obvious = idea.set === "baseline";
   const index = session.novelty?.points[idea.id]?.index;
   const body = (
