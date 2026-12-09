@@ -185,7 +185,7 @@ test('shuffle ideas: only the ideas that are not kept are replaced, and the obvi
 
 test('augment: the improved version takes the idea\'s place and the earlier version is remembered', () => {
   const s = start(ready());
-  const idea = industryIdeas(s, 'voice-memory').find((x) => x.name === 'Echo Card');
+  const idea = industryIdeas(s, 'voice-memory').find((x) => x.name === 'Doc Slip');
   applyAction(s, { action: 'shortlist', ideaId: idea.id });
   idea.model3d = { hash: 'x' };
   s.novelty = { points: { [idea.id]: { index: 70 } } };
@@ -194,14 +194,14 @@ test('augment: the improved version takes the idea\'s place and the earlier vers
   const job = board.augmentJob(s, idea, null);
   const reply = job.schema.parse(job.demo());
   assert.equal(job.check(reply), null);
-  assert.equal(reply.name, EXAMPLE_AUGMENTS['Echo Card'].name);
+  assert.equal(reply.name, EXAMPLE_AUGMENTS['Doc Slip'].name);
   board.applyAugment(s, { ideaId: idea.id, instruction: null, reply, provider: 'claude', model: 'demo', demo: true, prompt_version: '1.0' });
 
   assert.equal(s.ideas.indexOf(idea), at); // same place, same id
-  assert.equal(idea.name, 'Echo Card Duo');
+  assert.equal(idea.name, 'Doc Slip Pair');
   assert.equal(idea.earlier.length, 1);
-  assert.equal(idea.earlier[0].name, 'Echo Card');
-  assert.match(idea.earlier[0].pitch, /table puck/);
+  assert.equal(idea.earlier[0].name, 'Doc Slip');
+  assert.match(idea.earlier[0].pitch, /card-thin clip/);
   assert.equal(idea.shortlisted, true);
   assert.equal(idea.industry, 'voice-memory');
   assert.equal(idea.model3d, null); // the 3D model was of the earlier version
@@ -211,13 +211,13 @@ test('augment: the improved version takes the idea\'s place and the earlier vers
   // a second round, with an instruction
   const again = board.augmentJob(s, idea, 'Make it work for coffee drinkers too.').demo();
   board.applyAugment(s, { ideaId: idea.id, instruction: 'Make it work for coffee drinkers too.', reply: again, provider: 'gpt', model: 'demo', demo: true, prompt_version: '1.0' });
-  assert.deepEqual(idea.earlier.map((v) => v.name), ['Echo Card', 'Echo Card Duo']);
+  assert.deepEqual(idea.earlier.map((v) => v.name), ['Doc Slip', 'Doc Slip Pair']);
   assert.match(idea.description, /coffee drinkers/);
   assert.equal(idea.driver, 'human');
   assert.equal(idea.instruction, 'Make it work for coffee drinkers too.');
   const e = s.events.at(-1);
   assert.equal(e.type, 'idea_augmented');
-  assert.equal(e.detail.before, 'Echo Card Duo');
+  assert.equal(e.detail.before, 'Doc Slip Pair');
   assert.equal(e.detail.after, idea.name);
   assert.equal(e.detail.version, 3);
   assert.equal(board.applyAugment(s, { ideaId: 'gone', instruction: null, reply, provider: 'claude', model: 'demo', demo: true, prompt_version: '1.0' }), null);
@@ -255,12 +255,12 @@ test('the timeline tells the whole story in order, in plain English', () => {
   assert.deepEqual(kinds.slice(8, 12), ['keep', 'augment', 'shuffle', 'shuffle']);
 
   const by = (title) => steps.find((x) => x.title.startsWith(title));
-  assert.match(by('3 ideas for AI voice notes and memory').detail, /“Echo Card”.*Obvious answer: “AI Voice Note Recorder”.*Forced analogies: Letterpress printing/);
+  assert.match(by('3 ideas for AI voice notes and memory').detail, /“Doc Slip”.*Obvious answer: “AI Voice Note Recorder”.*Forced analogies: Letterpress printing/);
   assert.equal(by('3 ideas for AI voice notes and memory').ideaIds.length, 4);
-  assert.equal(by('Kept “Echo Card”').ideaIds[0], idea.id);
-  assert.match(by('Augmented “Echo Card” with AI').detail, /Instruction: “Add a second card.”.*“Echo Card” became “Echo Card Duo”/);
-  assert.match(by('Shuffled ideas in AI translation and languages').detail, /New: “.*Shuffled away: “Dialect Bridge”, “Kitchen Relay”, “Mandarin Dial”/);
-  assert.match(by('Shuffled industries').detail, /Now showing: .*In place of: AI voice notes and memory.*Shuffled away: .*Kept: “Echo Card Duo”/);
+  assert.equal(by('Kept “Doc Slip”').ideaIds[0], idea.id);
+  assert.match(by('Augmented “Doc Slip” with AI').detail, /Instruction: “Add a second card.”.*“Doc Slip” became “Doc Slip Pair”/);
+  assert.match(by('Shuffled ideas in AI translation and languages').detail, /New: “.*Shuffled away: “Talkspan”, “Stepline”, “Scenedial”/);
+  assert.match(by('Shuffled industries').detail, /Now showing: .*In place of: AI voice notes and memory.*Shuffled away: .*Kept: “Doc Slip Pair”/);
   assert.equal(sessionTimeline({ events: [{ at: '2026', type: 'session_created' }, { at: '2026', type: 'something_new' }] }).length, 1);
 });
 
@@ -378,4 +378,68 @@ test('add and remove an industry: the plus adds one with its ideas, the minus ke
   for (const id of s.industries.slice(1)) board.applyRemoveIndustry(s, { industry: id });
   assert.equal(s.industries.length, 1);
   assert.equal(board.applyRemoveIndustry(s, { industry: s.industries[0] }), null);
+});
+
+test('open-weight: GLM by default, Kimi by choice, temperatures by stage, and the model that wrote each idea is kept', () => {
+  const OM = require('../config/tank/openModels.ts');
+  assert.deepEqual(OM.OPEN_MODELS.map((m) => [m.id, m.envVar]), [['glm', 'HF_MODEL_GLM'], ['kimi', 'HF_MODEL_KIMI']]);
+  assert.equal(OM.DEFAULT_OPEN_MODEL, 'glm');
+  assert.equal(OM.HF_ROUTER, 'https://router.huggingface.co/v1');
+  assert.equal(OM.openModelOf(null), 'glm');
+  assert.equal(OM.openModelOf({ open_model: 'kimi' }), 'kimi');
+  assert.equal(OM.openModelOf({ open_model: 'llama' }), 'glm');
+  for (const st of ['ideas:area', 'ideas:obvious', 'ideas:augment', 'generate:platform', 'tree:iterate', 'compare:area']) assert.equal(OM.temperatureFor(st), 1.0, st);
+  for (const st of ['panel:bucks', 'panel:recommend']) assert.equal(OM.temperatureFor(st), 0.3, st);
+  assert.equal(OM.temperatureFor('play:deal'), null);
+
+  const s = ready();
+  applyAction(s, { action: 'set_open_model', model: 'kimi' });
+  assert.equal(s.open_model, 'kimi');
+  assert.equal(s.events.at(-1).type, 'open_model_set');
+  assert.throws(() => applyAction(s, { action: 'set_open_model', model: 'llama' }), /GLM or Kimi/);
+
+  // an idea written by the open lane remembers GLM or Kimi, and the log says so
+  const picks = board.pickIndustries(s.brief, { example: true });
+  const result = runPlans(s, board.planIndustries(s, picks, PROVIDER_IDS));
+  for (const m of result.made) if (m.provider === 'open') m.open_model = 'kimi';
+  board.applyIndustries(s, { reason: 'start', industries: picks.map((p) => p.id), result, newId });
+  const fromOpen = s.ideas.filter((x) => x.provider === 'open');
+  assert.ok(fromOpen.length > 0 && fromOpen.every((x) => x.open_model === 'kimi'));
+  assert.ok(s.ideas.filter((x) => x.provider !== 'open').every((x) => !x.open_model));
+  const logged = s.events.filter((e) => e.type === 'ideas_made').flatMap((e) => e.detail.ideas);
+  assert.ok(logged.filter((x) => x.provider === 'open').every((x) => x.open_model === 'kimi' && x.model));
+});
+
+test('compare both open-weight: identical jobs for both models, diversity measured per model, nothing added to the board', () => {
+  const C = require('../src/lib/tank/openCompare.ts');
+  const s = start(ready());
+  const before = s.ideas.length;
+  const jobs = C.compareJobs(s, 'seed');
+  assert.equal(jobs.length, s.industries.length);
+  assert.ok(jobs.every((j) => j.job.stage === 'compare:area' && j.job.meta.compare === true));
+  assert.deepEqual(C.compareJobs(s, 'seed').map((j) => j.job.vars), jobs.map((j) => j.job.vars), 'the same seed gives the same prompts, so both models get the identical jobs');
+
+  // a tight cluster scores lower diversity than a spread-out one; distance is from the obvious answers' centre
+  const baseline = [[1, 0, 0], [0.95, 0.05, 0], [0.9, 0.1, 0]];
+  const tight = { vectors: [[0, 1, 0], [0, 0.98, 0.02], [0, 0.97, 0.03]] };
+  const spread = { vectors: [[0, 1, 0], [0, 0, 1], [0.7, 0, 0.7]] };
+  const [a, b] = C.compareStats([tight, spread], baseline);
+  assert.equal(a.n, 3);
+  assert.ok(b.diversity > a.diversity, `${b.diversity} > ${a.diversity}`);
+  assert.ok(a.mean_dist > 0.5 && a.mean_index >= 0 && a.mean_index <= 100);
+  const [noBase] = C.compareStats([spread], []);
+  assert.equal(noBase.mean_dist, null);
+  assert.ok(noBase.diversity > 0);
+
+  const run = (model, diversity) => ({ model, model_id: model === 'glm' ? 'zai-org/GLM-5.3' : 'moonshotai/Kimi-K3', ideas: [], n: 3, diversity, mean_dist: 0.6, mean_index: 50, failed: 0, error: null });
+  const result = { at: '2026-12-09T00:00:00.000Z', engine: 'lexical (fallback)', demo: false, temperature: 1, industries: [], jobs: 4, baseline_n: 4, runs: [run('glm', 0.41), run('kimi', 0.52)] };
+  assert.match(C.compareVerdict(result), /^Kimi's ideas were more varied than GLM's/);
+  assert.match(C.compareVerdict({ ...result, runs: [run('glm', 0.5), run('kimi', 0.505)] }), /about equally varied/);
+  assert.match(C.compareVerdict({ ...result, demo: true }), /Sample run/);
+  C.applyOpenCompare(s, result);
+  assert.equal(s.ideas.length, before, 'the comparison does not touch the board');
+  assert.equal(s.open_compare.runs.length, 2);
+  const ev = s.events.at(-1);
+  assert.equal(ev.type, 'open_compared');
+  assert.deepEqual(ev.detail.models.map((m) => m.model_id), ['zai-org/GLM-5.3', 'moonshotai/Kimi-K3']);
 });

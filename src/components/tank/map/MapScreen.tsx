@@ -265,7 +265,7 @@ export default function MapScreen() {
                     <div className="min-w-0">
                       <PanelTitle className="break-words">{selected.name}</PanelTitle>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <ModelChip provider={selected.provider} model={selected.model} demo={selected.demo} />
+                        <ModelChip provider={selected.provider} model={selected.model} demo={selected.demo} openModel={selected.open_model} />
                         <Badge>{KIND_LABEL[ideaKind(selected)]}</Badge>
                       </div>
                     </div>

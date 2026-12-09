@@ -111,153 +111,155 @@ export const EXAMPLE_BASELINE: Record<ProviderId, BaselineIdea[]> = {
 };
 
 // ---------- the ideas pushed away from the average ----------
+// Each one is a real-looking AI gadget (docs/reference-products.md): one job, a familiar form, a named
+// sensor, a rival on the shelf, a price and a buyer. The analogy decides what it DOES, not how it looks.
 
-const ECHO_CARD = pushed(
-  "Echo Card",
-  "A table puck that listens to a doctor's visit or call and prints a pocket card with only the instructions: doses, dates and the next step.",
-  "Families forget half of what a doctor says before they reach the car park. Put the puck on the table and press its top when the doctor starts to speak. A speech model on the device turns the talk into text, and a small language model keeps only what someone has to do: which medicine, how much, how often, what to watch for and when to come back. A thermal printer inside prints it as a card the size of a business card, in plain words, before the family has left the room. The recording is wiped once the card is printed, so nothing is stored and nothing leaves the home.",
-  ["Polypropylene housing in two parts", "Microphone array and AI chip on a circuit board", "Thermal printer and paper roll", "Rechargeable battery"],
-  [90, 90, 48],
-  "A disc of diameter 90 and height 48 with a 2.5 wall, a press plate of diameter 60 on top with a light ring around it, and a card slot 58 x 3 in the side.",
-  "Borrowed from letterpress printing: letters are set, printed once and released, so the page is the record and the type keeps nothing.",
+const DOC_SLIP = pushed(
+  "Doc Slip",
+  "A card-thin clip that records a doctor's visit and keeps only the instructions, then deletes the audio.",
+  "Press the slip on the back of a phone or clip it to a shirt before the consultation. Two microphones feed a speech model on the device, and a small language model keeps only what someone has to do: which medicine, how much, how often and when to come back. It sits beside the Plaud NotePin but is made for one job and keeps nothing else: the recording is wiped once the instructions are saved to a card in the app. About S$129 plus S$9 a month for unlimited summaries, for the working parent who attends their parents' appointments and forgets half of it by the car park.",
+  ["ABS and aluminium shell", "Two MEMS microphones and AI chip on a circuit board", "Magnet and clip", "Rechargeable battery"],
+  [86, 54, 5],
+  "A thin card 86 x 54 x 5 with corner radius 6 and a 2 wall, a magnetic back plate, a record button of diameter 8 and a status light window 4 across.",
+  "Borrowed from letterpress printing: type is set, printed once and released, so the page is the record and the press keeps nothing.",
 );
-const PROMISE_KNOT = pushed(
-  "Promise Knot",
-  "A fridge magnet you squeeze while saying a promise; it holds the promise, glows until it is kept and loosens when someone says it is done.",
-  "Promises made in passing in a busy family are forgotten by the weekend. Squeeze the soft knot on the fridge and say what you will do: 'I will buy the rice on Thursday.' A speech model on the device works out who promised, what and by when, and the knot's light ring turns amber. When the person walks past and says 'rice is done', it turns green and lets the promise go. On the day a promise is due, the knot glows a little brighter each hour. Nothing is typed, and the list lives on the fridge, not in an app nobody opens.",
-  ["Silicone knot over an ABS core", "Microphone and AI chip on a circuit board", "LED light ring", "Magnet and rechargeable battery"],
-  [70, 70, 40],
-  "A rounded knot shape inside a disc of diameter 70 and height 40 with a 2.5 wall, a light ring of diameter 60 around the face, a magnet pocket of diameter 30 in the back and a charging port 10 wide.",
-  "Borrowed from sailors' knots: a hitch holds harder the more it is pulled, yet comes loose in a second when its job is done.",
+const HOLDFAST = pushed(
+  "Holdfast",
+  "A key-ring tag that holds a promise you say aloud, buzzes harder as it falls due and lets go when you say it is done.",
+  "Squeeze the tag and say 'I will collect the dry cleaning on Thursday.' A microphone and a speech model on the device work out the promise and the deadline, and a small motor buzzes a little firmer each hour as it nears. Saying 'done' lets it go. It sits next to a Tile tag, but where a Tile finds keys, this reminds you of what you said you would do. About S$69, for a parent who makes promises in the lift and forgets them by lunch.",
+  ["Silicone-coated ABS shell", "Microphone, vibration motor and AI chip on a circuit board", "Steel key ring", "Coin-size rechargeable battery"],
+  [55, 35, 12],
+  "A rounded tag 55 x 35 x 12 with corner radius 10 and a 2 wall, a key-ring loop of diameter 12 at one end, a microphone hole of diameter 2 and a squeeze plate 20 wide on the face.",
+  "Borrowed from sailors' knots: a hitch holds harder the more it is pulled and comes loose in a second when its job is done.",
 );
-const HANDOVER_BOWL = pushed(
-  "Handover Bowl",
-  "A key bowl by the front door that tells each person, as they drop their keys, the one thing said at home today that they need to know.",
-  "Each key ring gets a small tag, so the bowl knows whose keys landed in it without a camera. During the day, family members press the bowl's rim and say what the others need to hear: 'Tell Mum the plumber moved to Friday.' The AI on the device sorts each message by who it is for. When that person's keys drop in, the bowl says it once, in one sentence, and lets it go. It is a handover between shifts, like the one nurses give, for a family that is never home at the same time.",
-  ["Ceramic-look ABS bowl", "Key ring tags and reader coil", "Microphone, speaker and AI chip on a circuit board", "Power cable"],
-  [180, 180, 60],
-  "A bowl of diameter 180 and height 60 with a 3 wall, a flat base of diameter 120 holding a reader coil, a pressable rim 12 wide and a speaker grille of 12 slots in the side.",
-  "Borrowed from canal locks: a boat waits in the chamber until the water on the other side is ready, then passes through, so a message waits until its person arrives.",
+const LOCKGATE = pushed(
+  "Lockgate",
+  "A slim door-frame strip that keeps spoken messages for each person and plays the right ones as that person walks in.",
+  "Press the strip and say 'Tell Mum the plumber moved to Friday.' A mic array and speech model on the device file it under Mum. A radar sensor and the tag on each person's keys tell it who has walked through, and it says their messages once, in one sentence, then lets them go. It sits beside an Aqara door sensor but carries what the family said, not just that a door opened. About S$89, for a household whose members are never home at the same time.",
+  ["ABS strip in two parts", "Microphone array and speaker", "60 GHz radar chip and AI chip on a circuit board", "Adhesive back and rechargeable battery"],
+  [300, 28, 16],
+  "A strip 300 x 28 x 16 with corner radius 6 and a 2 wall, a speaker grille of diameter 18 at the top, a press bar 120 x 10 in the middle and a radar window 20 x 10 at the foot.",
+  "Borrowed from canal locks: a boat waits in the chamber until the water ahead is ready, so a message waits until its person arrives.",
 );
-const TURNTABLE = pushed(
-  "Turntable Planner",
-  "A dining-table turntable that hears the plans made over dinner and routes each one to the right person's calendar.",
-  "A low lazy susan sits in the middle of the dining table with a ring of microphones in its base. When dinner talk turns to plans ('Ah Ma's birthday lunch is on the 14th, you drive'), the AI on the device catches the decision, who it belongs to and the date, and adds it to that person's calendar. Turning the top a quarter turn reads back the week ahead to the whole table. It only listens while its light is on, and the light is turned on by spinning the table.",
-  ["Bamboo or ABS turning top", "Ball-bearing ring", "Microphone array and AI chip on a circuit board", "Speaker and power cable"],
-  [300, 300, 40],
-  "A turning disc of diameter 300 and thickness 14 on a base of diameter 220 and height 26 with a 3 wall, a ring of six microphone holes of diameter 3 around the base and a light ring 4 wide at its edge.",
-  "Borrowed from railway turntables: one short pivoting track sends every engine onto the right line, so one object at the table routes each plan to the right person.",
+const SWITCHYARD = pushed(
+  "Switchyard",
+  "A dining-table puck that hears the plans made over dinner and sends each one to the right person's calendar.",
+  "Put the puck in the middle of the table and spin the top to turn the light on, which is the only time it listens. A ring of microphones and a speaker-recognition model catch plans such as 'Ah Ma's lunch is on the 14th, you drive', work out who they belong to and add them to that person's calendar. A quarter turn reads the week ahead to the table. It sits next to the Skylight calendar, which needs typing, where this needs only talking. About S$149, for a family that plans over dinner and loses it by morning, with no camera and no cloud: it listens only while the light is on.",
+  ["Bamboo-effect ABS turning top", "Six-microphone ring and speaker", "AI chip, Wi-Fi and light ring on a circuit board", "Rechargeable battery"],
+  [140, 140, 38],
+  "A disc of diameter 140 and height 38 with a 2.5 wall, a turning top of diameter 120 and thickness 12, six microphone holes of diameter 3 around the base and a light ring 4 wide at the edge.",
+  "Borrowed from railway turntables: one short pivoting track sends each engine onto the right line, so one object at the table routes each plan to the right person.",
 );
-const CHORE_ABACUS = pushed(
-  "Chore Abacus",
-  "A rail of beads on the fridge that slides a bead under a family member's name when a chore is said aloud, and back again when it is done.",
-  "Say 'Jun, take out the recycling tonight' near the rail and a speech model on the device works out who and what. A small motor slides a coloured bead along the rail into that person's section, and the AI keeps the words, so pressing the bead plays the job back. Saying 'recycling done' slides it home. At a glance, everyone can see who has the most beads waiting, and the children can see it too, without a screen.",
-  ["ABS rail housing", "Twelve coloured polypropylene beads", "Small motor and lead screw", "Microphone and AI chip on a circuit board"],
-  [300, 40, 50],
-  "A rail 300 long, 40 wide and 18 tall with a 2.5 wall, a slot 270 x 6 along the top with four name windows, twelve beads of diameter 22 on carriers, and an electronics pod 60 x 40 x 50 at one end.",
-  "Borrowed from the abacus: the position of a bead on a rail stores a number without ink, power or memory.",
+const BEADLINE = pushed(
+  "Beadline",
+  "A fridge light bar with a column for each family member that lights a bead for every job said aloud and clears it when done.",
+  "Say 'Jun, take out the recycling tonight' within a few metres and a far-field microphone and speaker-recognition model work out who and what. One bead lights in Jun's column; tapping it plays the job back, and saying 'recycling done' clears it. The bar sits next to the Hatch light, but it shows open jobs instead of the time. About S$99, for parents who are tired of repeating the same chore three times.",
+  ["ABS bar with diffuser", "Twelve addressable LEDs", "Microphone, speaker and AI chip on a circuit board", "Magnet strip and USB-C power"],
+  [320, 46, 16],
+  "A bar 320 x 46 x 16 with corner radius 8 and a 2 wall, a diffuser window 280 x 30 with four columns of three LEDs, a speaker grille of diameter 14 at one end and a magnet strip on the back.",
+  "Borrowed from the abacus: the position of a bead on a rail keeps a count without ink, power or memory, so the state is read at a glance.",
 );
-const TOMORROW_HOOK = pushed(
-  "Tomorrow Tag Hook",
-  "A school-bag hook whose e-ink tag shows each child, the night before, exactly what tomorrow needs: PE kit, library book, form to sign.",
-  "Parents forward the school's messages and say anything the teacher mentioned at pick-up. A language model reads it all and keeps only what the child must bring or do tomorrow. Each evening the e-ink tag under that child's hook changes to a short list with pictures, and a small vane on the hook turns to the most important item. The list stays readable with no power, and the child can check it without a phone.",
-  ["ABS hook and back plate", "E-ink display tag", "Wi-Fi and AI chip on a circuit board", "Small motor and vane", "Rechargeable battery"],
-  [90, 60, 120],
-  "A back plate 90 x 14 x 120 with corner radius 8 and a 2.5 wall, a hook 50 long curving up from the middle, an e-ink window 70 x 40 below it and a vane 40 long on a pivot at the top.",
+const BAGCAST = pushed(
+  "Bagcast",
+  "A school-bag tag with an e-ink screen that shows, the night before, what tomorrow needs, and ticks each item off as it goes in.",
+  "Parents forward the school's messages and say what the teacher mentioned at pick-up. A language model keeps only what the child must bring or do tomorrow and puts it on the e-ink tag. NFC stickers on the PE kit and library book tick them off as they pass the bag. It sits beside an AirTag, which finds a bag, where this tells a child what is in it. About S$79, for a parent who packs the bag at 10pm.",
+  ["ABS and silicone tag", "3-inch e-ink display", "NFC reader, Wi-Fi and AI chip on a circuit board", "Rechargeable battery"],
+  [80, 55, 9],
+  "A tag 80 x 55 x 9 with corner radius 8 and a 2 wall, an e-ink window 60 x 36 on the front, a strap loop of diameter 8 at the top and an NFC reader zone 40 across at the back.",
   "Borrowed from weathervanes: a balanced arrow turns by itself to show what is coming, so you know before you step outside.",
 );
-const WONDER_JAR = pushed(
-  "Wonder Jar",
-  "A jar on a child's shelf that collects their why-questions during the day and answers one as a bedtime story when its key is wound.",
-  "A child lifts the lid and asks a question: 'Why do cats purr?' The jar keeps it, and a small light drops into the glass like a marble. At bedtime, winding the key on the side makes the jar choose one question and answer it as a short spoken story, made for the child's age by a language model. The parent can read every question in the jar's log, which says a lot about what their child is thinking. There is no screen to stare at and no endless stream: one wind, one story.",
-  ["Clear PETG jar", "ABS lid and base", "Microphone, speaker and AI chip on a circuit board", "Winding key and LEDs"],
-  [100, 100, 150],
-  "A jar of diameter 100 and height 150 with a 2.5 wall, a lid of diameter 104 and height 20 holding the microphone, a base of diameter 104 and height 30 holding the speaker, and a winding key 30 long on the side.",
-  "Borrowed from music boxes: pins on a turning drum play back a pattern that was set long before, so one wind plays one tune.",
+const QUILLO = pushed(
+  "Quillo",
+  "A pebble-sized crank toy where a child asks why, and a wind of the crank at bedtime plays one answer as a short story.",
+  "A child holds the pebble and asks 'Why do cats purr?' A microphone keeps the question and a small light drops across the screen like a marble. At bedtime, a turn of the crank picks one question and a language model on the device tells the answer as a story for the child's age. It sits next to the Yoto Player but has nothing to load and no screen to stare at. About S$79, with extra story packs on sale for new topics, and parents can read the day's questions in the app.",
+  ["Soft-touch ABS shell", "Brass crank", "Microphone, speaker and AI chip on a circuit board", "Rechargeable battery"],
+  [75, 75, 45],
+  "A rounded pebble 75 x 75 x 45 with corner radius 30 and a 2.5 wall, a crank 30 long on one side, a speaker grille of diameter 25 on the front and a question light 6 across at the top.",
+  "Borrowed from music boxes: pins on a turning drum play a pattern set long before, so one wind plays one tune.",
 );
-const STORY_LOOM = pushed(
-  "Story Loom",
-  "A wooden base where a child stands character pegs, and the AI weaves a new spoken story from whoever is standing on it.",
-  "The base has six holes and the box comes with a dozen wooden pegs: a grandmother, a dragon, a hawker, a robot and more, each with a tag inside. The child stands up to three pegs in the base and pulls the lever, and a language model makes a story with exactly those characters, told aloud in a warm voice. Moving a peg mid-story changes what happens next. New pegs sell as small packs, and the child's own drawings can become pegs too.",
-  ["Beech wood base and pegs", "Tag reader coil", "Speaker and AI chip on a circuit board", "Pull lever and rechargeable battery"],
-  [220, 80, 40],
-  "A base 220 x 80 x 40 with corner radius 10 and a 3 wall, six peg holes of diameter 20 in a row on the top, a pull lever 50 long at one end and a speaker grille on the front.",
-  "Borrowed from hand looms: threads lifted in turn let the shuttle pass, so a few simple choices weave a whole cloth.",
+const INKLIGHT = pushed(
+  "Inklight",
+  "A desk lamp with a camera that reads a child's drawings and tells a spoken story from whatever is on the page.",
+  "The child draws a dragon and a hawker stall and slides the page under the lamp. A camera reads the drawing and a language model weaves a story from exactly those characters, told in a warm voice. A new sketch added mid-story changes what happens next. It sits beside the Yoto, which needs bought cards, where the cards here are the child's own. About S$169, for a family that wants screen-free play that grows with the child.",
+  ["ABS lamp body", "Camera and LED ring", "Speaker and AI chip on a circuit board", "Weighted base"],
+  [150, 150, 320],
+  "A lamp with a base of diameter 150 and height 20, a stem 14 across and 260 tall, and a head 90 x 60 x 40 holding a camera of diameter 12 and a ring of LEDs.",
+  "Borrowed from hand looms: threads lifted in turn let the shuttle pass, so a few separate drawings weave into one cloth.",
 );
-const READING_FLOAT = pushed(
-  "Reading Float",
-  "A bookmark clip that listens to a child read aloud, helps with the hard words and raises a little flag at the end of every well-read page.",
-  "The clip sits on the top of the page. A speech model on the device follows the child reading aloud, gives the hard words quietly when the child stalls, and raises a small flag when a page is read well, like a float bobbing on a line. The parent gets one line each evening: how many pages, which words were hard. Nothing is recorded or sent.",
+const BOBMARK = pushed(
+  "Bobmark",
+  "A bookmark clip that listens to a child read aloud, helps with the hard words and raises a flag after each well-read page.",
+  "The clip sits on the page edge. A microphone and a speech model on the device follow the child reading aloud, give a hard word quietly when the child stalls and raise a small flag at the end of a well-read page. It sits next to the Scanmarker pen but works on any paper book. About S$59, and the parent gets one line each evening on how many pages and which words were hard.",
   ["Polypropylene clip", "Microphone and AI chip on a circuit board", "Micro servo and flag", "Rechargeable battery"],
   [80, 30, 25],
   "A C-shaped clip 80 x 30 x 25 with a jaw 3 thick, an electronics pod 50 x 25 x 15 on top and a flag 30 tall on a pivot at one end.",
   "Borrowed from fishing floats: a float sits still until something happens below, then bobs, so the signal comes without looking down.",
 );
-const DIALECT_BRIDGE = pushed(
-  "Dialect Bridge",
-  "A table speaker with two faces that translates between a grandparent's dialect and a grandchild's English as they talk.",
-  "Many grandparents speak Hokkien, Cantonese or Teochew, and many grandchildren speak only English. The bridge sits between them on the table, one face towards each person. Each side lights up when its person speaks, and the AI says the translation from the other side, in a natural voice and at a talking pace, not word by word. It learns family names and nicknames so they are not translated, and it never needs a phone. The point is not a trip abroad: it is dinner at home.",
-  ["ABS housing in two parts", "Two microphone arrays", "Two speakers", "AI chip on a circuit board and power cable"],
+const TALKSPAN = pushed(
+  "Talkspan",
+  "A two-faced table speaker that translates between a grandparent's dialect and a grandchild's English as they talk.",
+  "Many grandparents speak Hokkien, Cantonese or Teochew and many grandchildren speak only English. Each face of the speaker towards one person lights up when they talk, and the other face says the translation at talking pace. A pair of far-field microphone arrays and a dialect model on the device do the work, and it learns family names so it does not translate them. It sits next to Pocketalk, which covers 82 languages but not these dialects. About S$179 plus S$6 a month for new dialect packs, for the dinner table.",
+  ["ABS housing in two parts", "Two microphone arrays and two speakers", "AI chip on a circuit board", "Rechargeable battery"],
   [180, 70, 90],
   "A bridge shape 180 long, 70 wide and 90 tall with a 2.5 wall, an arch 100 wide and 40 tall cut under the middle, and a speaker face 60 x 60 with a light strip at each end.",
-  "Borrowed from suspension bridges: two towers and the cable between them carry a load across a gap that neither side could cross alone.",
+  "Borrowed from suspension bridges: two towers and the cable between them carry a load across a gap neither side could cross alone.",
 );
-const KITCHEN_RELAY = pushed(
-  "Kitchen Relay",
-  "A counter stand that takes the morning's instructions in English and plays them back to the helper, step by step, in their own language.",
-  "Many families leave instructions for a domestic helper in a rush before work. The parent presses the stand and speaks: what to cook, when the children finish school, what to buy. The AI turns it into short steps in Tagalog, Bahasa or Burmese, and the helper taps the stand to hear the next step when ready. The helper can answer in their own language, and the parent hears the reply in English on the way home. Each step drops down the stand's light column like water down a rain chain.",
-  ["ABS stand housing", "Microphone and speaker", "AI chip on a circuit board", "LED light column and power cable"],
-  [80, 80, 200],
-  "A tower 80 x 80 x 200 with corner radius 12 and a 2.5 wall, a column of eight light windows 20 x 8 down the front, a press plate of diameter 50 on top and a speaker grille near the foot.",
-  "Borrowed from rain chains: water runs down a chain of small cups in plain sight, one cup at a time, instead of hiding in a pipe.",
+const STEPLINE = pushed(
+  "Stepline",
+  "A magnetic fridge panel that plays the morning's instructions to a helper one step at a time, in their own language.",
+  "The parent presses the panel and speaks in English: what to cook, when school ends, what to buy. A speech model and a translation model on the device turn it into short steps in Tagalog, Bahasa or Burmese and show them on an e-ink strip. The helper taps for the next step when ready and can answer in their own language, and the parent hears the reply in English later. It sits next to Google Translate on a phone but works hands-free in the kitchen. About S$129.",
+  ["ABS panel with magnet back", "Microphone and speaker", "E-ink strip and AI chip on a circuit board", "Rechargeable battery"],
+  [90, 140, 14],
+  "A panel 90 x 140 x 14 with corner radius 8 and a 2 wall, an e-ink strip 70 x 90 on the front, a press plate of diameter 40 at the foot and a speaker grille near the top.",
+  "Borrowed from rain chains: water runs down a chain of cups in plain sight, one cup at a time, instead of hiding in a pipe.",
 );
-const MANDARIN_DIAL = pushed(
-  "Mandarin Dial",
-  "A turning dial on a child's desk that starts a short spoken Mandarin conversation about whichever scene it is turned to.",
-  "The dial has eight scenes printed around it: the hawker centre, the MRT, the clinic, a birthday party and more. Turning it to a scene starts a five-minute conversation in Mandarin with an AI voice that plays a character in that place, at the child's level. It slows down, repeats and switches a word to English only when the child is stuck. The parent sees which scenes went well. It is spelling practice turned into a place to visit.",
+const SCENEDIAL = pushed(
+  "Scenedial",
+  "A dial on a child's desk that starts a short spoken Mandarin conversation set in whichever scene it is turned to.",
+  "Eight scenes are printed around the dial: the hawker centre, the MRT, the clinic, a birthday party. Turning it to one starts a five-minute chat with an AI voice playing a character there, at the child's level, which slows down and repeats when the child stalls. It sits next to the MIRA Dial in form but for speaking, not blocking. About S$99, with new scene packs to add more places, for a parent who cannot practise Mandarin with their child every night.",
   ["ABS dial and base", "Rotary encoder", "Microphone, speaker and AI chip on a circuit board", "Rechargeable battery"],
-  [120, 120, 50],
-  "A disc of diameter 120 and height 50 with a 2.5 wall, a turning ring 15 wide around the top with eight scene windows, a speaker grille of diameter 40 in the centre and a charging port 10 wide.",
+  [110, 110, 45],
+  "A disc of diameter 110 and height 45 with a 2.5 wall, a turning ring 15 wide around the top with eight scene windows, a speaker grille of diameter 36 in the centre and a charging port 10 wide.",
   "Borrowed from astrolabes: nested rings turned by hand show the sky for any place and date, so one turn sets the whole scene.",
 );
 
 export const EXAMPLE_PLATFORM: Record<ProviderId, PlatformIdea[]> = {
-  claude: [ECHO_CARD, TURNTABLE, WONDER_JAR],
-  gpt: [PROMISE_KNOT, STORY_LOOM, DIALECT_BRIDGE],
-  open: [HANDOVER_BOWL, CHORE_ABACUS, KITCHEN_RELAY],
+  claude: [DOC_SLIP, SWITCHYARD, QUILLO],
+  gpt: [HOLDFAST, INKLIGHT, TALKSPAN],
+  open: [LOCKGATE, BEADLINE, STEPLINE],
 };
 
 // ---------- Stage 3 (Ideas): the four sample areas, three ideas and one obvious answer each ----------
 
 export const EXAMPLE_BY_INDUSTRY: Record<string, { ideas: PlatformIdea[]; domains: string[]; obvious: BaselineIdea }> = {
-  "voice-memory": { ideas: [ECHO_CARD, PROMISE_KNOT, HANDOVER_BOWL], domains: ["Letterpress printing", "Sailors' knots", "Canal locks"], obvious: VOICE_RECORDER },
-  "family-organiser": { ideas: [TURNTABLE, CHORE_ABACUS, TOMORROW_HOOK], domains: ["Railway turntables", "The abacus", "Weathervanes"], obvious: FAMILY_DISPLAY },
-  "kids-learning": { ideas: [WONDER_JAR, STORY_LOOM, READING_FLOAT], domains: ["Music boxes", "Hand looms", "Fishing floats"], obvious: STORY_SPEAKER },
-  language: { ideas: [DIALECT_BRIDGE, KITCHEN_RELAY, MANDARIN_DIAL], domains: ["Suspension bridges", "Rain chains", "Astrolabes"], obvious: TRANSLATOR },
+  "voice-memory": { ideas: [DOC_SLIP, HOLDFAST, LOCKGATE], domains: ["Letterpress printing", "Sailors' knots", "Canal locks"], obvious: VOICE_RECORDER },
+  "family-organiser": { ideas: [SWITCHYARD, BEADLINE, BAGCAST], domains: ["Railway turntables", "The abacus", "Weathervanes"], obvious: FAMILY_DISPLAY },
+  "kids-learning": { ideas: [QUILLO, INKLIGHT, BOBMARK], domains: ["Music boxes", "Hand looms", "Fishing floats"], obvious: STORY_SPEAKER },
+  language: { ideas: [TALKSPAN, STEPLINE, SCENEDIAL], domains: ["Suspension bridges", "Rain chains", "Astrolabes"], obvious: TRANSLATOR },
 };
 
 /** Scripted "Augment with AI" results, by the name of the idea being improved. Fields left out are kept from the earlier version. */
 export const EXAMPLE_AUGMENTS: Record<string, Partial<PlatformIdea> & { name: string; pitch: string; description: string; change: string }> = {
-  "Echo Card": {
-    name: "Echo Card Duo",
-    pitch: "A table puck that listens to a doctor's visit and prints two pocket cards: one for the patient, and one with only the jobs for whoever looks after the medicines.",
+  "Doc Slip": {
+    name: "Doc Slip Pair",
+    pitch: "A card-thin clip that records a doctor's visit and sends two cards: how the patient should feel and what to watch for, and a separate jobs-and-dates card for whoever collects the medicines.",
     description:
-      "Put the puck on the table and press its top when the doctor starts to speak. A speech model on the device turns the talk into text, and a small language model sorts what must be done by who does it. The patient's card says how they should feel and what to watch for. The second card goes to the family member who collects prescriptions and books appointments, with only their jobs and dates. The recording is wiped once both cards are printed, and nothing leaves the home.",
-    change: "It now prints a second card for the family member who handles the medicines, so the instructions reach the person who acts on them.",
+      "Press the slip on a phone or clip it on before the consultation. Two microphones feed a speech model on the device, and a small language model sorts what must be done by who does it. The patient's card says what to watch for; the second card goes to the family member who collects prescriptions and books follow-ups, with only their jobs and dates. The recording is wiped once both cards are saved. About S$149, next to the Plaud NotePin, for families who share the care of a parent.",
+    change: "It now splits the instructions into two cards, so each one reaches the person who acts on it.",
   },
-  "Wonder Jar": {
-    name: "Wonder Jar Duet",
-    pitch: "A jar on a child's shelf that collects their why-questions and, at bedtime, answers one in a parent's own recorded voice when a parent has answered it, or as an AI story when not.",
+  Quillo: {
+    name: "Quillo Duet",
+    pitch: "A pebble-sized crank toy that collects a child's why-questions and, at bedtime, answers one in a parent's recorded voice when there is one, or as an AI story when not.",
     description:
-      "A child lifts the lid and asks a question, and a small light drops into the glass. During the day the parent sees the questions on the jar's log and can record their own answer to any of them. At bedtime, winding the key plays one answer: the parent's voice when there is one, otherwise a short story made for the child's age by a language model. Busy parents get to answer the questions that matter to them, even from the office.",
-    materials: ["Clear PETG jar", "ABS lid and base", "Microphone, speaker and AI chip on a circuit board", "Winding key, LEDs and Wi-Fi"],
+      "A child asks 'why' into the pebble and a light drops across it. During the day the parent sees the questions in the app and can record their own answer to any of them, even from the office. At bedtime, a turn of the crank plays one answer: the parent's voice when there is one, otherwise a story made for the child's age by a language model. About S$89, next to the Yoto Player, for working parents who want to answer the questions that matter to them.",
+    materials: ["Soft-touch ABS shell", "Brass crank", "Microphone, speaker and AI chip on a circuit board", "Wi-Fi and rechargeable battery"],
     change: "Parents can now answer a question in their own voice, so the AI fills the gaps instead of replacing them.",
   },
-  "Dialect Bridge": {
-    name: "Dialect Bridge Keeper",
-    pitch: "A two-faced table speaker that translates between a grandparent's dialect and a grandchild's English, and with the family's permission keeps the grandparent's stories as a family recording.",
+  Talkspan: {
+    name: "Talkspan Archive",
+    pitch: "A two-faced table speaker that translates between a grandparent's dialect and a grandchild's English and, with the family's permission, keeps the stories worth keeping.",
     description:
-      "The bridge sits between grandparent and grandchild, one face towards each, and translates as they talk. When the grandparent tells a story about the old kampong or their first job, the grandchild can press the top of the bridge to keep it. The AI saves the story in both the dialect and English, with names and places kept as they were said. Over a year the family builds a spoken archive that would otherwise be lost with the dialect.",
+      "The speaker sits between grandparent and grandchild and translates as they talk. When the grandparent tells a story about the old kampong, the grandchild presses the top to keep it. The device saves the story in the dialect and in English, with names and places kept as they were said, using a dialect model on the device. About S$219, next to Pocketalk, for a family that would otherwise lose the dialect with the generation that speaks it.",
     change: "It now keeps the stories worth keeping, in both languages, so the device saves the dialect as well as bridging it.",
   },
 };

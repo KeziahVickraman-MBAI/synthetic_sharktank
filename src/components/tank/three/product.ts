@@ -46,6 +46,28 @@ export function finishMaterial(finish: Finish, tone: Tone, accent: THREE.Color, 
       return new THREE.MeshPhysicalMaterial({ color: c("#cfa553"), metalness: 1, roughness: 0.3 });
     case "clear":
       return new THREE.MeshPhysicalMaterial({ color: c("#eef6ff"), roughness: 0.08, transmission: 0.92, thickness: 3, ior: 1.46, transparent: true, opacity: 1 });
+    case "eink":
+      return new THREE.MeshPhysicalMaterial({ color: c("#dcdfd4"), roughness: 0.8, clearcoat: 0.05 });
+    case "graphite":
+      return new THREE.MeshPhysicalMaterial({ color: c("#2b2d32"), roughness: 0.62, sheen: 0.35, sheenColor: c("#6b7078"), sheenRoughness: 0.7 });
+    case "aluminium":
+      return new THREE.MeshPhysicalMaterial({ color: c("#d3d6db"), metalness: 1, roughness: 0.26, clearcoat: 0.15, clearcoatRoughness: 0.4 });
+    case "wood":
+      return new THREE.MeshPhysicalMaterial({ color: c("#b88a58"), roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.35 });
+    case "coral":
+      return new THREE.MeshPhysicalMaterial({ color: c("#ef6a4e"), roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.28 });
+    case "mint":
+      return new THREE.MeshPhysicalMaterial({ color: c("#72cbb0"), roughness: 0.4, clearcoat: 0.45, clearcoatRoughness: 0.3 });
+    case "sun":
+      return new THREE.MeshPhysicalMaterial({ color: c("#f3b63c"), roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.28 });
+    case "sky":
+      return new THREE.MeshPhysicalMaterial({ color: c("#66a8ea"), roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.28 });
+    case "sage":
+      return new THREE.MeshPhysicalMaterial({ color: c("#a4bea6"), roughness: 0.76, sheen: 0.5, sheenColor: c("#ffffff"), sheenRoughness: 0.6 });
+    case "clay":
+      return new THREE.MeshPhysicalMaterial({ color: c("#cc8b6c"), roughness: 0.74, sheen: 0.5, sheenColor: c("#ffe2d0"), sheenRoughness: 0.6 });
+    case "navy":
+      return new THREE.MeshPhysicalMaterial({ color: c("#2d3b5e"), roughness: 0.56, sheen: 0.4, sheenColor: c("#8da0cc"), sheenRoughness: 0.6 });
     case "rubber":
       return new THREE.MeshPhysicalMaterial({ color: c("#2b2e34"), roughness: 0.92 });
     default:

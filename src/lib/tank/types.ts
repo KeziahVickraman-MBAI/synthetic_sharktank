@@ -4,6 +4,7 @@
 // simple fields so the same schema works for Claude, GPT and small open-weight models.
 import { z } from "zod";
 import type { Industry } from "../../../config/tank/industries";
+import type { OpenModelId } from "../../../config/tank/openModels";
 
 export const TANK_VERSION = 1 as const;
 
@@ -12,7 +13,7 @@ export const TANK_VERSION = 1 as const;
 export const PROVIDERS = [
   { id: "claude", label: "Claude", vendor: "Anthropic", letter: "C", shape: "circle" },
   { id: "gpt", label: "GPT", vendor: "OpenAI", letter: "G", shape: "square" },
-  { id: "open", label: "Open-weight", vendor: "Open-weight model", letter: "O", shape: "triangle" },
+  { id: "open", label: "Open-weight", vendor: "GLM or Kimi via Hugging Face", letter: "O", shape: "triangle" },
 ] as const;
 export type ProviderId = (typeof PROVIDERS)[number]["id"];
 export const PROVIDER_IDS = PROVIDERS.map((p) => p.id) as ProviderId[];
@@ -25,6 +26,8 @@ export interface ProviderStatus {
   model: string; // the model id that would be called
   live: boolean; // a key is set (or the local server answers) and MOCK_AI is not true
   note: string; // plain-English state, e.g. "Add OPENAI_API_KEY to .env.local"
+  /** The open-weight lane only: each model it can use (GLM, Kimi) and whether it is connected. */
+  options?: { id: OpenModelId; label: string; model: string; live: boolean; note: string }[];
 }
 
 export interface BackendHealth {
@@ -159,6 +162,8 @@ export interface Idea extends IdeaContent {
   driver: Driver;
   provider: ProviderId; // the model lane that wrote it
   model: string; // the model id (or "demo")
+  /** The open-weight lane only: GLM or Kimi, so every idea says exactly which model wrote it. */
+  open_model?: OpenModelId | null;
   demo: boolean; // scripted sample output, not a real model call
   parents: string[]; // [] generated, [parent] iterate/mutate, [a, b] merge
   instruction: string | null; // the human's typed change, the mutation twist, or the merge note
@@ -342,6 +347,30 @@ export interface NoveltyPoint {
   rank: number; // 1 = rarest of all ideas
   nearest_other_model: number | null; // distance to the closest idea written by a different model
 }
+/** One model's side of "Compare both open-weight". */
+export interface OpenCompareRun {
+  model: OpenModelId; // "glm" | "kimi"
+  model_id: string; // the Hugging Face model id that answered ("demo" in a sample run)
+  ideas: { name: string; pitch: string; industry: string }[];
+  n: number;
+  diversity: number | null; // mean pairwise cosine distance inside the model's own ideas (higher = more varied)
+  mean_dist: number | null; // mean distance from the centre of the obvious answers
+  mean_index: number | null; // mean novelty index 0-100, on the same yardstick as the board
+  failed: number; // jobs that did not come back
+  error: string | null; // the first failure, in plain words
+}
+/** GLM and Kimi given the same jobs (same brief, industries, what-if and forced analogies) at the same temperature. */
+export interface OpenCompare {
+  at: string;
+  engine: string; // the embedding that measured both sides
+  demo: boolean;
+  temperature: number;
+  industries: { id: string; name: string }[];
+  jobs: number; // prompt jobs each model was given
+  baseline_n: number; // obvious answers used as the yardstick (0 = no yardstick yet)
+  runs: OpenCompareRun[];
+}
+
 export interface SetStats {
   n: number;
   diversity: number; // mean pairwise cosine distance inside the set
@@ -490,6 +519,10 @@ export interface TankSession {
   industries_seen?: string[];
   /** Stage 3 (Ideas): industries the owner typed in, kept so every screen can name them (config/tank/industries.ts makeCustomIndustry). */
   custom_industries?: Industry[];
+  /** Which open-weight model the open lane uses in this session. Missing = GLM (config/tank/openModels.ts). */
+  open_model?: OpenModelId;
+  /** "Compare both open-weight": GLM and Kimi on the same brief, side by side (src/lib/tank/openCompare.ts). */
+  open_compare?: OpenCompare | null;
 }
 
 // ---------- Small helpers shared by every stage ----------

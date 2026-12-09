@@ -1,6 +1,7 @@
 // The ONE place the Deep Tank journey calls a model. Server-side only.
-// Three lanes: Claude (Anthropic SDK), GPT (OpenAI API) and an open-weight model (any
-// OpenAI-compatible server; by default a local Ollama, so nothing leaves the machine).
+// Three lanes: Claude (Anthropic SDK), GPT (OpenAI API) and an open-weight model, which is one of
+// two models picked per session (GLM by default, or Kimi), both called through the Hugging Face
+// router with HF_TOKEN (config/tank/openModels.ts).
 // Every call: loads a versioned prompt file -> fills variables -> calls the model with a JSON
 // schema -> checks the reply with zod -> retries once with the error as feedback -> writes
 // every attempt (prompt, model, output, timing) to the run log.
@@ -15,8 +16,10 @@ import { execFile, spawn } from "node:child_process";
 import os from "node:os";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { HF_ROUTER, OPEN_MODELS, openModelInfo, openModelOf, temperatureFor, type OpenModelId } from "../../../config/tank/openModels";
 import { loadPrompt, render } from "../prompts";
 import { appendRunLog, newId } from "../store";
+import { getTank } from "./store";
 import { PROVIDERS, providerInfo, type ProviderId, type ProviderStatus, type TankSession } from "./types";
 
 export class TankLLMError extends Error {}
@@ -31,56 +34,72 @@ const CLAUDE_BIN = () => env("CLAUDE_CLI_PATH") || "claude";
 
 // If OPENAI_MODEL is not set, the GPT lane asks the API which of these it has and uses the first.
 const GPT_PREFERENCE = ["gpt-6.2-astra", "gpt-6-astra", "gpt-6.2-sol", "gpt-5.6-sol", "gpt-5.2", "gpt-5.1", "gpt-5"];
-const OPEN_DEFAULT = "llama3.1:8b";
+
+/** The Hugging Face model id for one open-weight model: its environment variable, else the checked fallback. */
+export const openModelId = (m: OpenModelId) => env(openModelInfo(m).envVar) || openModelInfo(m).fallback;
+const hfBase = () => (env("HF_BASE_URL") || HF_ROUTER).replace(/\/$/, "");
 
 /** Where each lane points. Model ids are configurable; see .env.local.example. */
-function lane(id: ProviderId) {
+function lane(id: ProviderId, open: OpenModelId = openModelOf(null)) {
   if (id === "claude") {
     if (CLAUDE_VIA_CLI()) return { model: env("CLAUDE_CLI_MODEL") || "sonnet", base: "", key: "" };
     return { model: env("ANTHROPIC_MODEL") || "claude-opus-5-5", base: "", key: env("ANTHROPIC_API_KEY") };
   }
   if (id === "gpt") return { model: env("OPENAI_MODEL") || gptPick?.model || GPT_PREFERENCE[0], base: (env("OPENAI_BASE_URL") || "https://api.openai.com/v1").replace(/\/$/, ""), key: env("OPENAI_API_KEY") };
-  return { model: env("OPENWEIGHT_MODEL") || openPick || OPEN_DEFAULT, base: (env("OPENWEIGHT_BASE_URL") || "http://127.0.0.1:11434/v1").replace(/\/$/, ""), key: env("OPENWEIGHT_API_KEY") };
+  return { model: openModelId(open), base: hfBase(), key: env("HF_TOKEN") };
 }
 
 // ---------- which lanes are connected ----------
 
-const listModels = async (base: string, key: string) => {
-  const res = await fetch(`${base}/models`, { headers: key ? { Authorization: `Bearer ${key}` } : undefined, signal: AbortSignal.timeout(2500), cache: "no-store" });
+const listModels = async (base: string, key: string, timeoutMs = 2500) => {
+  const res = await fetch(`${base}/models`, { headers: key ? { Authorization: `Bearer ${key}` } : undefined, signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
   if (!res.ok) throw new Error(String(res.status));
   return (((await res.json()) as { data?: { id: string }[] }).data ?? []).map((m) => m.id);
 };
 
-let probe: { at: number; base: string; model: string; live: boolean; note: string } | null = null;
-let openPick = ""; // a local model chosen because OPENWEIGHT_MODEL is not set and the default is not installed
+export interface OpenModelState {
+  id: OpenModelId;
+  label: string;
+  model: string; // the Hugging Face model id that would be called
+  live: boolean;
+  note: string;
+}
 
-/** The open-weight lane is live when its server answers and has the model. Checked at most every 15 s. */
-async function openWeightState(): Promise<{ live: boolean; note: string }> {
-  const { base, key } = lane("open");
-  const wanted = env("OPENWEIGHT_MODEL") || OPEN_DEFAULT;
-  if (wanted.toLowerCase() === "off") return { live: false, note: "Switched off (OPENWEIGHT_MODEL=off)." };
-  if (probe && probe.base === base && probe.model === wanted && Date.now() - probe.at < 15_000) return probe;
-  let live = false;
-  let note: string;
+let hfProbe: { at: number; key: string; ids: string[] | null; error: string | null } | null = null;
+
+/** Which models the Hugging Face router serves for this token. Checked at most every 10 minutes. */
+async function hfServed(key: string): Promise<{ ids: string[] | null; error: string | null }> {
+  if (hfProbe && hfProbe.key === key && Date.now() - hfProbe.at < 600_000) return hfProbe;
+  let ids: string[] | null = null;
+  let error: string | null = null;
   try {
-    const ids = await listModels(base, key);
-    const host = new URL(base).host;
-    live = ids.includes(wanted) || ids.includes(`${wanted}:latest`);
-    openPick = "";
-    if (!live && !env("OPENWEIGHT_MODEL")) {
-      // The default is not installed: use any model that runs on this machine (not a ":cloud" relay).
-      const local = ids.find((m) => !/:cloud$|embed/i.test(m));
-      if (local) {
-        openPick = local;
-        live = true;
-      }
-    }
-    note = live ? `Connected: ${openPick || wanted} on ${host}.` : `The server at ${host} does not have "${wanted}". Pull it, or set OPENWEIGHT_MODEL.`;
-  } catch {
-    note = key ? "The open-weight server did not answer. Check OPENWEIGHT_BASE_URL." : "No local open-weight server found. Start Ollama, or set OPENWEIGHT_BASE_URL and OPENWEIGHT_API_KEY.";
+    ids = await listModels(hfBase(), key, 8000); // the router lists ~100 models and can take a few seconds
+  } catch (e) {
+    error = (e as Error).message;
   }
-  probe = { at: Date.now(), base, model: wanted, live, note };
-  return probe;
+  hfProbe = { at: Date.now(), key, ids, error };
+  return hfProbe;
+}
+
+/** GLM and Kimi: each is live when HF_TOKEN is set and the router lists its model (or could not be asked). */
+export async function openModelStates(): Promise<OpenModelState[]> {
+  const key = env("HF_TOKEN");
+  const served = key ? await hfServed(key) : null;
+  return OPEN_MODELS.map((m) => {
+    const model = openModelId(m.id);
+    const base = { id: m.id, label: m.label, model };
+    if (!key) return { ...base, live: false, note: "Not connected. Add HF_TOKEN to .env.local and restart." };
+    if (served?.error === "401" || served?.error === "403") return { ...base, live: false, note: "Hugging Face rejected HF_TOKEN. It needs the “Make calls to Inference Providers” permission." };
+    if (served?.ids && !served.ids.includes(model)) return { ...base, live: false, note: `No Inference Provider on the Hugging Face router serves ${model}. Set ${m.envVar} to a model that one does.` };
+    return { ...base, live: true, note: served?.ids ? `Connected: ${model} through the Hugging Face router.` : `HF_TOKEN set; the router could not be asked which models it serves, so ${model} is assumed.` };
+  });
+}
+
+/** The open-weight lane is live when either of its models is; each session picks one (calls check that one). */
+function openWeightState(states: OpenModelState[]): { live: boolean; note: string } {
+  const live = states.filter((x) => x.live);
+  if (!live.length) return { live: false, note: states.map((x) => `${x.label}: ${x.note}`).join(" ") };
+  return { live: true, note: `Through the Hugging Face router: ${states.map((x) => `${x.label} ${x.live ? `(${x.model})` : "not connected"}`).join(", ")}. Each session picks one; GLM is the default.` };
 }
 
 let gptPick: { at: number; model: string; note: string } | null = null;
@@ -141,9 +160,11 @@ async function claudeCliState(): Promise<{ live: boolean; note: string }> {
 /** One entry per lane. Safe to send to the browser: no keys, only whether one is set. */
 export async function providerStatuses(): Promise<ProviderStatus[]> {
   const forced = FORCED_DEMO();
-  const [open, gpt, cli] = await Promise.all([openWeightState(), gptState(), CLAUDE_VIA_CLI() ? claudeCliState() : null]);
+  const [openModels, gpt, cli] = await Promise.all([openModelStates(), gptState(), CLAUDE_VIA_CLI() ? claudeCliState() : null]);
+  const chosen = openModelOf(null);
+  const open = openWeightState(openModels);
   return PROVIDERS.map((p) => {
-    const { model, key } = lane(p.id);
+    const { model, key } = lane(p.id, chosen);
     const state =
       p.id === "open"
         ? open
@@ -153,7 +174,10 @@ export async function providerStatuses(): Promise<ProviderStatus[]> {
               live: !!key,
               note: key ? `Connected: ${model}.` : "Not connected. Add ANTHROPIC_API_KEY to .env.local, or set CLAUDE_LANE=cli to use the Claude sign-in on this machine, then restart.",
             };
-    return { id: p.id, label: p.label, model, live: state.live && !forced, note: forced ? "Demo mode is forced (MOCK_AI=true)." : state.note };
+    const status: ProviderStatus = { id: p.id, label: p.label, model, live: state.live && !forced, note: forced ? "Demo mode is forced (MOCK_AI=true)." : state.note };
+    // The open-weight lane carries both of its models, so the picker can offer each one.
+    if (p.id === "open") status.options = openModels.map((m) => ({ ...m, live: m.live && !forced }));
+    return status;
   });
 }
 
@@ -190,6 +214,10 @@ export interface CallArgs<T extends z.ZodType> {
   demo: () => z.infer<T> | Promise<z.infer<T>>;
   /** Extra facts for the run log, e.g. { set: "baseline" }. */
   meta?: Record<string, unknown>;
+  /** Open-weight lane only: GLM or Kimi. Unset = the session's choice (GLM when it has none). */
+  openModel?: OpenModelId;
+  /** Open-weight lane only. Unset = from the stage: about 1.0 for ideas, 0.3 for the Sharks (config/tank/openModels.ts). */
+  temperature?: number;
 }
 
 export interface CallResult<D> {
@@ -198,6 +226,8 @@ export interface CallResult<D> {
   demo: boolean;
   prompt_version: string;
   latency_ms: number;
+  /** The open-weight lane only: which of its models answered (GLM or Kimi). */
+  open_model: OpenModelId | null;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -295,15 +325,17 @@ function askClaudeCLI(model: string, system: string, user: string, schema: Recor
 }
 
 /** GPT and open-weight models: the OpenAI Chat Completions protocol with a JSON schema. */
-async function askOpenAICompatible(cfg: { base: string; key: string; model: string }, system: string, user: string, schema: Record<string, unknown>, timeoutMs: number): Promise<RawReply> {
+async function askOpenAICompatible(cfg: { base: string; key: string; model: string }, system: string, user: string, schema: Record<string, unknown>, timeoutMs: number, temperature: number | null = null): Promise<RawReply> {
   const post = (body: object) =>
     fetch(`${cfg.base}/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(cfg.key ? { Authorization: `Bearer ${cfg.key}` } : {}) },
-      body: JSON.stringify(body),
+      body: JSON.stringify(temperature === null ? body : { ...body, temperature }),
       signal: AbortSignal.timeout(timeoutMs),
       cache: "no-store",
     });
+  // Exactly ONE system message (it carries the persona and every rule): some open-weight chat
+  // templates reject a second one. The fallback below adds the schema to that same message.
   const messages = [
     { role: "system", content: system },
     { role: "user", content: user },
@@ -336,11 +368,19 @@ export async function callModel<T extends z.ZodType>(a: CallArgs<T>): Promise<Ca
   const info = providerInfo(a.provider);
   const demo = a.mode === "demo" || FORCED_DEMO();
 
+  // The open-weight lane: which of its two models, and how hot. Other lanes keep their own defaults.
+  const isOpen = a.provider === "open";
+  const openModel: OpenModelId | null = isOpen ? (a.openModel ?? openModelOf(await getTank(a.sessionId).catch(() => null))) : null;
+  const temperature = isOpen ? (a.temperature ?? temperatureFor(a.stage)) : null;
+  const label = openModel ? `${info.label} (${openModelInfo(openModel).label})` : info.label;
+
   if (!demo) {
     const status = (await providerStatuses()).find((p) => p.id === a.provider)!;
-    if (!status.live) throw new TankLLMError(`${info.label} is not connected. ${status.note}`);
+    const own = openModel ? status.options?.find((o) => o.id === openModel) : null;
+    const live = own ? own.live : status.live;
+    if (!live) throw new TankLLMError(`${label} is not connected. ${own ? own.note : status.note}`);
   }
-  const cfg = lane(a.provider); // read after the check above, which resolves any automatic model choice
+  const cfg = lane(a.provider, openModel ?? undefined); // read after the check above, which resolves any automatic model choice
 
   const schema = cleanSchema(a.schema);
   let feedback = "";
@@ -360,6 +400,7 @@ export async function callModel<T extends z.ZodType>(a: CallArgs<T>): Promise<Ca
       prompt_version: prompt.version,
       prompt_file: prompt.file,
       model: demo ? "demo" : cfg.model,
+      ...(openModel ? { open_model: openModel, open_model_id: cfg.model, temperature } : {}),
       mock: demo,
       effort,
       attempt,
@@ -379,7 +420,7 @@ export async function callModel<T extends z.ZodType>(a: CallArgs<T>): Promise<Ca
       } else if (a.provider === "claude") {
         reply = CLAUDE_VIA_CLI() ? await askClaudeCLI(cfg.model, system, userText, schema) : await askClaude(cfg.model, system, userText, effort, schema);
       } else {
-        reply = await askOpenAICompatible(cfg, system, userText, schema, a.provider === "open" ? 300_000 : 180_000);
+        reply = await askOpenAICompatible(cfg, system, userText, schema, isOpen ? 300_000 : 180_000, temperature);
       }
       Object.assign(logEntry, { served_by_model: reply.model, stop_reason: reply.stop_reason, output_raw: reply.text, usage: reply.usage, latency_ms: Date.now() - started });
 
@@ -397,7 +438,7 @@ export async function callModel<T extends z.ZodType>(a: CallArgs<T>): Promise<Ca
       if (data !== null) {
         logEntry.ok = true;
         await appendRunLog(logEntry);
-        return { data, model: reply.model, demo, prompt_version: prompt.version, latency_ms: Date.now() - started };
+        return { data, model: reply.model, demo, prompt_version: prompt.version, latency_ms: Date.now() - started, open_model: openModel };
       }
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err);
@@ -414,7 +455,7 @@ export async function callModel<T extends z.ZodType>(a: CallArgs<T>): Promise<Ca
   }
 
   if (/authentication|api key|apikey|401|invalid x-api-key/i.test(lastError)) {
-    throw new TankLLMError(`${info.label} rejected the API key. Check the key in .env.local and restart the server.`);
+    throw new TankLLMError(`${label} rejected the ${isOpen ? "HF_TOKEN" : "API key"}. Check it in .env.local and restart the server.`);
   }
-  throw new TankLLMError(`${info.label} could not finish "${a.stage}". ${lastError} Full details are in the run log.`);
+  throw new TankLLMError(`${label} could not finish "${a.stage}". ${lastError} Full details are in the run log.`);
 }

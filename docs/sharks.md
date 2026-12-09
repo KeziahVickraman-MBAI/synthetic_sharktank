@@ -99,13 +99,13 @@ sample panel shows how the real one is meant to behave.
 4. Each lens's reason is the strongest rule that fired there, said about this idea.
 5. The verdict cites one case from the Shark's own book behind a rule that points the way it decided
    ("In the record I am modelled on, BenjiLock was backed because the clever part could be licensed
-   to an existing maker, and Echo Card has that too."). For one idea, no two Sharks cite the same
+   to an existing maker, and Doc Slip has that too."). For one idea, no two Sharks cite the same
    product.
 6. The tough question is the Shark's question pattern closest to the rules that fired.
 
 On the fixture session (`POST /api/tank/session {"fixture": true}` then
 `POST /api/tank/panel {"id": …, "action": "run", "force": true, "judge": "sample"}`), the panel ranks
-Read-Back Puck first (21.6 / 30, three Sharks in), Echo Card second (20.9) and Promise Bell third
+Readback Slip first (21.6 / 30, three Sharks in), Doc Slip second (20.9) and Holdfast Chime third
 (18.1). Snarks is out on both pucks because speech recognition in a real home is not yet proven;
 Bucks is in on both because the paper rolls are bought again. The AI Assistant Speaker control comes
 last (6.1) after Snarks takes 10 points off. The three call-outs (most novel, most practical, most
@@ -155,15 +155,17 @@ Put the keys in `.env.local` (copy `.env.local.example`; never commit it) and re
 |---|---|
 | Claude | `ANTHROPIC_API_KEY` (and optionally `ANTHROPIC_MODEL`), or `CLAUDE_LANE=cli` to use the Claude sign-in on this machine |
 | OpenAI | `OPENAI_API_KEY` (optionally `OPENAI_MODEL`, `OPENAI_BASE_URL`) |
-| Open-weight | A local Ollama with a model pulled, or `OPENWEIGHT_BASE_URL`, `OPENWEIGHT_MODEL` and `OPENWEIGHT_API_KEY` for a hosted one |
+| Open-weight | `HF_TOKEN` for the Hugging Face router; GLM (`HF_MODEL_GLM`, default) or Kimi (`HF_MODEL_KIMI`), picked per session. The Sharks run at temperature 0.3, each Shark's persona in one system message |
 
 On the Sharks screen, the model picker (`src/components/tank/sharks/JudgePicker.tsx`) chooses who
-writes the verdicts: sample verdicts (no model), Claude, OpenAI or the open-weight model. Lanes that
+writes the verdicts: sample verdicts (no model), Claude, OpenAI or the open-weight model (with a
+second dropdown for GLM or Kimi). Lanes that
 are not connected are shown but cannot be picked. The API takes the same choice:
 `POST /api/tank/panel {"id": …, "action": "run", "force": true, "judge": "claude"}`.
 
-**Use Claude or GPT for the Sharks.** The personas hold best on those models. An 8B open-weight model
-gives generic verdicts. In a live run of `llama3.1:8b` on the fixture session (session
+**Use Claude or GPT for the Sharks.** The personas hold best on those models. The note below is from
+the earlier local 8B open-weight lane (since replaced by GLM and Kimi through Hugging Face, which have
+not yet been measured on the panel): an 8B open-weight model gave generic verdicts. In a live run of `llama3.1:8b` on the fixture session (session
 `tank_20261208_1a2a33`, run `panel_20261208_919b0c`, prompt `tank_shark` 2.0, about 50 seconds per
 Shark):
 - the voices were interchangeable ("offers a robust and reliable solution");

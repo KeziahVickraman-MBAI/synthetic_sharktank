@@ -96,6 +96,64 @@ export function shadowFloor(beds: number): THREE.Mesh {
   return floor;
 }
 
+/**
+ * The product look's backdrop: a soft photo-studio sweep, lighter behind the product and falling off
+ * to the page colour at the edges, so the model reads as a product shot rather than a part on a page.
+ */
+export function studioSweep(background: THREE.Color): THREE.Texture {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  const hex = (c: THREE.Color) => `#${c.getHexString(THREE.SRGBColorSpace)}`;
+  if (ctx) {
+    const centre = background.clone().lerp(new THREE.Color(1, 1, 1), 0.7);
+    const edge = background.clone().lerp(new THREE.Color(0, 0, 0), 0.06);
+    const g = ctx.createRadialGradient(128, 110, 10, 128, 128, 190);
+    g.addColorStop(0, hex(centre));
+    g.addColorStop(0.55, hex(background));
+    g.addColorStop(1, hex(edge));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+const contactTexture = (() => {
+  let t: THREE.Texture | null = null;
+  return () => {
+    if (t) return t;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, "rgba(0,0,0,0.42)");
+      g.addColorStop(0.45, "rgba(0,0,0,0.22)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+    }
+    t = new THREE.CanvasTexture(canvas);
+    return t;
+  };
+})();
+
+/**
+ * A soft dark pool on the floor right under a model (a contact shadow), so it sits on the surface the
+ * way a product does in a photograph instead of floating. Sized to the model's footprint.
+ */
+export function contactShadow(footprint: THREE.Box3): THREE.Mesh {
+  const size = footprint.getSize(new THREE.Vector3());
+  const centre = footprint.getCenter(new THREE.Vector3());
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: contactTexture(), transparent: true, depthWrite: false }));
+  mesh.scale.set(Math.max(size.x, 10) * 1.3, Math.max(size.y, 10) * 1.3, 1);
+  mesh.position.set(centre.x, centre.y, 0.02);
+  mesh.renderOrder = -1;
+  return mesh;
+}
+
 /** `beds` print beds of 220 mm side by side along X, as a faint 10 mm grid with a stronger outline. */
 export function bedGrid(palette: Palette, beds: number): THREE.Group {
   const group = new THREE.Group();

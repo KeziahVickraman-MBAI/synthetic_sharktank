@@ -6,10 +6,25 @@
 // Pure: safe in the browser, on the server and in tests.
 import type { ShapePart, ShapeProgram } from "./types";
 
-export type Finish = "shell" | "trim" | "accent" | "silicone" | "paper" | "light" | "screen" | "fabric" | "metal" | "brass" | "clear" | "rubber" | "hole";
+export type Finish =
+  | "shell" | "trim" | "accent" | "silicone" | "paper" | "light" | "screen" | "eink" | "fabric" | "metal" | "brass" | "clear" | "rubber" | "hole"
+  // Named materials and colours a product can ask for by a word in a part's name ("graphite card shell",
+  // "aluminium clip", "coral button"), so a model can look like a real two-tone product, not one white blob.
+  | "graphite" | "aluminium" | "wood" | "coral" | "mint" | "sun" | "sky" | "sage" | "clay" | "navy";
 
 // The first match wins. Lower-case part names.
 const RULES: [RegExp, Finish][] = [
+  [/\bgraphite\b/, "graphite"],
+  [/\baluminium\b|\balloy\b/, "aluminium"],
+  [/\bwood\b|\bbamboo\b|\boak\b/, "wood"],
+  [/\bcoral\b/, "coral"],
+  [/\bmint\b/, "mint"],
+  [/\bsun\b/, "sun"],
+  [/\bsky\b/, "sky"],
+  [/\bsage\b/, "sage"],
+  [/\bclay\b/, "clay"],
+  [/\bnavy\b/, "navy"],
+  [/e-ink/, "eink"],
   [/\b(light|lights|glow|lamp|led|status)\b/, "light"],
   [/screen|e-ink|display window|scene window|name window|\blens\b/, "screen"],
   [/grille|fabric|\bmesh\b/, "fabric"],
@@ -30,7 +45,7 @@ const RULES: [RegExp, Finish][] = [
 export function partFinish(part: Pick<ShapePart, "name" | "op">): Finish {
   const name = part.name.toLowerCase();
   const hit = RULES.find(([re]) => re.test(name))?.[1];
-  if (part.op === "cut") return hit === "light" || hit === "screen" || hit === "fabric" ? hit : "hole";
+  if (part.op === "cut") return hit === "light" || hit === "screen" || hit === "eink" || hit === "fabric" ? hit : "hole";
   return hit ?? "shell";
 }
 
@@ -56,10 +71,21 @@ export const FINISH_WORDS: Record<Finish, string> = {
   accent: "Coloured control",
   light: "Light pipe",
   screen: "Glass screen",
+  eink: "E-ink display",
   fabric: "Fabric grille",
   metal: "Metal",
   brass: "Brass",
   clear: "Clear plastic",
   rubber: "Soft rubber",
   hole: "Opening",
+  graphite: "Soft-touch graphite",
+  aluminium: "Brushed aluminium",
+  wood: "Bamboo",
+  coral: "Coral plastic",
+  mint: "Mint plastic",
+  sun: "Sun-yellow plastic",
+  sky: "Sky-blue plastic",
+  sage: "Sage soft-touch",
+  clay: "Clay soft-touch",
+  navy: "Navy soft-touch",
 };

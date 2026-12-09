@@ -79,7 +79,7 @@ export default function IdeaPanel({ session, idea, onClose, onKeep, onAugment, k
           </div>
         </dl>
         <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mist">
-          <ModelChip provider={idea.provider} model={idea.model} demo={idea.demo} />
+          <ModelChip provider={idea.provider} model={idea.model} demo={idea.demo} openModel={idea.open_model} />
           {earlier.length > 0 && <span>Augmented {earlier.length === 1 ? "once" : `${earlier.length} times`}. Earlier: {earlier.map((v) => `“${v.name}”`).join(", ")}.</span>}
         </p>
 

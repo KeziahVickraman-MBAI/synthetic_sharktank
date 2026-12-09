@@ -4,6 +4,7 @@
 //   { id, action: "custom_industries", industries: [{ name, description? }] }   use up to four industries the owner typed; the catalogue fills the rest
 //   { id, action: "add_industry", name, description? | catalogue }   one more industry on the board (up to six)
 //   { id, action: "remove_industry", industry }                      take one off (kept ideas stay; at least one remains)
+//   { id, action: "compare_open" }                                    GLM and Kimi on the same jobs, diversity side by side (not added to the board)
 //   { id, action: "shuffle_ideas", industry }       replace one industry's ideas that are not kept
 //   { id, action: "augment", ideaId, instruction? } an improved version of one idea, in its place
 // The model calls run OUTSIDE the session lock; the result is then written into the newest copy.
@@ -30,6 +31,8 @@ import {
   type IndustryPlan,
 } from "@/lib/tank/ideaBoard";
 import { callModel, pickProvider, providerStatuses } from "@/lib/tank/llm";
+import { applyOpenCompare } from "@/lib/tank/openCompare";
+import { runOpenCompare } from "@/lib/tank/openCompareServer";
 import { getTank, mutateTank, newId } from "@/lib/tank/store";
 import type { ProviderId, TankSession } from "@/lib/tank/types";
 import { CUSTOM_PREFIX, INDUSTRIES_MAX, MAX_CUSTOM, industryById, makeCustomIndustry, type Industry } from "../../../../../config/tank/industries";
@@ -45,7 +48,7 @@ async function runPlans(s: TankSession, plans: IndustryPlan[]): Promise<BoardRes
   const one = async (industry: string, provider: ProviderId, obvious: boolean, domains: string[], job: ReturnType<typeof areaIdeasJob>) => {
     try {
       const res = await callModel({ sessionId: s.id, mode: s.mode, provider, ...job });
-      result.made.push({ industry, provider, model: res.model, demo: res.demo, prompt_version: res.prompt_version, obvious, domains, replies: res.data.ideas });
+      result.made.push({ industry, provider, model: res.model, demo: res.demo, prompt_version: res.prompt_version, obvious, domains, replies: res.data.ideas, open_model: res.open_model });
     } catch (err) {
       result.failed.push({ industry, provider, error: message(err) });
     }
@@ -73,6 +76,17 @@ export async function POST(req: NextRequest) {
     if (!id) throw new UserError("Missing session id");
     const s = await getTank(id);
     assertBoardOpen(s);
+    if (body.action === "compare_open") {
+      // GLM and Kimi on the same jobs, measured side by side. Nothing is added to the board.
+      if (s.mode === "live") {
+        const open = (await providerStatuses()).find((p) => p.id === "open");
+        if (!open?.options?.some((o) => o.live)) throw new UserError(`Neither open-weight model is connected. ${open?.options?.[0]?.note ?? "Add HF_TOKEN to .env.local and restart."}`);
+      }
+      const result = await runOpenCompare(s);
+      return mutateTank(id, (now) => {
+        applyOpenCompare(now, result);
+      });
+    }
     if (body.action === "remove_industry") {
       // No model is needed to take an industry away.
       const industry = industryOf(s, String(body.industry ?? ""));
@@ -155,7 +169,7 @@ export async function POST(req: NextRequest) {
         const provider = s.mode === "live" ? (lanes.includes(idea.provider) ? idea.provider : await pickProvider(s.mode)) : idea.provider;
         const res = await callModel({ sessionId: id, mode: s.mode, provider, ...augmentJob(s, idea, instruction) });
         return mutateTank(id, (now) => {
-          if (!applyAugment(now, { ideaId: idea.id, instruction, reply: res.data, provider, model: res.model, demo: res.demo, prompt_version: res.prompt_version })) throw new UserError("That idea was shuffled away while it was being improved. Nothing was changed.");
+          if (!applyAugment(now, { ideaId: idea.id, instruction, reply: res.data, provider, model: res.model, demo: res.demo, prompt_version: res.prompt_version, open_model: res.open_model })) throw new UserError("That idea was shuffled away while it was being improved. Nothing was changed.");
         });
       }
 

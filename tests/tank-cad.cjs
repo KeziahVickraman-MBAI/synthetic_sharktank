@@ -151,31 +151,30 @@ test('every hand-written demo program is valid, with 4 to 12 parts and 3 to 5 sl
   }
 });
 
-test('every idea of the example, its obvious answers, grown ideas and augments has its own hand-written model', () => {
-  const ideas = [...Object.values(EXAMPLE_PLATFORM).flat(), ...Object.values(EXAMPLE_BASELINE).flat(), ...Object.values(EXAMPLE_BY_INDUSTRY).flatMap((x) => [...x.ideas, x.obvious])];
-  const names = [...new Set([...ideas.map((i) => i.name), 'School Echo Card', 'Read-Back Puck', 'Promise Bell', 'Relay Knot', ...Object.values(EXAMPLE_AUGMENTS).map((a) => a.name), 'Echo Card Mark 2'])];
-  for (const name of names) {
+test('every obvious answer has its own hand-written model, and every idea of the example has a valid, plainly named housing', () => {
+  const obvious = [...Object.values(EXAMPLE_BASELINE).flat(), ...Object.values(EXAMPLE_BY_INDUSTRY).map((x) => x.obvious)];
+  const pushed = [...Object.values(EXAMPLE_PLATFORM).flat(), ...Object.values(EXAMPLE_BY_INDUSTRY).flatMap((x) => x.ideas)];
+  const grown = ['School Doc Slip', 'Readback Slip', 'Holdfast Chime', 'Holdline', 'Doc Slip Mark 2', ...Object.values(EXAMPLE_AUGMENTS).map((a) => a.name)];
+  for (const name of [...new Set(obvious.map((i) => i.name))]) {
     const p = demoProgram({ name, form: '', dimensions: dims(100, 100, 100) });
     assert.deepEqual(validateProgram(p), [], name);
     assert.ok(!/scripted sample form/.test(p.notes), `${name} has a hand-written model, not the generic housing`);
-    // Every part is named in plain words, so the parts list can explain it.
-    assert.ok(p.parts.every((q) => q.name.length >= 3 && !/^part \d/i.test(q.name)), name);
   }
-  // Each one looks like what its description names.
-  const parts = (name) => demoProgram({ name, form: '', dimensions: dims(100, 100, 100) }).parts.map((q) => q.name).join(', ');
-  assert.match(parts('Echo Card'), /press plate.*card slot|card slot.*press plate/);
-  assert.match(parts('Read-Back Puck'), /speaker slots/);
-  assert.match(parts('Chore Abacus'), /bead/);
-  assert.match(parts('Wonder Jar'), /jar.*lid.*winding key/);
-  assert.match(parts('Dialect Bridge'), /arch.*speaker grille/);
-  assert.match(parts('Mandarin Dial'), /turning ring.*scene windows/);
+  for (const idea of [...pushed, ...grown.map((name) => ({ name, form: '', dimensions: dims(100, 100, 100) }))]) {
+    const p = demoProgram({ name: idea.name, form: idea.form ?? '', description: idea.description, dimensions: idea.dimensions ?? dims(idea.length_mm, idea.width_mm, idea.height_mm) });
+    assert.deepEqual(validateProgram(p), [], idea.name);
+    // Every part is named in plain words, so the parts list can explain it.
+    assert.ok(p.parts.every((q) => q.name.length >= 3 && !/^part \d/i.test(q.name)), idea.name);
+  }
 });
 
 test('any other idea becomes a device housing with the features its description names', () => {
   const round = demoProgram({ name: 'Kettle Whisperer', form: 'A disc of diameter 90 and height 30', description: 'Press the button and it listens through a microphone, then a speaker says the answer; a light ring glows.', dimensions: dims(90, 90, 30) });
   assert.deepEqual(validateProgram(round), []);
   assert.equal(round.parts[0].shape, 'cylinder');
-  assert.deepEqual(round.parts.map((q) => q.name), ['housing', 'base seam', 'light ring', 'press button', 'microphone holes', 'speaker slots']);
+  // Colour words pick the palette (finish.ts); without them the parts are the same every time.
+  const plain = (n) => n.replace(/^(graphite|sage|navy|clay|bamboo|aluminium|coral|mint|sun|sky) /, '');
+  assert.deepEqual(round.parts.map((q) => plain(q.name)), ['housing', 'base seam', 'light ring', 'press button', 'microphone holes', 'speaker slots']);
   const flat = demoProgram({ name: 'Wall Helper', form: 'A block 140 x 90 x 40', description: 'An e-ink screen and a magnet on the back, with a charging port.', dimensions: dims(140, 90, 40) });
   assert.deepEqual(validateProgram(flat), []);
   assert.equal(flat.parts[0].shape, 'box');
@@ -199,7 +198,29 @@ test('any other idea gets a familiar form that is valid', () => {
 });
 
 test("the prompt's worked examples are valid programs", () => {
-  const prompt = fs.readFileSync(path.join(__dirname, '../prompts/tank_cad.v1.0.md'), 'utf8');
+  for (const file of fs.readdirSync(path.join(__dirname, '../prompts')).filter((f) => /^tank_cad\.v\d+\.\d+\.md$/.test(f))) checkCadPrompt(fs.readFileSync(path.join(__dirname, '../prompts', file), 'utf8'));
+});
+
+test('the CAD prompt names the finished-look words that the viewer reads', () => {
+  const { partFinish } = require('../src/lib/tank/finish.ts');
+  const prompt = fs.readFileSync(path.join(__dirname, '../prompts/tank_cad.v1.1.md'), 'utf8');
+  for (const [word, finish] of [['graphite', 'graphite'], ['aluminium', 'aluminium'], ['bamboo', 'wood'], ['sage', 'sage'], ['clay', 'clay'], ['navy', 'navy'], ['coral', 'coral'], ['mint', 'mint'], ['sun', 'sun'], ['sky', 'sky']]) {
+    assert.ok(prompt.includes(`"${word}"`), word);
+    assert.equal(partFinish({ name: `${word} body`, op: 'add' }), finish, word);
+  }
+  for (const [name, finish] of [['light ring', 'light'], ['camera lens', 'screen'], ['e-ink panel', 'eink'], ['speaker grille', 'fabric'], ['microphone hole', 'hole']]) assert.equal(partFinish({ name, op: 'cut' }), finish, name);
+});
+
+test('a housing without a hand-written model gets a palette: the material it names, or colours from its name', () => {
+  const { housingPalette } = require('../src/lib/tank/demo/shapes.ts');
+  assert.deepEqual(housingPalette('Anything', 'a bamboo base'), { body: 'bamboo', control: housingPalette('Anything', '').control });
+  assert.equal(housingPalette('Anything', 'brushed aluminium shell').body, 'aluminium');
+  assert.deepEqual(housingPalette('Kettle Whisperer', ''), housingPalette('Kettle Whisperer', ''), 'the same idea always gets the same colours');
+  const bodies = new Set(['Kettle Whisperer', 'Night Owl', 'Tide Clock', 'Pocket Moon', 'Rain Bell', 'Map Pin'].map((n) => housingPalette(n, '').body));
+  assert.ok(bodies.size >= 2, 'different ideas get different bodies');
+});
+
+function checkCadPrompt(prompt) {
   const blocks = [...prompt.matchAll(/```json\n([\s\S]*?)\n```/g)].map((m) => JSON.parse(m[1]));
   assert.ok(blocks.length >= 2);
   for (const b of blocks) {
@@ -207,7 +228,7 @@ test("the prompt's worked examples are valid programs", () => {
     assert.deepEqual(validateProgram(toProgram(b)), []);
   }
   for (const v of ['{{task}}', '{{idea}}', '{{previous}}']) assert.ok(prompt.includes(v), v);
-});
+}
 
 test('scripted refine thickens thin walls, widens a tippy base and follows plain size words', () => {
   const p = { params: [{ key: 'wall', label: 'Wall thickness', value: 1.2, min: 1, max: 4, step: 0.1 }, { key: 'flat_d', label: 'Resting flat', value: 30, min: 30, max: 50, step: 1 }, { key: 'pot_h', label: 'Pot height', value: 100, min: 80, max: 110, step: 1 }], parts: [part({ size: ['60', '60', 'pot_h'] })], notes: '' };
@@ -241,14 +262,19 @@ test('the product look reads each part\'s material from its name, and fills only
   assert.equal(f('bead, first chore'), 'accent');
   assert.equal(f('light ring'), 'light');
   assert.equal(f('light ring', 'cut'), 'light');
-  assert.equal(f('e-ink window', 'cut'), 'screen');
+  assert.equal(f('e-ink window', 'cut'), 'eink');
+  assert.equal(f('graphite card shell'), 'graphite');
+  assert.equal(f('aluminium pocket clip'), 'aluminium');
+  assert.equal(f('coral record button'), 'coral');
   assert.equal(f('speaker grille, outer ring', 'cut'), 'fabric');
   assert.equal(f('bell dome'), 'brass');
   assert.equal(f('rail'), 'metal');
   assert.equal(f('jar'), 'clear');
   for (const hole of ['microphone holes', 'card slot', 'charging port', 'speaker slots', 'magnet pocket', 'electronics bay']) assert.equal(f(hole, 'cut'), 'hole', hole);
-  const echo = demoProgram({ name: 'Echo Card', form: '', dimensions: '' });
-  assert.deepEqual(inlayIndexes(echo).map((i) => echo.parts[i].name), ['light ring']);
+  const slip = demoProgram({ name: 'Doc Slip', form: '', dimensions: '' });
+  assert.deepEqual(inlayIndexes(slip).map((i) => slip.parts[i].name), ['status light', 'light line']);
+  const step = demoProgram({ name: 'Stepline', form: '', dimensions: '' });
+  assert.deepEqual(inlayIndexes(step).map((i) => step.parts[i].name), ['e-ink screen', 'speaker grille']);
 });
 
 test('every generic device housing shows that it listens: a light, microphones and a button or a screen', () => {
@@ -256,5 +282,5 @@ test('every generic device housing shows that it listens: a light, microphones a
   const names = p.parts.map((x) => x.name);
   assert.ok(names.includes('light ring') || names.includes('light strip'), names.join(', '));
   assert.ok(names.includes('microphone holes'));
-  assert.ok(names.includes('press button') || names.includes('screen'));
+  assert.ok(names.some((n) => /press button$/.test(n)) || names.includes('screen'));
 });

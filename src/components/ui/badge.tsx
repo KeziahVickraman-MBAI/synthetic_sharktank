@@ -3,6 +3,7 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { providerInfo, type ProviderId } from "@/lib/tank/types";
+import { isOpenModel, openModelInfo, type OpenModelId } from "../../../config/tank/openModels";
 
 const badgeVariants = cva("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", {
   variants: {
@@ -38,12 +39,14 @@ export function ModelMark({ provider, size = 18, className }: { provider: Provid
   );
 }
 
-export function ModelChip({ provider, model, demo, className }: { provider: ProviderId; model?: string; demo?: boolean; className?: string }) {
+/** The lane, and for the open-weight lane which of its models (GLM or Kimi) when it is known. */
+export function ModelChip({ provider, model, demo, openModel, className }: { provider: ProviderId; model?: string; demo?: boolean; openModel?: OpenModelId | null; className?: string }) {
   const p = providerInfo(provider);
+  const label = provider === "open" && isOpenModel(openModel) ? `${p.label} · ${openModelInfo(openModel).label}` : p.label;
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-xs text-mist-hi", className)} title={model ? `${p.label} · ${model}` : p.label}>
+    <span className={cn("inline-flex items-center gap-1.5 text-xs text-mist-hi", className)} title={model ? `${label} · ${model}` : label}>
       <ModelMark provider={provider} size={16} />
-      <span className="font-medium text-foam">{p.label}</span>
+      <span className="font-medium text-foam">{label}</span>
       {demo && <span className="rounded bg-ocean px-1 text-[11px] text-mist">sample</span>}
     </span>
   );

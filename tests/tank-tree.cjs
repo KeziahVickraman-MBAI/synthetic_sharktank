@@ -147,10 +147,10 @@ test('the fixture tree: structure, stats and outline', () => {
   const planted = s.ideas.filter((i) => i.planted);
   const name = (id) => s.ideas.find((i) => i.id === id).name;
   const g = treeGraph(planted);
-  assert.deepEqual(g.roots.map(name), ['Echo Card', 'Promise Knot', 'Kitchen Relay']);
+  assert.deepEqual(g.roots.map(name), ['Doc Slip', 'Holdfast', 'Stepline']);
   const L = checkLayout(planted, 'fixture');
   assert.equal(L.rows, 2);
-  const signal = planted.find((i) => i.name === 'Relay Knot');
+  const signal = planted.find((i) => i.name === 'Holdline');
   const [p, q] = signal.parents.map((id) => L.byId[id]);
   assert.ok(L.byId[signal.id].cx > Math.min(p.cx, q.cx) && L.byId[signal.id].cx < Math.max(p.cx, q.cx));
   const st = treeStats(planted);
@@ -173,10 +173,10 @@ test('the JSON export carries the brief, every planted idea with its novelty poi
   assert.equal(out.brief.persona.id, s.brief.persona.id);
   assert.equal(out.nodes.length, 7);
   assert.equal(out.edges.length, 5);
-  const twin = out.nodes.find((n) => n.name === 'School Echo Card');
+  const twin = out.nodes.find((n) => n.name === 'School Doc Slip');
   for (const k of ['pitch', 'description', 'materials', 'dimensions', 'form', 'analogy', 'planted', 'seed', 'pruned', 'shortlisted', 'driver', 'op', 'provider', 'model', 'instruction', 'card', 'change', 'novelty']) assert.ok(k in twin, `node has ${k}`);
   assert.deepEqual([twin.driver, twin.op, twin.provider, twin.novelty.index], ['human', 'iterate', 'claude', 72]);
-  const gimbal = out.nodes.find((n) => n.name === 'Read-Back Puck');
+  const gimbal = out.nodes.find((n) => n.name === 'Readback Slip');
   assert.equal(gimbal.card.title, 'Use it somewhere absurd');
   const merged = out.nodes.find((n) => n.op === 'merge');
   assert.deepEqual(out.edges.filter((e) => e.to === merged.id).map((e) => e.driver), ['human', 'human']);

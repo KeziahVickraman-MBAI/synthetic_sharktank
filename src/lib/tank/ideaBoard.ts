@@ -4,6 +4,7 @@
 // every step). The route (src/app/api/tank/ideas/route.ts) does the model calls around it.
 // No "server-only" here, so tests can load it.
 import { z } from "zod";
+import type { OpenModelId } from "../../../config/tank/openModels";
 import { ANALOGY_DOMAINS, domainByName, type AnalogyDomain } from "../../../config/tank/analogy-domains";
 import { EXAMPLE_INDUSTRY_IDS, IDEAS_PER_INDUSTRY, INDUSTRIES, INDUSTRIES_SHOWN, industryById, industryIn, type Industry } from "../../../config/tank/industries";
 import { briefText, playText } from "./brief";
@@ -338,6 +339,8 @@ export interface MadeIdeas {
   obvious: boolean;
   domains: string[];
   replies: IdeaReply[];
+  /** The open-weight lane only: GLM or Kimi. */
+  open_model?: OpenModelId | null;
 }
 export interface BoardResult {
   made: MadeIdeas[];
@@ -355,6 +358,7 @@ function addIdeas(s: TankSession, m: MadeIdeas, a: Stamp, at: string): Idea[] {
   const ideas = m.replies.map((reply) => ({
     ...makeIdea(reply, { id: a.newId(), set: m.obvious ? "baseline" : "platform", op: "generate", driver: "model", provider: m.provider, model: m.model, demo: m.demo, created_at: at }),
     industry: m.industry,
+    ...(m.open_model ? { open_model: m.open_model } : {}),
   }));
   s.ideas.push(...ideas);
   s.prompt_versions_used[m.obvious ? PROMPT_AREA_OBVIOUS : PROMPT_AREA_IDEAS] = m.prompt_version;
@@ -381,7 +385,8 @@ function logMade(s: TankSession, industry: string, made: { m: MadeIdeas; ideas: 
     type: "ideas_made",
     detail: {
       industry: named(s, industry),
-      ideas: mine.filter((x) => !x.m.obvious).flatMap((x) => x.ideas.map((idea) => ({ ...brief(idea), provider: idea.provider, model: idea.model }))),
+      ideas: mine.filter((x) => !x.m.obvious).flatMap((x) => x.ideas.map((idea) => ({ ...brief(idea), provider: idea.provider, model: idea.model, ...(idea.open_model ? { open_model: idea.open_model } : {}) }))),
+      obvious_model: mine.filter((x) => x.m.obvious).map((x) => ({ provider: x.m.provider, model: x.m.model, ...(x.m.open_model ? { open_model: x.m.open_model } : {}) }))[0] ?? null,
       obvious: mine.filter((x) => x.m.obvious).flatMap((x) => x.ideas.map(brief))[0] ?? null,
       domains: mine.filter((x) => !x.m.obvious).flatMap((x) => x.m.domains),
       demo: mine.every((x) => x.m.demo),
@@ -489,7 +494,7 @@ export function applyShuffleIdeas(s: TankSession, a: Stamp & { industry: string;
       industry: named(s, a.industry),
       removed: removed.map(brief),
       kept: industryIdeas(s, a.industry).filter((x) => x.shortlisted).map(brief),
-      ideas: made.filter((x) => !x.m.obvious).flatMap((x) => x.ideas.map((idea) => ({ ...brief(idea), provider: idea.provider, model: idea.model }))),
+      ideas: made.filter((x) => !x.m.obvious).flatMap((x) => x.ideas.map((idea) => ({ ...brief(idea), provider: idea.provider, model: idea.model, ...(idea.open_model ? { open_model: idea.open_model } : {}) }))),
       domains: fresh.flatMap((m) => m.domains),
       demo: fresh.every((m) => m.demo),
     },
@@ -508,7 +513,7 @@ export function shuffleCount(s: TankSession, industry: string): number {
  * if it was kept) and the version it replaces is remembered in `idea.earlier`. The 3D model and the
  * novelty number belong to the old version, so both are cleared and made again.
  */
-export function applyAugment(s: TankSession, a: { ideaId: string; instruction: string | null; reply: AugmentOutput; provider: ProviderId; model: string; demo: boolean; prompt_version: string; now?: Date }): Idea | null {
+export function applyAugment(s: TankSession, a: { ideaId: string; instruction: string | null; reply: AugmentOutput; provider: ProviderId; model: string; demo: boolean; prompt_version: string; open_model?: OpenModelId | null; now?: Date }): Idea | null {
   const idea = s.ideas.find((x) => x.id === a.ideaId);
   if (!idea) return null;
   const at = (a.now ?? new Date()).toISOString();
@@ -526,13 +531,13 @@ export function applyAugment(s: TankSession, a: { ideaId: string; instruction: s
     replaced_at: at,
   };
   const next = makeIdea(a.reply, { id: idea.id, set: idea.set, op: idea.op, driver: a.instruction ? "human" : "model", provider: a.provider, model: a.model, demo: a.demo, instruction: a.instruction, created_at: idea.created_at });
-  Object.assign(idea, next, { industry: idea.industry ?? null, earlier: [...(idea.earlier ?? []), was], shortlisted: idea.shortlisted, planted: idea.planted, seed: idea.seed, pruned: idea.pruned, parents: idea.parents, card: idea.card, model3d: null });
+  Object.assign(idea, next, { industry: idea.industry ?? null, open_model: a.provider === "open" ? (a.open_model ?? null) : null, earlier: [...(idea.earlier ?? []), was], shortlisted: idea.shortlisted, planted: idea.planted, seed: idea.seed, pruned: idea.pruned, parents: idea.parents, card: idea.card, model3d: null });
   if (s.novelty) delete s.novelty.points[idea.id];
   s.prompt_versions_used[PROMPT_AUGMENT] = a.prompt_version;
   s.events.push({
     at,
     type: "idea_augmented",
-    detail: { id: idea.id, industry: idea.industry ? named(s, idea.industry) : null, instruction: a.instruction, before: was.name, after: idea.name, change: idea.change, version: idea.earlier!.length + 1, provider: a.provider, model: a.model, demo: a.demo },
+    detail: { id: idea.id, industry: idea.industry ? named(s, idea.industry) : null, instruction: a.instruction, before: was.name, after: idea.name, change: idea.change, version: idea.earlier!.length + 1, provider: a.provider, model: a.model, ...(a.open_model ? { open_model: a.open_model } : {}), demo: a.demo },
   });
   return idea;
 }

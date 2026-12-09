@@ -239,7 +239,7 @@ export default function SharksScreen() {
             </ul>
             <ControlSwitch on={control} onChange={setControl} opts={opts} />
           </section>
-          <JudgePicker value={judge} onChange={setJudge} status={status} />
+          <JudgePicker value={judge} onChange={setJudge} status={status} session={session} />
           {/* The decision comes before the background on the Sharks, which follows for anyone who wants it. */}
           <div className="flex flex-wrap items-center gap-4">
             <Button variant="primary" size="lg" onClick={() => run(false)}>
@@ -288,7 +288,7 @@ export default function SharksScreen() {
                   Running the panel again replaces the current verdicts{session.winner ? " and clears the idea you crowned" : ""}. Use it after you change which ideas you kept.
                 </p>
                 <ControlSwitch on={control} onChange={setControl} opts={opts} />
-                <JudgePicker value={judge} onChange={setJudge} status={status} />
+                <JudgePicker value={judge} onChange={setJudge} status={status} session={session} />
                 {confirmAgain ? (
                   <div className="flex flex-wrap gap-3">
                     <Button variant="danger" onClick={() => run(true)}>

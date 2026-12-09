@@ -12,6 +12,7 @@ import { Badge, ModelChip } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { Sonar } from "@/components/ui/sonar";
+import type { OpenModelId } from "../../../../config/tank/openModels";
 
 const SELECT = "min-h-11 rounded-lg border border-line-strong bg-navy px-3 text-[15px] text-foam";
 const isLane = (v: string | undefined): v is ProviderId => (PROVIDER_IDS as string[]).includes(v ?? "");
@@ -55,7 +56,7 @@ function Call({ c }: { c: RunCall }) {
           {new Date(c.timestamp).toLocaleTimeString()}
         </time>
         <span className="font-medium text-foam">{c.stage}</span>
-        {isLane(c.provider) ? <ModelChip provider={c.provider} model={c.model} demo={!!c.mock} /> : <span className="text-sm text-mist">{c.provider ?? "unknown lane"}</span>}
+        {isLane(c.provider) ? <ModelChip provider={c.provider} model={c.model} demo={!!c.mock} openModel={(c as { open_model?: OpenModelId }).open_model} /> : <span className="text-sm text-mist">{c.provider ?? "unknown lane"}</span>}
         <span className="dt-num text-sm text-mist">{c.model}</span>
         <span className="dt-num text-sm text-mist">
           {c.prompt_id} v{c.prompt_version}

@@ -25,7 +25,7 @@ import type { CadPiece, ShapeProgram } from "@/lib/tank/types";
 import { decodeBase64, loadMesh } from "./meshes";
 import { partGhost } from "./parts";
 import { explodeLayout, finishMaterial, studioEnvironment, type Tone } from "./product";
-import { addLights, BED_PITCH, bedGrid, creaseLines, disposeGroup, frame, modelMaterial, parseStl, readPalette, shadowFloor, type Palette } from "./stage";
+import { addLights, BED_PITCH, bedGrid, contactShadow, creaseLines, disposeGroup, frame, modelMaterial, parseStl, readPalette, shadowFloor, studioSweep, type Palette } from "./stage";
 
 export interface ViewerModel {
   /** Stable name for this slot, for example the idea id. */
@@ -142,6 +142,7 @@ export default function Viewer({
     const scene = new THREE.Scene();
     scene.background = palette.background;
     const environment = studioEnvironment(renderer);
+    const sweep = studioSweep(palette.background); // the product look's backdrop
     const key = addLights(scene);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
@@ -174,6 +175,8 @@ export default function Viewer({
     const shells = { platform: finishMaterial("shell", "platform", accent), baseline: finishMaterial("shell", "baseline", accent) };
     const ghosts = new THREE.Group();
     scene.add(ghosts);
+    const contacts = new THREE.Group(); // a soft contact shadow under each model (product look)
+    scene.add(contacts);
     const lift = new THREE.Group(); // raises the pieces as they spread, so none goes through the floor
     const pieces = new THREE.Group();
     lift.add(pieces);
@@ -202,6 +205,8 @@ export default function Viewer({
     const applyLook = () => {
       const product = currentLook === "product";
       scene.environment = product ? environment : null;
+      scene.background = product ? sweep : palette.background;
+      contacts.visible = product && spreadTarget === 0;
       scene.environmentIntensity = 0.85;
       grid.visible = !product;
       (floor.material as THREE.ShadowMaterial).opacity = product ? 0.2 : 0.16;
@@ -299,6 +304,11 @@ export default function Viewer({
       box.makeEmpty();
       meshes.children.forEach((m) => box.expandByObject(m));
       if (box.isEmpty()) box.set(new THREE.Vector3(-60, -60, 0), new THREE.Vector3(60, 60, 80));
+      contacts.children.slice().forEach((old) => {
+        contacts.remove(old);
+        disposeGroup(old);
+      });
+      for (const m of meshes.children) contacts.add(contactShadow(new THREE.Box3().setFromObject(m)));
       const distance = frame(camera, box, controls.target, beds > 1 ? 1.05 : 0.92);
       controls.minDistance = distance * 0.25;
       controls.maxDistance = distance * 4;
@@ -597,6 +607,8 @@ export default function Viewer({
         const was = spreadTarget;
         spreadTarget = Math.max(0, Math.min(1, amount));
         if (spreadTarget > 0) controls.autoRotate = false;
+        contacts.visible = currentLook === "product" && spreadTarget === 0; // the pieces lift off the floor
+        dirty = true;
         if (!pieces.children.length) return;
         // Widen the view as the pieces spread; close in again when they come back together.
         if (Math.abs(was - spreadTarget) > 0.05 || (spreadTarget === 0) !== (was === 0)) flyTo(piecesBox(spreadTarget), spreadTarget > 0 ? 0.82 : 0.92);
@@ -645,6 +657,8 @@ export default function Viewer({
       disposeGroup(grid);
       disposeGroup(floor);
       disposeGroup(ghosts);
+      disposeGroup(contacts);
+      sweep.dispose();
       clearPieces();
       meshes.children.forEach((m) => m.traverse((o) => (o as THREE.Mesh).geometry?.dispose()));
       for (const m of [materials.platform, materials.baseline, shells.platform, shells.baseline]) m.dispose();

@@ -17,6 +17,7 @@ import { Panel } from "@/components/ui/panel";
 import { Ping, Sonar } from "@/components/ui/sonar";
 import CustomIndustries from "./CustomIndustries";
 import EarlierIdeas from "./EarlierIdeas";
+import OpenModelPicker, { OpenComparePanel } from "@/components/tank/OpenModelPicker";
 import IdeaGraph from "./IdeaGraph";
 import IdeaPanel from "./IdeaPanel";
 import { AddIndustryDialog, RemoveIndustryDialog } from "./IndustryDialogs";
@@ -29,6 +30,8 @@ export default function IdeasScreen() {
   const [panelError, setPanelError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<Industry | null>(null);
+  const [showCompare, setShowCompare] = useState(false);
+  const [compareError, setCompareError] = useState<string | null>(null);
 
   const locked = lockReason("generate", session);
   if (locked)
@@ -70,6 +73,16 @@ export default function IdeasScreen() {
     setRemoving(null);
     return run(`ideas:remove:${industry.id}`, { action: "remove_industry", industry: industry.id }, setError);
   };
+  const compare = () => {
+    setShowCompare(true);
+    return run("ideas:compare", { action: "compare_open" }, setCompareError);
+  };
+  const openWeight = (
+    <div className="space-y-4">
+      <OpenModelPicker allowCompare onCompare={compare} comparing={busy("ideas:compare")} />
+      {(showCompare || session.open_compare) && <OpenComparePanel result={session.open_compare ?? null} onRun={compare} running={busy("ideas:compare")} error={compareError} />}
+    </div>
+  );
   const shuffleIdeas = (industry: Industry) => run(`ideas:shuffle:${industry.id}`, { action: "shuffle_ideas", industry: industry.id }, setError);
   const augment = (idea: Idea, instruction: string) => run(`ideas:augment:${idea.id}`, { action: "augment", ideaId: idea.id, instruction }, setPanelError);
   const keep = async (idea: Idea) => {
@@ -93,6 +106,7 @@ export default function IdeasScreen() {
         <div className="dt-prose space-y-6">
           <h2 className="text-3xl">Four industries, three ideas in each.</h2>
           <p className="text-mist-hi">The industries are picked to fit your brief. Every idea is pushed through your what-if{session.brief?.provocation ? `, “${session.brief.provocation.title}”,` : ""} and a distant analogy.</p>
+          {openWeight}
           {busy("ideas:start") || busy("ideas:custom") ? (
             <Sonar label="Making your ideas" detail={live ? "The connected models are writing ideas for four industries. This can take a minute or two." : "Laying out four industries and their ideas."} className="items-start text-left" />
           ) : (
@@ -165,6 +179,8 @@ export default function IdeasScreen() {
           </p>
         )}
       </div>
+
+      {openWeight}
 
       {industries.length > 0 && (
         <div className={shufflingAll ? "pointer-events-none opacity-50" : undefined} aria-busy={shufflingAll}>
