@@ -26,12 +26,12 @@ test('constraints become a list whether written as lines, semicolons or sentence
 test('the brief is structured from the five answers and keeps Stage 2 choices when rebuilt', () => {
   const b = buildBrief(EXAMPLE_ANSWERS);
   assert.equal(b.constraints.length, 6);
-  assert.match(b.challenge, /^How might we design a new physical product for adults whose elderly parent lives alone/);
+  assert.match(b.challenge, /^How might we design a new physical product for busy working parents in city flats/);
   assert.equal(b.provocation, null);
   const again = buildBrief({ ...EXAMPLE_ANSWERS, budget: 'SGD 10' }, { ...b, provocation: EXAMPLE_CARDS[0] });
   assert.equal(again.budget, 'SGD 10');
   assert.equal(again.provocation.id, EXAMPLE_CARDS[0].id);
-  assert.ok(briefText(b).includes('Constraints:\n- No camera\n- No wearable'));
+  assert.ok(briefText(b).includes('Constraints:\n- The AI is the product'));
   assert.ok(composeChallenge({ target_user: '', problem: '' }).includes('[who it is for]'));
 });
 
@@ -121,7 +121,7 @@ test('overruling the panel needs a reason, and the comparison design must be a b
 
 test('the most typical baseline idea is the one nearest the baseline centre', () => {
   const s = fixtureSession('fx');
-  assert.equal(typicalBaseline(s).name, 'Smart Check-In Speaker');
+  assert.equal(typicalBaseline(s).name, 'AI Assistant Speaker');
   s.novelty = null;
   assert.equal(typicalBaseline(s).set, 'baseline');
 });

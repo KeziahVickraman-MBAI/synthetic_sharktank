@@ -85,10 +85,10 @@ test('the persona deck has at least 30 personas across six realms, with unique n
 
 test('the brief is read into short phrases in its own words', () => {
   const ex = briefSlots(buildBrief(EXAMPLE_ANSWERS));
-  assert.equal(ex.user, 'adults whose elderly parent lives alone in a flat across town');
-  assert.equal(ex.problem, "They cannot tell from afar whether their parent's day is going normally");
-  assert.equal(ex.place, "the parent's kitchen and living room");
-  assert.equal(ex.budget, 'First batch of 300 units for under SGD 12,000');
+  assert.equal(ex.user, 'busy working parents in city flats who already buy AI gadgets online');
+  assert.equal(ex.problem, 'Important family information is said out loud and then lost');
+  assert.equal(ex.place, 'the kitchen, the dining table');
+  assert.equal(ex.budget, 'First batch of 300 units for under SGD 25,000');
   assert.deepEqual(ex.constraints, buildBrief(EXAMPLE_ANSWERS).constraints);
   const bike = briefSlots(buildBrief(BIKE));
   assert.equal(bike.user, 'office workers who cycle to work in a rainy city');

@@ -205,13 +205,17 @@ export function calloutsFor(ranking: PanelRank[], novelty: MeasuredNovelty, cont
   const kept = ranking.filter((r) => r.idea_id !== controlId);
   const rows = kept.length ? kept : ranking;
   if (!rows.length) return [];
-  // `rows` is in ranked order and the comparison is strict, so a tie keeps the higher-ranked idea.
+  // `rows` is in ranked order. A tie goes to an idea not yet called out, so the three call-outs say
+  // three things when the scores allow it; otherwise it keeps the higher-ranked idea.
+  const used = new Set<string>();
   const best = (value: (r: PanelRank) => number | null): { idea_id: string; value: number } | null => {
     let top: { idea_id: string; value: number } | null = null;
     for (const r of rows) {
       const v = value(r);
-      if (v !== null && Number.isFinite(v) && (!top || v > top.value)) top = { idea_id: r.idea_id, value: v };
+      if (v === null || !Number.isFinite(v)) continue;
+      if (!top || v > top.value || (v === top.value && used.has(top.idea_id) && !used.has(r.idea_id))) top = { idea_id: r.idea_id, value: v };
     }
+    if (top) used.add(top.idea_id);
     return top;
   };
   const novel = best((r) => novelty?.points[r.idea_id]?.index ?? null);

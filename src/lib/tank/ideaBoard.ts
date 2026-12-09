@@ -1,4 +1,4 @@
-// Stage 3 (Ideas): ideas grouped by "industry" (an area of home life). This file is the pure part:
+// Stage 3 (Ideas): ideas grouped by "industry" (a kind of AI-native home device). This file is the pure part:
 // which four areas to show, which model lane writes which idea, what each model is asked, the
 // scripted sample answers, and how a result is written into the session (with a log event for
 // every step). The route (src/app/api/tank/ideas/route.ts) does the model calls around it.
@@ -224,7 +224,7 @@ export function augmentJob(s: TankSession, idea: Idea, instruction: string | nul
     promptId: PROMPT_AUGMENT,
     vars: {
       brief: briefText(s.brief!),
-      industry: industryById(idea.industry) ? industryLine(industryById(idea.industry)!) : "(any area of home life)",
+      industry: industryById(idea.industry) ? industryLine(industryById(idea.industry)!) : "(any kind of AI-native home device)",
       idea: `${ideaPromptText(idea)}${idea.analogy ? `\nAnalogy: ${idea.analogy}` : ""}`,
       instruction: instruction ?? NO_INSTRUCTION,
     },
@@ -265,17 +265,17 @@ export function sampleIdea(s: TankSession, industry: Industry, d: AnalogyDomain,
   const [l, w, h] = SAMPLE_DIMS[k % SAMPLE_DIMS.length];
   return {
     name: unique(`${d.demo.word} ${titleCase(thing)}`, taken),
-    pitch: `A small device for the ${thing} that learns what a normal day looks like for ${p.who}, built around ${d.demo.feature}.`,
+    pitch: `A small AI device for the ${thing} that understands what happens there and acts on it for ${p.who}, built around ${d.demo.feature}.`,
     description: [
-      `It serves ${lowerFirst(industry.name)}: it fixes to the ${thing} and senses how it is used, with no camera.`,
-      `A small model on the device learns the usual pattern and notices when a day is different, which goes to work on the problem in the brief: ${p.pain}.`,
+      `It belongs to ${lowerFirst(industry.name)}: it sits at the ${thing}, and it is always clear when it is listening or looking.`,
+      `A small model on the device understands what is said or done there and turns it into something useful, a summary, an answer or the next step, which goes to work on the problem in the brief: ${p.pain}.`,
       `The idea borrows from ${lowerFirst(d.name)}, where ${d.principle}. Here that becomes ${d.demo.feature}.`,
       b.provocation ? `It takes your what-if literally: ${clause(b.provocation.text)}.` : "",
       b.persona ? `${b.persona.name} would recognise it: ${clause(b.persona.lens)}.` : "",
     ]
       .filter(Boolean)
       .join(" "),
-    materials: ["Polypropylene housing in two parts", "Sensor and circuit board", `Moulded ${d.demo.word.toLowerCase()} part`],
+    materials: ["Polypropylene housing in two parts", "Microphone and AI chip on a circuit board", `Moulded ${d.demo.word.toLowerCase()} part`],
     length_mm: l,
     width_mm: w,
     height_mm: h,
@@ -293,8 +293,8 @@ export function sampleObvious(s: TankSession, industry: Industry, taken: readonl
   return {
     name: unique(product, taken),
     pitch: `A ${lowerFirst(product)} with a phone app, for ${p.who}.`,
-    description: `A compact device with a sensor, a speaker and a companion phone app. AI learns the household's usual pattern and sends an alert to the app when something looks unusual. It is aimed at the problem in the brief: ${p.pain}.`,
-    materials: ["ABS plastic housing", "Sensor and circuit board", "Power cable"],
+    description: `A compact device with a microphone, a speaker and a companion phone app. A cloud AI assistant answers questions and sends summaries and alerts to the app. It is aimed at the problem in the brief: ${p.pain}.`,
+    materials: ["ABS plastic housing", "Microphone, speaker and circuit board", "Power cable"],
     length_mm: 100,
     width_mm: 100,
     height_mm: 60,
@@ -302,7 +302,7 @@ export function sampleObvious(s: TankSession, industry: Industry, taken: readonl
   };
 }
 
-const DEFAULT_STEP = "it now explains each daily status in one plain sentence, so the family knows why a day was scored as it was";
+const DEFAULT_STEP = "it now says, in one plain sentence, what it understood and why it acted, so the family can trust it and correct it";
 
 /** The sample improved version: hand-written for a few example ideas, otherwise the same idea taken one step further. */
 export function sampleAugment(idea: Idea, instruction: string | null, taken: readonly string[]): AugmentOutput {

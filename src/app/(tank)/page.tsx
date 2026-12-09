@@ -57,12 +57,11 @@ export default function Landing() {
         {/* ---------- Hero ---------- */}
         <section className={`${WRAP} grid items-center gap-12 pt-12 pb-20 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:pt-24 lg:pb-28`}>
           <div>
-            <p className="dt-label">For e-commerce owners: AI-native hardware for the home</p>
+            <p className="dt-label">For business owners: AI-enabled hardware products</p>
             <h1 className="mt-4 text-[2.5rem] leading-[1.05] sm:text-6xl">Get past the obvious idea.</h1>
             <p className="mt-6 max-w-[34rem] text-lg text-mist-hi">
-              Ask any AI for a smart-home product idea and you get the average of everything it has read. Synthetic Shark Tank pushes your ideas away from that average, then measures
-              how far they got.
-            </p>
+              Ask any AI for a AI-enabled hardware product idea and you get the average of everything it has read. Synthetic Shark Tank pushes your ideas away from that average, then measures how far they got.
+              </p>
             <div className="mt-9">
               <EnterButtons />
             </div>
@@ -87,7 +86,7 @@ export default function Landing() {
               <p className="dt-label">The problem</p>
               <h2 className={`mt-3 ${H2}`}>Every model gives the same answer.</h2>
               <p className="mt-5 text-lg text-mist-hi">
-                A language model answers with what is most likely. Ask three different models for a device to look after an elderly parent and you get three check-in speakers. A better prompt
+                A language model answers with what is most likely. Ask three different models for an AI device that remembers what the family said and you get three voice recorders. A better prompt
                 does not fix this. What does is a process that makes the model, and you, explore a playful what-if on purpose, and then checks whether it worked.
               </p>
             </div>
@@ -124,7 +123,7 @@ export default function Landing() {
             </p>
             <div className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
               {TANK_SHARKS.map((sh) => (
-                <div key={sh.id}>
+                <div key={sh.id} className="dt-shark-host">
                   <SharkPortrait id={sh.id} size={96} />
                   <p className="mt-4 text-lg font-semibold text-foam">{sh.name}</p>
                   <p className={`text-sm font-medium ${sh.contrarian ? "text-coral" : "text-mist-hi"}`}>{sh.role}</p>

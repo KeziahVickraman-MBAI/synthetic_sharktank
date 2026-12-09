@@ -18,7 +18,7 @@ import { Ping, Sonar } from "@/components/ui/sonar";
 import IdeaGraph from "./IdeaGraph";
 import IdeaPanel from "./IdeaPanel";
 
-const INTRO = "Your ideas, grouped by industry: the area of home life each one serves. Each industry also shows the obvious answer, in grey, so you can see how far your ideas have moved.";
+const INTRO = "Your ideas, grouped by industry: the kind of AI-native device each one is, like an AI note-taker or an AI translator. Each industry also shows the obvious answer, in grey, so you can see how far your ideas have moved.";
 
 export default function IdeasScreen() {
   const { session, call, act, busy, busyKeys } = useTank();

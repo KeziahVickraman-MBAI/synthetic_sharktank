@@ -88,7 +88,7 @@ test('a twist not yet used in the session is preferred', () => {
 test('seeds: the most novel platform idea of each model lane', () => {
   const s = fixtureSession('fx');
   for (const i of s.ideas) Object.assign(i, { planted: false, seed: false });
-  assert.deepEqual(pickSeeds(s).map((i) => i.name), ['Routine Music Box', 'Day Abacus', 'Day Signal Post']);
+  assert.deepEqual(pickSeeds(s).map((i) => i.name), ['Wonder Jar', 'Promise Knot', 'Handover Bowl']);
   assert.ok(pickSeeds(s).every((i) => i.set === 'platform' && i.op === 'generate'));
 });
 
@@ -96,7 +96,7 @@ test('seeds: the first idea of each lane while novelty is not measured', () => {
   const s = fixtureSession('fx');
   for (const i of s.ideas) Object.assign(i, { planted: false, seed: false });
   s.novelty = null;
-  assert.deepEqual(pickSeeds(s).map((i) => i.name), ['Kettle Keel', 'Pipe Thread Clip', 'Day Signal Post']);
+  assert.deepEqual(pickSeeds(s).map((i) => i.name), ['Echo Card', 'Promise Knot', 'Handover Bowl']);
 });
 
 test('seeds: one lane gives its top three, two lanes give one each plus the next most novel', () => {
@@ -104,9 +104,9 @@ test('seeds: one lane gives its top three, two lanes give one each plus the next
   for (const i of s.ideas) Object.assign(i, { planted: false, seed: false });
   const all = s.ideas;
   s.ideas = all.filter((i) => i.provider === 'claude');
-  assert.deepEqual(pickSeeds(s).map((i) => i.name), ['Routine Music Box', 'Kettle Keel', 'Curtain Sundial']);
+  assert.deepEqual(pickSeeds(s).map((i) => i.name), ['Wonder Jar', 'Echo Card', 'Turntable Planner']);
   s.ideas = all.filter((i) => i.provider !== 'gpt');
-  assert.deepEqual(pickSeeds(s).map((i) => i.name), ['Routine Music Box', 'Day Signal Post', 'Kettle Keel']);
+  assert.deepEqual(pickSeeds(s).map((i) => i.name), ['Wonder Jar', 'Handover Bowl', 'Echo Card']);
   s.ideas = all.filter((i) => i.set === 'baseline');
   assert.deepEqual(pickSeeds(s), []);
 });
@@ -204,7 +204,7 @@ test('the check wants exactly three ideas, different names and dimensions from 5
   const ok = { ideas: EXAMPLE_PLATFORM.claude };
   assert.equal(G.checkIdeas(ok), null);
   assert.match(G.checkIdeas({ ideas: ok.ideas.slice(0, 2) }), /exactly 3 ideas \(you returned 2\)/);
-  assert.match(G.checkIdeas({ ideas: [ok.ideas[0], ok.ideas[1], { ...ok.ideas[2], name: ' kettle KEEL ' }] }), /different name/);
+  assert.match(G.checkIdeas({ ideas: [ok.ideas[0], ok.ideas[1], { ...ok.ideas[2], name: ' echo CARD ' }] }), /different name/);
   assert.match(G.checkIdeas({ ideas: [ok.ideas[0], ok.ideas[1], { ...ok.ideas[2], height_mm: 2 }] }), /between 5 and 2000/);
   assert.match(G.checkIdeas({ ideas: [ok.ideas[0], ok.ideas[1], { ...ok.ideas[2], length_mm: 2500 }] }), /between 5 and 2000/);
   // A new idea may not reuse a name already in the session (two "GearDryer" ideas appeared in a live run).
@@ -254,7 +254,7 @@ test('the example session returns the hand-written ideas, with the domains that 
     assert.deepEqual(domains.map((d) => d.name), G.EXAMPLE_DOMAINS[provider]);
     assert.deepEqual(G.demoIdeas(s, provider, 'platform', domains).ideas.map((i) => i.name), EXAMPLE_PLATFORM[provider].map((i) => i.name));
   }
-  assert.equal(G.demoIdeas(s, 'open', 'baseline', []).ideas[0].name, 'Smart Check-In Speaker');
+  assert.equal(G.demoIdeas(s, 'open', 'baseline', []).ideas[0].name, 'AI Assistant Speaker');
 });
 
 test('for any other brief the demo ideas are built from the brief itself and satisfy the schemas', () => {
@@ -276,7 +276,7 @@ test('for any other brief the demo ideas are built from the brief itself and sat
     ideas(plat).forEach((i, k) => {
       const domain = plat.analogy_domains[k];
       assert.ok(i.analogy.toLowerCase().includes(domain.toLowerCase()), `${i.name} borrows from ${domain}`);
-      assert.ok(/what-if literally: design it for a polar hut/.test(i.description) && /A 1920s toymaker would recognise it/.test(i.description));
+      assert.ok(/what-if literally: design it for a ship's bridge/.test(i.description) && /A 1920s toymaker would recognise it/.test(i.description));
     });
   }
   assert.equal(names.size, 18, 'eighteen different names');
@@ -306,7 +306,7 @@ function exampleRun() {
 
 test('tree requests are checked before any model is called', () => {
   const { s, by } = exampleRun();
-  const keel = by('Kettle Keel').id;
+  const keel = by('Echo Card').id;
   assert.throws(() => T.parseTree({ action: 'seed' }), /session id/);
   assert.throws(() => T.parseTree({ id: 't', action: 'graft' }), /Unknown tree action/);
   assert.throws(() => T.parseTree({ id: 't', action: 'iterate', ideaId: keel }), /at least 3 characters/);
@@ -333,12 +333,12 @@ test('a rule-break card is resolved from the session by id, or accepted in full'
 
 test('iterate with a typed change: a human-driven branch, planted under its parent', { skip: 'The Idea Tree is retired from the journey. Its scripted sample branches (src/lib/tank/demo/branches.ts) are still written for the old example ideas.' }, () => {
   const { s, by } = exampleRun();
-  const { plan, added } = grow(s, { action: 'iterate', ideaId: by('Kettle Keel').id, instruction: 'Make it work for two herbs side by side.' });
+  const { plan, added } = grow(s, { action: 'iterate', ideaId: by('Echo Card').id, instruction: 'Make it work for two herbs side by side.' });
   assert.deepEqual(plan.providers, ['claude'], 'defaults to the lane that wrote the parent');
   const [idea] = added;
   assert.equal(idea.name, 'Twin Keel Planter');
   assert.deepEqual([idea.set, idea.op, idea.driver, idea.provider, idea.planted, idea.seed, idea.card], ['platform', 'iterate', 'human', 'claude', true, false, null]);
-  assert.deepEqual(idea.parents, [by('Kettle Keel').id]);
+  assert.deepEqual(idea.parents, [by('Echo Card').id]);
   assert.equal(idea.instruction, 'Make it work for two herbs side by side.');
   assert.ok(idea.change);
   assert.deepEqual([s.events.at(-1).type, s.events.at(-1).detail.driven_by, s.events.at(-1).detail.idea], ['branch_grown', 'Human edit', 'Twin Keel Planter']);
@@ -346,7 +346,7 @@ test('iterate with a typed change: a human-driven branch, planted under its pare
   for (const key of ['brief', 'parent', 'lineage', 'siblings', 'change']) assert.ok(plan.vars[key]);
   assert.match(plan.vars.change, /The person's instruction: Make it work for two herbs/);
   // The same request again grows something new, and the model is told what already exists.
-  const second = grow(s, { action: 'iterate', ideaId: by('Kettle Keel').id, instruction: 'Make it work for two herbs side by side.' });
+  const second = grow(s, { action: 'iterate', ideaId: by('Echo Card').id, instruction: 'Make it work for two herbs side by side.' });
   assert.notEqual(second.added[0].name, 'Twin Keel Planter');
   assert.match(second.plan.vars.siblings, /Twin Keel Planter/);
   assert.match(second.added[0].pitch + second.added[0].change, /two/);
@@ -354,22 +354,22 @@ test('iterate with a typed change: a human-driven branch, planted under its pare
 
 test('iterate with a rule-break card: driven by the card, which is stored on the branch', { skip: 'The Idea Tree is retired from the journey. Its scripted sample branches (src/lib/tank/demo/branches.ts) are still written for the old example ideas.' }, () => {
   const { s, by } = exampleRun();
-  const { plan, added } = grow(s, { action: 'iterate', ideaId: by('Kettle Keel').id, card: { id: 'ex-environment' } });
+  const { plan, added } = grow(s, { action: 'iterate', ideaId: by('Echo Card').id, card: { id: 'ex-environment' } });
   assert.deepEqual([added[0].name, added[0].driver, added[0].card.id, added[0].instruction], ['Gimbal Herb Cradle', 'rulebreak', 'ex-environment', null]);
   assert.match(plan.vars.change, /Rule-break card "Use it somewhere absurd"/);
-  const both = grow(s, { action: 'iterate', ideaId: by('Day Signal Post').id, card: 'ex-environment', instruction: 'and make it smaller' });
+  const both = grow(s, { action: 'iterate', ideaId: by('Kitchen Relay').id, card: 'ex-environment', instruction: 'and make it smaller' });
   assert.deepEqual([both.added[0].driver, both.added[0].instruction, both.added[0].provider], ['rulebreak', 'and make it smaller', 'open']);
 });
 
 test('several lanes give several different children, and a typed change shows up in each', () => {
   const { s, by } = exampleRun();
-  const { added } = grow(s, { action: 'iterate', ideaId: by('Routine Music Box').id, instruction: 'Make it from cork and brass.', providers: ['claude', 'gpt', 'open', 'gpt'] });
+  const { added } = grow(s, { action: 'iterate', ideaId: by('Turntable Planner').id, instruction: 'Make it from cork and brass.', providers: ['claude', 'gpt', 'open', 'gpt'] });
   assert.deepEqual(added.map((i) => i.provider), ['claude', 'gpt', 'open']);
   assert.equal(new Set(added.map((i) => i.name)).size, 3);
   assert.equal(new Set(added.map((i) => i.description)).size, 3);
   assert.equal(new Set(added.map((i) => `${i.dimensions.length_mm}x${i.dimensions.width_mm}x${i.dimensions.height_mm}`)).size, 3);
   for (const i of added) {
-    assert.ok(/make it from cork and brass/.test(i.pitch) && /cork and brass/.test(i.description) && /Routine Music Box/.test(i.description) && /Changed for this branch/.test(i.form), i.name);
+    assert.ok(/make it from cork and brass/.test(i.pitch) && /cork and brass/.test(i.description) && /Turntable Planner/.test(i.description) && /Changed for this branch/.test(i.form), i.name);
     for (const field of [i.pitch, i.description, i.form, i.change]) sensible(field);
     assert.ok(i.name.split(' ').length <= 4);
   }
@@ -377,7 +377,7 @@ test('several lanes give several different children, and a typed change shows up
 
 test('mutate: the platform picks a twist, the branch is model-driven and repeated clicks differ', { skip: 'The Idea Tree is retired from the journey. Its scripted sample branches (src/lib/tank/demo/branches.ts) are still written for the old example ideas.' }, () => {
   const { s, by } = exampleRun();
-  const pods = by('Pipe Thread Clip');
+  const pods = by('Promise Knot');
   const first = grow(s, { action: 'mutate', ideaId: pods.id });
   assert.deepEqual([first.added[0].name, first.added[0].op, first.added[0].driver, first.added[0].instruction], ['Chime Pods', 'mutate', 'model', 'It must also make a sound.']);
   assert.match(first.plan.vars.change, /random wild twist.*It must also make a sound\./);
@@ -391,13 +391,13 @@ test('mutate: the platform picks a twist, the branch is model-driven and repeate
   }
   assert.equal(new Set(s.ideas.map((i) => i.name)).size, s.ideas.length, 'every idea has its own name');
   // The Kettle Keel has two hand-written mutations; "sound" is already used in this session, so "float" comes first.
-  assert.equal(grow(s, { action: 'mutate', ideaId: by('Kettle Keel').id }).added[0].name, 'Harbour Keel Pot');
-  assert.equal(grow(s, { action: 'mutate', ideaId: by('Kettle Keel').id }).added[0].name, 'Bell Keel Pot');
+  assert.equal(grow(s, { action: 'mutate', ideaId: by('Echo Card').id }).added[0].name, 'Harbour Keel Pot');
+  assert.equal(grow(s, { action: 'mutate', ideaId: by('Echo Card').id }).added[0].name, 'Bell Keel Pot');
 });
 
 test('merge: one human-driven hybrid with both parents; a repeat gives a different hybrid', { skip: 'The Idea Tree is retired from the journey. Its scripted sample branches (src/lib/tank/demo/branches.ts) are still written for the old example ideas.' }, () => {
   const { s, by } = exampleRun();
-  const [a, b] = [by('Kettle Keel'), by('Day Signal Post')];
+  const [a, b] = [by('Echo Card'), by('Kitchen Relay')];
   const { plan, added } = grow(s, { action: 'merge', ideaId: a.id, otherId: b.id, note: 'Blend the two warnings into one object.' });
   assert.deepEqual([added[0].name, added[0].op, added[0].driver, added[0].planted, added[0].instruction], ['Signal Keel', 'merge', 'human', true, 'Blend the two warnings into one object.']);
   assert.deepEqual(added[0].parents, [a.id, b.id]);
@@ -408,7 +408,7 @@ test('merge: one human-driven hybrid with both parents; a repeat gives a differe
   assert.ok(/Kettle Keel/.test(again.description) && /Day Signal Post/.test(again.description));
   const third = grow(s, { action: 'merge', ideaId: b.id, otherId: a.id, provider: 'gpt' }).added[0];
   assert.notEqual(third.name, again.name);
-  for (const pair of [['Kettle Keel', 'Pipe Thread Clip'], ['Day Signal Post', 'Pipe Thread Clip']]) {
+  for (const pair of [['Echo Card', 'Promise Knot'], ['Kitchen Relay', 'Promise Knot']]) {
     const hybrid = demoMerge(by(pair[0]), by(pair[1]), null, 'claude', []);
     assert.ok(['Listing Pods', 'Flag Pods'].includes(hybrid.name));
     BranchIdeaOutput.parse(hybrid);
@@ -417,14 +417,14 @@ test('merge: one human-driven hybrid with both parents; a repeat gives a differe
 
 test('any idea can be a parent: an unplanted or pruned one joins the tree and nothing is lost', { skip: 'The Idea Tree is retired from the journey. Its scripted sample branches (src/lib/tank/demo/branches.ts) are still written for the old example ideas.' }, () => {
   const { s, by } = exampleRun();
-  const base = by('Smart Check-In Speaker');
+  const base = by('AI Assistant Speaker');
   const before = s.ideas.length;
   const { added } = grow(s, { action: 'mutate', ideaId: base.id });
   assert.deepEqual([base.planted, base.seed, added[0].set, added[0].provider], [true, true, 'platform', 'open']);
-  by('Day Signal Post').pruned = true;
-  const child = grow(s, { action: 'iterate', ideaId: by('Day Signal Post').id, instruction: 'show overwatering too' }).added[0];
+  by('Kitchen Relay').pruned = true;
+  const child = grow(s, { action: 'iterate', ideaId: by('Kitchen Relay').id, instruction: 'show overwatering too' }).added[0];
   assert.equal(child.name, 'Three-Aspect Pot');
-  assert.ok(by('Day Signal Post').pruned, 'the parent stays pruned');
+  assert.ok(by('Kitchen Relay').pruned, 'the parent stays pruned');
   const grandchild = grow(s, { action: 'iterate', ideaId: child.id, instruction: 'make it hang from a hook' }).added[0];
   assert.deepEqual(grandchild.parents, [child.id]);
   assert.equal(s.ideas.length, before + 3);
@@ -437,21 +437,21 @@ test('any idea can be a parent: an unplanted or pruned one joins the tree and no
 test('in a live session a branch uses the parent lane only if it is connected, and a model reply must be a real change', () => {
   const { s, by } = exampleRun();
   s.mode = 'live';
-  const keel = by('Kettle Keel');
+  const keel = by('Echo Card');
   const plan = T.planBranch(s, T.parseTree({ id: 't', action: 'iterate', ideaId: keel.id, instruction: 'make it taller' }), { usable: ['open'] });
   assert.deepEqual(plan.providers, [], 'the route then picks a connected lane');
-  assert.deepEqual(T.planBranch(s, T.parseTree({ id: 't', action: 'iterate', ideaId: by('Day Signal Post').id, instruction: 'make it taller' }), { usable: ['open'] }).providers, ['open']);
+  assert.deepEqual(T.planBranch(s, T.parseTree({ id: 't', action: 'iterate', ideaId: by('Kitchen Relay').id, instruction: 'make it taller' }), { usable: ['open'] }).providers, ['open']);
   assert.deepEqual(T.planBranch(s, T.parseTree({ id: 't', action: 'mutate', ideaId: keel.id, providers: ['gpt', 'open'] }), { usable: ['open'] }).providers, ['gpt', 'open']);
   const reply = { ...demoBranches({ op: 'iterate', parent: keel, instruction: 'make it taller', card: null, twist: null, taken: [] }, ['claude']).claude };
   assert.equal(plan.check(reply), null);
-  assert.match(plan.check({ ...reply, name: 'kettle keel' }), /not the parent's name/);
-  assert.match(plan.check({ ...reply, name: 'Pipe Thread Clip' }), /already taken/);
+  assert.match(plan.check({ ...reply, name: 'echo card' }), /not the parent's name/);
+  assert.match(plan.check({ ...reply, name: 'Promise Knot' }), /already taken/);
   assert.match(plan.check({ ...reply, width_mm: 3 }), /between 5 and 2000/);
   assert.match(plan.check({ ...reply, change: '' }), /what changed/);
   for (const id of ['tank_iterate', 'tank_merge']) {
     const file = fs.readFileSync(`${__dirname}/../prompts/${id}.v1.0.md`, 'utf8');
     const wanted = [...new Set([...file.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]))].sort();
-    const vars = id === 'tank_iterate' ? plan.vars : T.planBranch(s, T.parseTree({ id: 't', action: 'merge', ideaId: keel.id, otherId: by('Day Signal Post').id }), USABLE).vars;
+    const vars = id === 'tank_iterate' ? plan.vars : T.planBranch(s, T.parseTree({ id: 't', action: 'merge', ideaId: keel.id, otherId: by('Kitchen Relay').id }), USABLE).vars;
     assert.deepEqual(wanted, Object.keys(vars).sort(), id);
   }
 });

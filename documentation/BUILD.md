@@ -305,8 +305,9 @@ The Plan page (route segment `report`); `src/components/tank/report/**`; `src/li
 
 ## 7. Demo mode and the example brief
 
-- `session.mode === "demo"`: every model lane returns scripted answers. The example brief (adult children
-  looking after an elderly parent who lives alone) has hand-written ideas in `src/lib/tank/demo/example.ts`:
+- `session.mode === "demo"`: every model lane returns scripted answers. The example brief (busy working
+  parents whose family information is said out loud and then lost: an AI-native device in the vein of
+  the Plaud NotePin) has hand-written ideas in `src/lib/tank/demo/example.ts`:
   four industries with three ideas and one obvious answer each (`EXAMPLE_BY_INDUSTRY`) and three scripted
   augments. For any other brief, industry or shuffle, sample answers are built from the brief's own words.
 - A session is `live` when at least one provider is connected and the user starts a live run.

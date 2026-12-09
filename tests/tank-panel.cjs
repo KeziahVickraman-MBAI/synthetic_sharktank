@@ -204,9 +204,12 @@ test('the call-outs on a known panel: most novel, most practical, most integrate
   assert.deepEqual(calloutsFor(ranking, null, 'k').map((c) => c.id), ['most_practical', 'most_integrated'], 'most novel needs a measurement');
   assert.deepEqual(calloutsFor(rankPanel([evs[3]], ['k']), novelty, 'k').map((c) => c.idea_id), ['k', 'k', 'k'], 'a control judged alone is all there is');
   assert.deepEqual(calloutsFor([], novelty), []);
-  // A tie goes to the idea ranked higher.
+  // A tie goes to the idea ranked higher...
   const tied = rankPanel([ev('parks', 'x', [9, 7, 7]), ev('parks', 'y', [7, 7, 7])], ['y', 'x']);
   assert.equal(calloutsFor(tied, null).find((c) => c.id === 'most_practical').idea_id, 'x');
+  // ...unless that idea already has a call-out: then the tie goes to one that has none.
+  const spread = { points: { x: { index: 80 }, y: { index: 50 } } };
+  assert.deepEqual(calloutsFor(tied, spread).map((c) => c.idea_id), ['x', 'y', 'x']);
 
   // The helper the Plan screen uses: the same three, with the idea and the number in words.
   const s = { ideas: ['a', 'b', 'c', 'k'].map((id) => ({ id, name: `Idea ${id.toUpperCase()}` })), novelty, panel: { option_ids: ['a', 'b', 'c', 'k'], control_id: 'k', evaluations: evs, ranking, splits: [], callouts: calloutsFor(ranking, novelty, 'k'), lens_count: 3, recommendation: { idea_id: ranking[0].idea_id, rationale: 'r' } } };

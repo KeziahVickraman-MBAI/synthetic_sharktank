@@ -1,6 +1,8 @@
-// Stage 3 (Ideas): the "industries" an idea can be made for. Here an industry is an area of home
-// life that an AI-native device could serve. A session shows four at a time, picked to fit the
-// brief (src/lib/tank/ideaBoard.ts); "Shuffle industries" swaps in four others.
+// Stage 3 (Ideas): the "industries" an idea can be made for. Here an industry is a kind of
+// AI-native home device: hardware whose main job is done by AI (it listens, sees, understands,
+// summarises, translates or talks), as the Plaud NotePin is for notes. Each one names a familiar
+// product so the owner knows the shelf it would sit on. A session shows four at a time, picked to
+// fit the brief (src/lib/tank/ideaBoard.ts); "Shuffle industries" swaps in four others.
 // Pure data: safe on the server, in the browser and in tests.
 
 export interface Industry {
@@ -26,26 +28,26 @@ const i = (id: string, name: string, description: string, icon: string, keywords
 });
 
 export const INDUSTRIES: Industry[] = [
-  i("elder-care", "Looking after elderly relatives", "Knowing an older relative is safe and well, without watching them.", "HeartHandshake", "elderly parent parents grandparent senior seniors ageing aging alone carer caring relative", "Check-In Speaker", ["armchair", "hallway", "front door"]),
-  i("kitchen", "Kitchen and cooking", "Preparing, cooking and storing food, and the routines around meals.", "CookingPot", "kitchen cook cooking meal meals food kettle fridge stove tea breakfast", "Smart Kitchen Scale", ["kettle", "fridge door", "cupboard"]),
-  i("bathroom", "Bathroom", "Washing, bathing and the room where most falls at home happen.", "Bath", "bathroom shower bath toilet wash fall falls slip steam", "Smart Bathroom Scale", ["shower", "towel rail", "basin"]),
-  i("energy", "Energy and utilities", "Power, water and light: what the home uses, and when.", "Zap", "energy power electricity socket plug water bill utility utilities appliance light routine", "Smart Plug", ["wall socket", "water pipe", "light switch"]),
-  i("sleep", "Sleep", "Falling asleep, staying asleep and waking well.", "BedDouble", "sleep asleep bed bedroom night wake waking nap tired insomnia", "Sleep Tracker Pad", ["bedside table", "bed frame", "curtain"]),
-  i("child-safety", "Child safety", "Keeping babies and young children safe at home.", "Baby", "child children baby toddler toddlers kid kids nursery cot infant", "Smart Baby Monitor", ["cot", "stair gate", "drawer"]),
-  i("pets", "Pets", "Feeding, exercising and understanding animals that share the home.", "PawPrint", "pet pets dog dogs cat cats animal litter leash", "Smart Pet Feeder", ["food bowl", "pet bed", "back door"]),
-  i("security", "Security and access", "Who comes and goes, and what is locked, open or left on.", "KeyRound", "security lock door doors key keys entry visitor delivery parcel burglar intruder", "Smart Doorbell", ["front door", "letterbox", "window latch"]),
-  i("cleaning", "Cleaning", "Keeping floors, surfaces and clutter under control.", "SprayCan", "clean cleaning dust floor mess tidy vacuum mop clutter", "Robot Vacuum", ["broom cupboard", "doormat", "worktop"]),
-  i("air-water", "Air and water", "The air people breathe and the water they drink at home.", "Droplets", "air water humidity humid damp mould mold haze filter tap drink ventilation", "Smart Air Purifier", ["window", "kitchen tap", "ceiling vent"]),
-  i("fitness", "Fitness and recovery", "Exercise, stretching and recovering at home.", "Dumbbell", "fitness exercise workout gym yoga stretch recovery physio strength posture", "Smart Fitness Mirror", ["exercise mat", "door frame", "water bottle"]),
-  i("home-office", "Home office", "Working, studying and concentrating at home.", "Laptop", "office work working desk study studying remote focus meeting meetings homework", "Smart Desk Lamp", ["desk", "chair", "bookshelf"]),
-  i("accessibility", "Accessibility", "Making the home easier to use for people with limited sight, hearing, grip or movement.", "Accessibility", "accessibility disabled disability wheelchair blind deaf hearing sight mobility grip arthritis", "Voice Remote", ["door handle", "light switch", "handrail"]),
-  i("laundry", "Laundry", "Washing, drying and looking after clothes.", "WashingMachine", "laundry clothes washing drying dryer iron ironing wardrobe", "Smart Laundry Sensor", ["washing machine", "drying rack", "wardrobe rail"]),
-  i("health", "Health at home", "Medicine, measurements and small signs of illness, between visits to a doctor.", "HeartPulse", "health medicine medication pill pills blood pressure illness doctor clinic chronic", "Smart Pill Dispenser", ["medicine cabinet", "bedside table", "mirror"]),
-  i("living-room", "Living room and family time", "Where the household rests, talks and spends time together.", "Sofa", "family living television tv sofa lonely loneliness together company call calls visit", "Smart Photo Frame", ["sofa", "television", "coffee table"]),
+  i("voice-memory", "AI voice notes and memory", "Devices that catch what is said at home and turn it into notes, summaries and reminders, like the Plaud NotePin.", "Mic", "voice note notes record recording recorder conversation conversations said spoken say talk memory remember forget forgotten lost transcribe transcript summary summarise summarize doctor instructions", "AI Voice Recorder", ["fridge door", "dining table", "front door"]),
+  i("family-organiser", "AI family organisers", "Calendars, lists and chores that organise themselves from what the family says, like an AI wall calendar.", "CalendarDays", "family families parents busy schedule schedules calendar plan plans planning list lists chore chores errands school pick-up pickup appointment appointments organise organize promise promised", "AI Family Calendar Display", ["fridge door", "school-bag hook", "kitchen wall"]),
+  i("kids-learning", "AI for children's learning and play", "Screen-free storytellers, tutors and companions for children, like an AI story speaker.", "Blocks", "child children kid kids toddler toddlers son daughter bedtime story stories learn learning homework reading school play toy toys curious questions", "AI Storytelling Speaker", ["bookshelf", "desk", "bedside table"]),
+  i("language", "AI translation and languages", "Help across languages at home, with grandparents, helpers or a child learning, like AI translator earbuds.", "Languages", "language languages translate translation translator dialect dialects mandarin chinese malay tamil english hokkien cantonese grandparent grandparents helper helpers foreign", "AI Translator Device", ["dining table", "kitchen counter", "desk"]),
+  i("kitchen", "AI in the kitchen", "Cooking help that sees, weighs or listens, like an AI recipe display or a camera thermometer.", "CookingPot", "kitchen cook cooking meal meals food recipe recipes fridge groceries grocery dinner lunch breakfast diet", "AI Recipe Display", ["stove top", "fridge shelf", "chopping board"]),
+  i("companions", "AI companions and home robots", "Devices with a personality that keep someone company or help around the home, like a desk robot or a robot pet.", "Bot", "companion companions company lonely loneliness alone robot robots chat friend pet-like elderly grandparent personality", "AI Companion Robot", ["sofa", "desk", "bedside table"]),
+  i("vision", "AI cameras that understand", "Cameras whose model names what they see and says only what matters, like an AI bird feeder.", "ScanEye", "camera cameras see seeing vision watch spot spotted recognise recognize identify photo photos balcony window bird birds", "AI Smart Camera", ["window", "balcony rail", "shelf"]),
+  i("sleep", "AI sleep and calm", "Devices that learn how a household sleeps and winds down, like an AI sunrise alarm.", "BedDouble", "sleep asleep bed bedroom night wake waking nap tired insomnia calm stress relax rest snore snoring", "AI Sleep Tracker", ["bedside table", "pillow", "headboard"]),
+  i("health", "AI health at home", "Making sense of medicines, measurements and symptoms between visits to the doctor.", "HeartPulse", "health medicine medicines medication pill pills blood pressure illness sick doctor doctors clinic chronic symptoms caregiver carer", "AI Health Monitor", ["medicine cabinet", "bedside table", "bathroom mirror"]),
+  i("pets", "AI for pets", "Feeders, cameras and toys that understand animals, like an AI pet camera.", "PawPrint", "pet pets dog dogs cat cats puppy kitten animal animals feed feeding bark barking", "AI Pet Camera", ["food bowl", "pet bed", "back door"]),
+  i("security", "AI security and visitors", "Doors and cameras that recognise who is there and what is happening, like an AI video doorbell.", "KeyRound", "security safe safety lock door doors key keys entry visitor visitors delivery deliveries parcel parcels intruder", "AI Video Doorbell", ["front door", "letterbox", "gate"]),
+  i("energy", "AI energy and comfort", "Devices that learn how the home uses power, cooling and light, like an AI thermostat.", "Zap", "energy power electricity bill bills aircon air-con cooling heating fan light lights utility utilities save saving", "AI Smart Thermostat", ["wall socket", "aircon remote", "light switch"]),
+  i("work-from-home", "AI for working from home", "Meeting capture, focus and desk help for people who work from home, like an AI meeting speakerphone.", "Laptop", "work working office desk remote meeting meetings call calls focus study studying email emails zoom", "AI Meeting Speakerphone", ["desk", "monitor stand", "door handle"]),
+  i("accessibility", "AI accessibility", "Seeing, hearing and reading help for people with limited sight, hearing or memory, like AI glasses that read aloud.", "Accessibility", "accessibility disabled disability blind sight vision-impaired deaf hearing memory dementia read reading aloud elderly", "AI Reading Assistant", ["front door", "kitchen counter", "armchair"]),
+  i("memories", "AI photos and family memories", "Frames, albums and keepsakes that sort and tell the family's story, like an AI photo frame.", "Images", "photo photos picture pictures memory memories album albums frame family history story stories grandparent grandparents keepsake", "AI Photo Frame", ["living-room shelf", "hallway wall", "bedside table"]),
+  i("fitness", "AI fitness and coaching", "Coaching at home that counts, corrects and encourages, like an AI fitness mirror.", "Dumbbell", "fitness exercise workout gym yoga stretch recovery physio strength posture run running coach coaching", "AI Fitness Mirror", ["exercise mat", "door frame", "water bottle"]),
 ];
 
 export const industryById = (id: string | null | undefined) => INDUSTRIES.find((x) => x.id === id) ?? null;
 /** The four areas shown first for the example brief, in screen order. They match the hand-written sample ideas. */
-export const EXAMPLE_INDUSTRY_IDS = ["elder-care", "kitchen", "bathroom", "energy"];
+export const EXAMPLE_INDUSTRY_IDS = ["voice-memory", "family-organiser", "kids-learning", "language"];
 export const INDUSTRIES_SHOWN = 4;
 export const IDEAS_PER_INDUSTRY = 3;

@@ -128,6 +128,9 @@ const CLAIM = /falls?\b(?= detection| alert|,| and| or|\.)|detects? a fall|fall 
 // The buyer an idea names, most specific first, in words a Shark can say back.
 const WHO: Found[] = [
   [/new parents/, "new parents"],
+  [/domestic helper|\bthe helper\b/, "families with a domestic helper"],
+  [/grandchild(ren)?/, "families where grandparents and grandchildren share a table"],
+  [/working parents|busy parents/, "busy working parents"],
   [/renters|tenants/, "renters"],
   [/students/, "students"],
   [/flatmates|roommates|housemates/, "people who share a flat"],
@@ -138,16 +141,17 @@ const WHO: Found[] = [
   [/carers|caregivers/, "carers"],
   [/adult child|grown-up child|parent's (tea|kettle|home|pipe)|elderly parent|ageing parent|aging parent|grandparents|older (adults|people|relatives|parents)|elderly|seniors/, "adult children looking out for an older parent"],
   [/bab(y|ies)|toddlers?/, "parents of small children"],
-  [/children|kids|teenagers/, "families with children"],
+  [/\bchild(ren)?\b|\bchild's\b|kids|teenagers/, "families with children"],
   [/\bpets?\b|\bdogs?\b|\bcats?\b/, "pet owners"],
   [/gardeners/, "gardeners"],
+  [/\bfamil(y|ies)\b|household/, "busy families"],
 ];
 // "no camera, microphone or wearable": the negation covers the whole list.
 const NEGATABLE = "cameras?|microphones?|mics?|wearables?|cloud|subscriptions?|apps?|batter(?:y|ies)|wi-?fi|internet|accounts?|screens?|drilling|wiring|routers?|passwords?";
 const NEGATED = new RegExp(`\\b(?:no|not|without|never|nothing to|needs no|has no)\\s+(?:[\\w-]+\\s+){0,2}?(?:${NEGATABLE})(?:,?\\s+(?:or|and|nor)?\\s*(?:${NEGATABLE}))*\\b`, "g");
 const PROBLEM = /forget|forgot|waste|spoil|\bmiss(ed|es|ing)?\b|worr|\blost\b|\blate\b|spill|mess|leak|\balone\b|quiet day|too quiet|unusual|not normal|no answer|unanswered|\bfire\b|\bfalls?\b|outage/;
 // An everyday thing the idea attaches to, which an existing maker could build the trick into.
-const HOST = /kettle|fridge|stove|rice cooker|cooker|lock|bulb|vent|thermostat|toilet|shower head|pillow|mattress|toothbrush|kettle/;
+const HOST = /kettle|fridge|stove|rice cooker|cooker|lock|bulb|vent|thermostat|toilet|shower head|pillow|mattress|toothbrush|key bowl|lazy susan|bookmark|school-bag hook|picture book|desk lamp/;
 
 export interface IdeaReading {
   name: string;
@@ -235,7 +239,7 @@ export function readIdea(idea: Idea, s: Pick<TankSession, "ideas" | "novelty" | 
     patent: /patent/.test(talk),
     power: /batter(y|ies)|rechargeable|cordless|coin cell/.test(talk) ? "battery" : /\bsolar\b/.test(talk) ? "solar" : /\bplugs?\b|mains|wall socket|outlet|usb-?c? power|power cable|plugged|cable notch/.test(talk) ? "mains" : null,
     install: first(/drill\w*|screws?\b|wall[- ]mount\w*|ceiling[- ]mount\w*|hard-?wir\w*|rewir\w*|plumb\w*|electrician/, talk),
-    upkeep: first(/refill (?:packs?|pods?|bottles?|cartridges?)|cartridges?|\bfilters?\b|replacement (?:filters?|pads?|heads?|bags?)|recharg\w*|calibrat\w*|descal\w*|coin cell/, talk),
+    upkeep: first(/refill (?:packs?|pods?|bottles?|cartridges?|rolls?)|cartridges?|\bfilters?\b|replacement (?:filters?|pads?|heads?|bags?)|paper rolls?|(?:new|extra|expansion) (?:pegs|packs|cards|tokens)|sell as (?:small )?packs|recharg\w*|calibrat\w*|descal\w*|coin cell/, talk),
     shows: SHOWS.test(talk) || acts.length > 0,
     daily: /every (morning|day|evening|night|meal|cup)|each (morning|day|night|evening)|\bdaily\b|all day|always[- ]on|while you (sleep|cook)|overnight|first cup|of the day/.test(talk),
     problem: PROBLEM.test(talk),
@@ -255,6 +259,9 @@ export function readIdea(idea: Idea, s: Pick<TankSession, "ideas" | "novelty" | 
 
 // ---------- the features the judging rules name ----------
 
+/** Something the customer buys again: a refill, a filter, paper, or add-on packs. */
+const rebought = (r: IdeaReading) => !!r.upkeep && /refill|cartridge|filter|replacement|paper|pegs|packs|cards|tokens/.test(r.upkeep);
+
 /** What each rule feature means, and how it is read from an idea. Shown in docs/sharks.md and the record panel. */
 export const RULE_FEATURES = {
   one_sentence_demo: { label: "Shown working in one sentence", test: (r: IdeaReading) => r.shows && r.pitchWords <= 22 },
@@ -265,9 +272,9 @@ export const RULE_FEATURES = {
   pricey: { label: "Priced beyond an impulse buy", test: (r: IdeaReading) => (r.price ? r.price.high > 150 || r.partsCost * 3 > r.price.high : r.cx >= 6 || r.bulky) },
   installation: { label: "Needs installing", test: (r: IdeaReading) => !!r.install },
   retail_ready: { label: "Ready for a shelf and a demonstration", test: (r: IdeaReading) => r.shows && !r.install && !r.bulky && r.parts <= 4 && r.cx <= 3 },
-  consumable: { label: "A refill bought again", test: (r: IdeaReading) => !!r.upkeep && /refill|cartridge|filter|replacement/.test(r.upkeep) },
-  repeat_revenue: { label: "The customer pays again", test: (r: IdeaReading) => r.subscription || (!!r.upkeep && /refill|cartridge|filter|replacement/.test(r.upkeep)) },
-  one_time_purchase: { label: "One sale, nothing bought again", test: (r: IdeaReading) => !r.subscription && !(r.upkeep && /refill|cartridge|filter|replacement/.test(r.upkeep)) },
+  consumable: { label: "A refill bought again", test: (r: IdeaReading) => rebought(r) },
+  repeat_revenue: { label: "The customer pays again", test: (r: IdeaReading) => r.subscription || rebought(r) },
+  one_time_purchase: { label: "One sale, nothing bought again", test: (r: IdeaReading) => !r.subscription && !rebought(r) },
   subscription: { label: "A monthly fee", test: (r: IdeaReading) => r.subscription },
   cloud_no_fee: { label: "A running cloud cost with no fee", test: (r: IdeaReading) => r.cloud && !r.subscription },
   // Judged at the middle of the brief's price range: under four times the rough parts cost leaves too little.
@@ -325,7 +332,9 @@ export function ideaTags(r: IdeaReading): Set<string> {
   add(/lock|door|intruder|security|alarm/.test(text), "security");
   add(/light|lamp|glow|led/.test(text), "lighting");
   add(/pet|dog|cat/.test(text), "pets");
-  add(/bab(y|ies)|child|kid/.test(`${text} ${r.who ?? ""}`), "baby");
+  add(/bab(y|ies)|child|kid/.test(`${text} ${r.who ?? ""}`), "baby", "toy");
+  add(/story|stories|jar|loom|reading|mandarin|bedtime/.test(text), "toy", "story");
+  add(/doctor|medicine|dose|clinic/.test(text), "health-claim", "accuracy");
   add(/parent|elder|older|senior/.test(`${text} ${r.who ?? ""}`), "elderly");
   return tags;
 }

@@ -40,7 +40,7 @@ export function buildBrief(a: BriefAnswers, prev?: Brief | null): Brief {
  * every prompt that receives the brief (cards, personas, ideas, branches, Sharks) works inside it.
  */
 export const PRODUCT_SCOPE =
-  "Product scope (fixed): AI-native tech hardware for the home, to be sold online by a small e-commerce store owner. Every idea is a physical device for use at home whose main job depends on built-in AI. Not plants, planters, furniture, decor, storage or other plain household items; not an app or a service on its own. If the brief below says no electronics, read it as: keep the electronics simple, cheap and off the shelf.";
+  "Product scope (fixed): AI-native tech hardware for the home, to be sold online by a small e-commerce store owner. AI-native means the AI does the device's main job: it listens, sees, understands, summarises, translates, explains or talks, the way the Plaud NotePin records a conversation and hands back the summary. A sensor that only sends an alert is not enough. Every idea is a physical device used at home. Not plants, planters, furniture, decor, storage or other plain household items; not an app or a service on its own. If the brief below says no electronics, read it as: keep the electronics simple, cheap and off the shelf.";
 
 export function briefText(b: Brief): string {
   return [

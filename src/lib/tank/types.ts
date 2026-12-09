@@ -169,7 +169,7 @@ export interface Idea extends IdeaContent {
   shortlisted: boolean; // sent to Prototype and the Sharks
   model3d: Model3D | null; // Stage 5
   created_at: string;
-  /** Stage 3 (Ideas): the id of the area of home life this idea was made for (config/tank/industries.ts). */
+  /** Stage 3 (Ideas): the id of the industry (kind of AI-native device) this idea was made for (config/tank/industries.ts). */
   industry?: string | null;
   /** Stage 3 (Ideas): the versions this idea had before "Augment with AI" replaced them, oldest first. */
   earlier?: IdeaVersion[];
@@ -486,7 +486,7 @@ export const platformIdeas = (s: TankSession) => s.ideas.filter((i) => i.set ===
 export const grownIdeas = (s: TankSession) => s.ideas.filter((i) => i.op !== "generate");
 export const treeIdeas = (s: TankSession) => s.ideas.filter((i) => i.planted);
 export const shortlist = (s: TankSession) => s.ideas.filter((i) => i.shortlisted);
-/** Stage 3 (Ideas): the ideas made for one area of home life, and that area's "obvious answer". */
+/** Stage 3 (Ideas): the ideas made for one industry (kind of AI-native device), and that industry's "obvious answer". */
 export const industryIdeas = (s: TankSession, industry: string) => s.ideas.filter((i) => i.industry === industry && i.set === "platform");
 export const obviousIdea = (s: TankSession, industry: string) => s.ideas.find((i) => i.industry === industry && i.set === "baseline") ?? null;
 /** The text that is embedded for novelty scoring. */

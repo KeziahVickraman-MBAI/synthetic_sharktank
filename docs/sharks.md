@@ -99,15 +99,18 @@ sample panel shows how the real one is meant to behave.
 4. Each lens's reason is the strongest rule that fired there, said about this idea.
 5. The verdict cites one case from the Shark's own book behind a rule that points the way it decided
    ("In the record I am modelled on, BenjiLock was backed because the clever part could be licensed
-   to an existing maker, and Kettle Keel has that too."). For one idea, no two Sharks cite the same
+   to an existing maker, and Echo Card has that too."). For one idea, no two Sharks cite the same
    product.
 6. The tough question is the Shark's question pattern closest to the rules that fired.
 
 On the fixture session (`POST /api/tank/session {"fixture": true}` then
 `POST /api/tank/panel {"id": …, "action": "run", "force": true, "judge": "sample"}`), the panel ranks
-Kettle Keel first (20.0 / 30) with Parks out (it takes a paragraph to explain) and Bucks, Sparks and
-Snarks in, each for a different case. The Smart Check-In Speaker control comes last after Snarks
-takes 10 points off.
+Read-Back Puck first (21.6 / 30, three Sharks in), Echo Card second (20.9) and Promise Bell third
+(18.1). Snarks is out on both pucks because speech recognition in a real home is not yet proven;
+Bucks is in on both because the paper rolls are bought again. The AI Assistant Speaker control comes
+last (6.1) after Snarks takes 10 points off. The three call-outs (most novel, most practical, most
+integrated) depend on the novelty measurement; when two ideas tie, the call-out goes to one that has
+none yet, so the three say different things whenever the scores allow it.
 
 ## 3. Adding cases
 

@@ -93,15 +93,19 @@ function fence(text: string, lang = ""): string {
   return `${f}${lang}\n${text.trim()}\n${f}`;
 }
 
-export const slug = (text: string, max = 48) =>
-  text
+export const slug = (text: string, max = 48) => {
+  const full = text
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, max)
-    .replace(/-+$/, "");
+    .replace(/^-+|-+$/g, "");
+  if (full.length <= max) return full;
+  // Cut at the last whole word that fits, not in the middle of one.
+  const cut = full.slice(0, max + 1);
+  const end = cut.lastIndexOf("-");
+  return (end > 0 ? cut.slice(0, end) : full.slice(0, max)).replace(/-+$/, "");
+};
 
 /** A file name from the winner, or else from the challenge. The skill is always SKILL.md. */
 export function exportFile(s: TankSession, kind: ExportKind): { filename: string; contentType: string } {

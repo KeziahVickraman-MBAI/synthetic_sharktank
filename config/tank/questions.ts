@@ -34,12 +34,12 @@ export const BRIEF_QUESTIONS: { id: BriefField; label: string; help: string; pla
   },
 ];
 
-/** The example brief: an online store owner looking for a new AI-native home device for adults who look after an elderly parent from afar. */
+/** The example brief: an online store owner looking for a new AI-native home device, in the vein of the Plaud NotePin, for busy parents. */
 export const EXAMPLE_ANSWERS: BriefAnswers = {
-  target_user: "Adults whose elderly parent lives alone in a flat across town. They work full time, visit at weekends and ring once a day (typical of Singapore HDB households).",
+  target_user: "Busy working parents in city flats who already buy AI gadgets online: the shopper who owns a Plaud NotePin, an AI photo frame or a smart speaker. Aged 30 to 45, typical of Singapore households.",
   problem:
-    "They cannot tell from afar whether their parent's day is going normally. Cameras feel like spying and get unplugged, wearables are left on the bedside table, and the daily phone call only ever gets the answer that everything is fine.",
-  context: "The parent's kitchen and living room. Set up once by the adult child on a weekend visit, then left alone for months: the parent should never have to touch, charge or think about it.",
-  constraints: "No camera\nNo wearable\nNo monthly subscription\nThe AI runs on the device and works offline: only a short daily status leaves the flat\nShips in a small box under 500 g\nHousing of one or two moulded or 3D-printed parts",
-  budget: "First batch of 300 units for under SGD 12,000. Retail price SGD 59 to 89.",
+    "Important family information is said out loud and then lost. What the doctor said, what the teacher mentioned at pick-up, who promised to buy what: nobody types it into an app, and smart speakers answer questions but remember nothing about the household.",
+  context: "The kitchen, the dining table and the front door of a family flat. Every adult in the home uses it and the children see it every day. Out of the box and working in five minutes.",
+  constraints: "The AI is the product: it listens and explains and does far more than send an alert\nIt is always clear when it is listening: a light or a physical switch\nSpeech is turned into text on the device and never leaves the home as audio\nNo monthly subscription for the core features\nShips in a small box under 500 g\nHousing of one or two moulded or 3D-printed parts",
+  budget: "First batch of 300 units for under SGD 25,000. Retail price SGD 99 to 149.",
 };

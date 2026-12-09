@@ -134,9 +134,9 @@ export function failRun(s: TankSession, a: { run: GenRun; message: string; now?:
 
 /** The three domains forced on a platform run in the scripted example, so they match the hand-written ideas. */
 export const EXAMPLE_DOMAINS: Record<ProviderId, string[]> = {
-  claude: ["Self-righting buoys", "Music boxes", "Sundials"],
-  gpt: ["Spider webs", "The abacus", "Pine cones"],
-  open: ["Railway signalling", "Venus flytraps", "Weather glasses"],
+  claude: ["Letterpress printing", "Railway turntables", "Music boxes"],
+  gpt: ["Sailors' knots", "Hand looms", "Suspension bridges"],
+  open: ["Canal locks", "The abacus", "Rain chains"],
 };
 
 /** Three different distant domains for a platform run, picked by the platform (never by the model). */

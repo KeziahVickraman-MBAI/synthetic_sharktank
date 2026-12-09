@@ -19,64 +19,72 @@ function seeded(key: string): number {
 const GROWN: { reply: IdeaReply; parents: string[]; op: Idea["op"]; driver: Idea["driver"]; provider: ProviderId; instruction: string; card?: number }[] = [
   {
     reply: {
-      name: "Twin Keel Coasters",
-      pitch: "Two weighing coasters, one for the kettle and one for the rice cooker, that compare notes before deciding what kind of day it was.",
-      description: "A second, smaller coaster goes under the rice cooker and talks to the first over a short-range radio. The model now learns two rhythms and how they fit together: tea before rice, rice before the evening cup. One missed sign is ignored. Both missed is the line that says the day was not normal.",
-      materials: ["Polypropylene housings", "Two load cells and circuit boards", "Silicone top mats"],
-      length_mm: 310, width_mm: 160, height_mm: 24,
-      form: "Two discs with a 3 wall, one of diameter 160 and one of diameter 140, each 24 tall with a load cell seat 80 x 13 x 13 in the centre and a floating top plate 4 thick.",
-      change: "Added a second coaster under the rice cooker, so the model compares two routines and one missed sign no longer counts.",
+      name: "School Echo Card",
+      pitch: "The Echo Card taken to parent-teacher meetings: it prints what the teacher asked the family to do, with dates.",
+      description: "The same table puck goes into the bag for a parent-teacher meeting or a school call. The language model now knows school words (spelling lists, consent forms, CCA, PSLE dates) and keeps only what the family has to do and by when. The card comes out before the parent leaves the classroom. The recording is wiped once the card is printed.",
+      materials: ["Polypropylene housing in two parts", "Microphone array and AI chip on a circuit board", "Thermal printer and paper roll", "Rechargeable battery"],
+      length_mm: 90, width_mm: 90, height_mm: 48,
+      form: "A disc of diameter 90 and height 48 with a 2.5 wall, a press plate of diameter 60 on top with a light ring around it, a card slot 58 x 3 in the side and a clip 40 wide on the back for a bag strap.",
+      change: "Taught it school meetings as well as the doctor's, and gave it a bag clip, so it goes where the instructions are given.",
     },
-    parents: ["Kettle Keel"], op: "iterate", driver: "human", provider: "claude", instruction: "Make it work for two appliances side by side.",
+    parents: ["Echo Card"], op: "iterate", driver: "human", provider: "claude", instruction: "Make it work for school meetings too.",
   },
   {
     reply: {
-      name: "Dusk Ping Coaster",
-      pitch: "A kettle coaster that stays silent all day and sends a single short ping at dusk, even when the home network has been down for a week.",
-      description: "In a polar hut the radio works for five minutes a day, so the coaster is built to need almost nothing. It keeps thirty days of weight readings on the device, scores each day itself and sends one message of a few bytes at dusk over a long-range, low-power radio to a small receiver the adult child plugs in at home. It needs no Wi-Fi password, no router and no account. Back in the flat, that means it keeps working through every outage and router change that quietly stops other devices.",
-      materials: ["Polypropylene housing in two parts", "Load cell and circuit board", "Long-range radio module", "Plug-in receiver"],
-      length_mm: 160, width_mm: 160, height_mm: 28,
-      form: "A disc of diameter 160 and height 28 with a 3 wall, a load cell seat 80 x 13 x 13 in the centre, a floating top plate of diameter 150 and a raised aerial rib 60 long and 6 wide along the back edge. The receiver is a plug block 50 x 50 x 30.",
-      change: "Took the polar hut literally: it now stores a month on the device and sends one short radio ping at dusk, with no Wi-Fi at all.",
+      name: "Read-Back Puck",
+      pitch: "A table puck that repeats each instruction back aloud, like an order on a ship's bridge, and prints only what was confirmed.",
+      description: "On a ship's bridge every order is said, repeated back and logged, so nothing is misheard. The puck does the same for a family at the doctor's or at the dinner table, so nothing said is lost or misheard: after each instruction it says it back in plain words ('Two tablets after breakfast, for five days, is that right?'). Only what someone confirms with a 'yes' goes on the printed card, so the card never carries what the AI misheard. Speech is turned into text on the device and the recording is wiped once the card is printed.",
+      materials: ["Polypropylene housing in two parts", "Microphone array, speaker and AI chip on a circuit board", "Thermal printer and paper roll", "Rechargeable battery"],
+      length_mm: 90, width_mm: 90, height_mm: 52,
+      form: "A disc of diameter 90 and height 52 with a 2.5 wall, a press plate of diameter 60 on top with a light ring around it, a speaker grille of eight slots around the side and a card slot 58 x 3.",
+      change: "Took the ship's bridge literally: it now reads each instruction back and prints only what a person confirmed, so a mishearing never reaches the card.",
     },
-    parents: ["Kettle Keel"], op: "iterate", driver: "rulebreak", provider: "gpt", instruction: "Use it somewhere absurd", card: 2,
+    parents: ["Echo Card"], op: "iterate", driver: "rulebreak", provider: "gpt", instruction: "Use it somewhere absurd", card: 2,
   },
   {
     reply: {
-      name: "Knock Clip",
-      pitch: "A pipe clip that knocks twice on the pipe when the day has been too quiet, and takes a short run of the tap as the answer.",
-      description: "A tiny striker is added beside the accelerometer. When the model scores the day as unusually quiet, the clip knocks twice on the pipe, loud enough to hear in the kitchen. Running any tap for two seconds is the reply, and the same sensor that learnt the day hears it. An answered knock sends nothing. An unanswered one changes the evening line to the adult child. The parent is asked before the family is told.",
-      materials: ["Glass-filled nylon clip", "Accelerometer and circuit board", "Solenoid striker", "Silicone pipe pad"],
-      length_mm: 75, width_mm: 45, height_mm: 44,
-      form: "A C-shaped clip 75 x 45 x 44 with a pipe channel of diameter 22 and a sprung jaw 3 thick, an electronics pod 40 x 30 x 16 on its back, and a striker barrel of diameter 12 and length 24 beside the pod.",
-      change: "A random twist asked it to make a sound: the clip now knocks on the pipe and listens for a tap as the reply.",
+      name: "Promise Bell",
+      pitch: "The promise knot with a small bell inside: it rings once, softly, when the person who promised walks past on the day it is due.",
+      description: "A random twist asked it to make a sound. A small striker now sits inside the knot. On the day a promise is due, a speech model on the device listens for the voice of the person who made it, and when they speak nearby it rings once, softly, and says the promise back. A kept promise is cleared by saying it is done. Promises in a busy family stop being forgotten, nobody is nagged by a phone, and nobody else in the room is told whose promise it was.",
+      materials: ["Silicone knot over an ABS core", "Microphone and AI chip on a circuit board", "Brass bell and solenoid striker", "Magnet and rechargeable battery"],
+      length_mm: 70, width_mm: 70, height_mm: 46,
+      form: "A rounded knot shape inside a disc of diameter 70 and height 46 with a 2.5 wall, a bell chamber of diameter 30 in the centre, a light ring of diameter 60 around the face and a magnet pocket of diameter 30 in the back.",
+      change: "A random twist asked it to make a sound: the knot now rings a bell for the one person whose promise is due.",
     },
-    parents: ["Pipe Thread Clip"], op: "mutate", driver: "model", provider: "gpt", instruction: "It must also make a sound.",
+    parents: ["Promise Knot"], op: "mutate", driver: "model", provider: "gpt", instruction: "It must also make a sound.",
   },
   {
     reply: {
-      name: "Kettle Signal",
-      pitch: "A signal post that is driven by the parent's kettle: the first cup of the day raises the arm.",
-      description: "Combines the weighing coaster with the signal post. The coaster's model still learns the rhythm of the kettle, and the post in the adult child's home shows the result. The arm rises with the first boil of the morning and stays up while the day's cups follow their usual pattern. It falls to level if the first cup is late. One everyday object in one home moves one arm in another.",
-      materials: ["Polypropylene coaster housing", "Load cell and circuit board", "ABS post and base", "Pivoting signal arm", "Small motor"],
-      length_mm: 90, width_mm: 70, height_mm: 160,
-      form: "A base 90 x 70 x 22 with a 2.5 wall and corner radius 8, a post 14 square and 160 tall, and a signal arm 60 long on a pivot near the top. The coaster is a disc of diameter 160 and height 24.",
-      change: "Merged the weight reading of the Kettle Keel with the arm of the Day Signal Post: the kettle now moves the signal.",
+      name: "Relay Knot",
+      pitch: "Instructions given to the helper in the morning become promises on the fridge knot, cleared when the helper says done in their own language.",
+      description: "Combines the Kitchen Relay with the Promise Knot. The parent says the day's jobs in English, and the AI ties each one to the knot as a promise for the helper, in Tagalog, Bahasa or Burmese. The helper hears each job in their own language and clears it by saying it is done, in that language. On the way home the parent sees a green knot or hears the one job still open, in English.",
+      materials: ["Silicone knot over an ABS core", "Microphone, speaker and AI chip on a circuit board", "LED light ring", "Magnet and rechargeable battery"],
+      length_mm: 70, width_mm: 70, height_mm: 40,
+      form: "A rounded knot shape inside a disc of diameter 70 and height 40 with a 2.5 wall, a light ring of diameter 60 around the face, a speaker grille of six slots and a magnet pocket of diameter 30 in the back.",
+      change: "Merged the translation of the Kitchen Relay with the knot of the Promise Knot: the helper's jobs now live on the fridge in two languages.",
     },
-    parents: ["Kettle Keel", "Day Signal Post"], op: "merge", driver: "human", provider: "claude", instruction: "Blend the two warnings into one object.",
+    parents: ["Promise Knot", "Kitchen Relay"], op: "merge", driver: "human", provider: "claude", instruction: "Blend the two into one object.",
   },
 ];
+
+// A deliberate lean in the synthetic scores, so the sample call-outs tell three different stories:
+// the read-back puck is the boldest, the plain Echo Card the easiest to build and sell, the bell the most even.
+const LEAN: Record<string, Partial<Record<LensId, number>>> = {
+  "Read-Back Puck": { desirability: 3, viability: 1, feasibility: -1 },
+  "Echo Card": { desirability: -1, viability: 1, feasibility: 3 },
+  "Promise Bell": { viability: 1, feasibility: 1 },
+};
 
 // Where each scripted idea sits on the synthetic map: baseline ideas huddle, platform ideas spread.
 const MAP: Record<string, [number, number, number]> = {
   // name: [x, y, novelty index]
-  "CareNest Check-In Speaker": [-0.52, -0.08, 14], "HomeSense Motion Hub": [-0.38, 0.06, 27], "PillPal Smart Dispenser": [-0.44, -0.24, 24],
-  "CareVoice Smart Check-In Speaker": [-0.56, -0.02, 11], "SafeHome Motion Sensor Kit": [-0.4, -0.16, 22], "MediMind Pill Reminder": [-0.5, 0.04, 16],
-  "Smart Check-In Speaker": [-0.58, -0.1, 9], "Smart Motion Sensor Hub": [-0.34, -0.2, 29], "Fall Alert Puck": [-0.47, 0.1, 18],
-  "Kettle Keel": [0.42, 0.56, 88], "Routine Music Box": [0.7, -0.38, 93], "Curtain Sundial": [0.08, 0.82, 81],
-  "Pipe Thread Clip": [0.6, 0.12, 76], "Day Abacus": [0.22, -0.7, 84], "Shower Pinecone": [-0.04, 0.44, 63],
-  "Day Signal Post": [0.18, 0.2, 58], "Two-Touch Fridge Tag": [-0.12, -0.5, 52], "Hall Weather Glass": [-0.2, -0.34, 38],
-  "Twin Keel Coasters": [0.5, 0.42, 79], "Dusk Ping Coaster": [0.78, 0.5, 96], "Knock Clip": [0.84, 0.02, 90], "Kettle Signal": [0.32, 0.4, 72],
+  "AI Voice Note Recorder": [-0.52, -0.08, 14], "AI Family Calendar Display": [-0.38, 0.06, 27], "AI Home Assistant Speaker": [-0.44, -0.24, 19],
+  "NoteMate AI Voice Recorder": [-0.56, -0.02, 11], "FamilyHub AI Calendar Display": [-0.4, -0.16, 22], "HomeMind AI Assistant Speaker": [-0.5, 0.04, 16],
+  "AI Assistant Speaker": [-0.58, -0.1, 9], "AI Voice Recorder": [-0.34, -0.2, 12], "AI Translator Device": [-0.47, 0.1, 29],
+  "Echo Card": [0.42, 0.56, 86], "Turntable Planner": [0.7, -0.38, 81], "Wonder Jar": [0.08, 0.82, 88],
+  "Promise Knot": [0.6, 0.12, 84], "Story Loom": [0.22, -0.7, 74], "Dialect Bridge": [-0.04, 0.44, 66],
+  "Handover Bowl": [0.18, 0.2, 79], "Chore Abacus": [-0.12, -0.5, 58], "Kitchen Relay": [-0.2, -0.34, 61],
+  "School Echo Card": [0.5, 0.42, 72], "Read-Back Puck": [0.78, 0.5, 95], "Promise Bell": [0.84, 0.02, 90], "Relay Knot": [0.32, 0.4, 77],
 };
 
 export function fixtureSession(id: string): TankSession {
@@ -97,7 +105,7 @@ export function fixtureSession(id: string): TankSession {
     }
   }
   const byName = (name: string) => ideas.find((i) => i.name === name)!;
-  for (const seed of ["Kettle Keel", "Pipe Thread Clip", "Day Signal Post"]) Object.assign(byName(seed), { planted: true, seed: true });
+  for (const seed of ["Echo Card", "Promise Knot", "Kitchen Relay"]) Object.assign(byName(seed), { planted: true, seed: true });
   for (const g of GROWN) {
     ideas.push(
       makeIdea(g.reply, {
@@ -106,7 +114,7 @@ export function fixtureSession(id: string): TankSession {
       }),
     );
   }
-  for (const name of ["Kettle Keel", "Dusk Ping Coaster", "Knock Clip"]) byName(name).shortlisted = true;
+  for (const name of ["Echo Card", "Read-Back Puck", "Promise Bell"]) byName(name).shortlisted = true;
 
   // ---- synthetic novelty ----
   const ranked = [...ideas].sort((a, b) => MAP[b.name][2] - MAP[a.name][2]);
@@ -121,7 +129,7 @@ export function fixtureSession(id: string): TankSession {
   const grown = ideas.filter((i) => i.op !== "generate");
 
   // ---- synthetic panel ----
-  const control = byName("Smart Check-In Speaker");
+  const control = byName("AI Assistant Speaker");
   const options = [...ideas.filter((i) => i.shortlisted), control];
   const evaluations: SharkEvaluation[] = [];
   for (const idea of options) {
@@ -134,6 +142,7 @@ export function fixtureSession(id: string): TankSession {
           let v = lens === "feasibility" ? (isControl ? 8 : 5) + Math.round(r * 2) : 5 + Math.round(r * 4);
           if (shark.contrarian) v -= isControl ? 3 : 1;
           if (shark.id === "bucks" && lens === "viability") v += isControl ? 1 : -1;
+          v += LEAN[idea.name]?.[lens] ?? 0;
           return [lens, Math.max(1, Math.min(10, v))];
         }),
       ) as Record<LensId, number>;
@@ -144,8 +153,8 @@ export function fixtureSession(id: string): TankSession {
         why: Object.fromEntries(LENS_IDS.map((lens) => [lens, `${shark.name}'s sample reasoning on ${lens.replace("_", " ")} for ${idea.name}.`])) as Record<LensId, string>,
         generic_penalty: shark.contrarian ? (isControl ? 8 : index > 80 ? 0 : 2) : 0,
         stance: scores.desirability + scores.viability + scores.feasibility >= 19 && !(shark.contrarian && isControl) ? "in" : "out",
-        verdict: isControl && shark.contrarian ? "I have seen this speaker four hundred times this year. Nothing here would make a shopper stop scrolling." : `${shark.name}'s sample verdict on ${idea.name}.`,
-        question: `What would make a buyer choose ${idea.name} over the cheapest smart speaker on the page?`,
+        verdict: isControl && shark.contrarian ? "I have seen this speaker four hundred times this year. An assistant that remembers nothing about the family is not AI-native, and nothing here would make a shopper stop scrolling." : `${shark.name}'s sample verdict on ${idea.name}.`,
+        question: `What would make a buyer choose ${idea.name} over the cheapest AI voice recorder on the page?`,
       });
     }
   }
@@ -197,7 +206,7 @@ export function fixtureSession(id: string): TankSession {
       uplift: 3.49,
       baseline_radius: 0.094,
     },
-    panel: { option_ids: options.map((i) => i.id), control_id: control.id, evaluations, ranking, splits, callouts: calloutsFor(ranking, { points }, control.id), lens_count: LENS_IDS.length, recommendation: { idea_id: ranking[0].idea_id, rationale: "Sample rationale: the top option keeps a clear lead on desirability, and the Sharks' doubts are about cost, which can be tested with one supplier quote." }, provider: null, model: "demo", demo: true, created_at: now },
+    panel: { option_ids: options.map((i) => i.id), control_id: control.id, evaluations, ranking, splits, callouts: calloutsFor(ranking, { points }, control.id), lens_count: LENS_IDS.length, recommendation: { idea_id: ranking[0].idea_id, rationale: "Sample rationale: the top option keeps a clear lead on desirability, and the Sharks' doubts are about the cost of the printer and the AI chip, which can be tested with one supplier quote." }, provider: null, model: "demo", demo: true, created_at: now },
     winner: null,
     events: [{ at: now, type: "fixture_created" }],
     prompt_versions_used: {},
