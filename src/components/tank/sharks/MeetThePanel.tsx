@@ -17,7 +17,7 @@ import SharkCaseBook from "./SharkCaseBook";
 
 function IntroTile({ shark }: { shark: TankShark }) {
   return (
-    <div className={`h-full rounded-xl border bg-navy p-4 ${shark.contrarian ? "border-coral" : "border-line"}`}>
+    <div className={`dt-shark-host h-full rounded-xl border bg-navy p-4 ${shark.contrarian ? "border-coral" : "border-line"}`}>
       <SharkPortrait id={shark.id} size={96} />
       <p className="mt-4 text-lg leading-tight font-semibold text-foam">{shark.name}</p>
       <p className={`text-sm ${shark.contrarian ? "text-coral" : "text-mist"}`}>{shark.role}</p>
