@@ -53,6 +53,18 @@ Body text is never smaller than 14px.
 Colour never carries meaning alone. Baseline against platform, model identity, warnings and Shark
 verdicts always have a label, an icon or a shape as well.
 
+### Industry colours (the Ideas board only)
+
+Each industry on the Ideas board gets one of six colours, by its place on the board (so hiding an
+industry with the filter never changes the others' colours). Defined as plain variables
+`--industry-1` … `--industry-6` in `src/app/globals.css` (teal, violet, amber, pink, olive, indigo),
+all 4.5:1 or better on white, never the novelty blue or the warning red. Used through
+`industryStyle()` (`src/components/tank/ideas/industryColor.ts`) for: the industry tile (a 4px left
+border, a 9% tint, the icon), the lines from the brief and to its ideas, a stripe down the left of
+each idea card, the filter chip and the star of a kept idea. The colour only groups: every one of
+these also carries the industry's name or sits next to it. The novelty outline on a card stays the
+accent blue.
+
 ### Model identity (no extra colours)
 
 The three models are told apart by **shape and letter**, not by hue:

@@ -16,6 +16,7 @@ import { clearAll, hiddenKey, normaliseHidden, parseHidden, selectAll, selectedK
 import { shortlist, type Idea } from "@/lib/tank/types";
 import { StageHeader, StageNext } from "@/components/tank/StageHeader";
 import { useTank } from "@/components/tank/TankProvider";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { Ping, Sonar } from "@/components/ui/sonar";
@@ -24,6 +25,7 @@ import EarlierIdeas from "./EarlierIdeas";
 import OpenModelPicker, { OpenComparePanel } from "@/components/tank/OpenModelPicker";
 import IdeaGraph from "./IdeaGraph";
 import IdeaPanel from "./IdeaPanel";
+import { industryStyle } from "./industryColor";
 import IndustryFilter from "./IndustryFilter";
 import { AddIndustryDialog, RemoveIndustryDialog } from "./IndustryDialogs";
 import { useStored } from "./useStored";
@@ -234,9 +236,10 @@ export default function IdeasScreen() {
                 type="button"
                 onClick={() => select(idea)}
                 title={off ? "Its industry is hidden from the map. Open the idea" : "Open the idea"}
+                style={industryStyle(session, idea.industry)}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong bg-navy px-3 text-sm font-medium text-foam transition-colors duration-200 hover:border-foam"
               >
-                <Star className="size-3.5 fill-current" aria-hidden />
+                <Star className={cn("size-3.5 fill-current", idea.industry && "text-[var(--ind)]")} aria-hidden />
                 {idea.name}
                 {off && (
                   <span className="inline-flex items-center gap-1 font-normal text-mist">
@@ -260,6 +263,7 @@ export default function IdeasScreen() {
           {/* Stays under the stage bar (about 100px tall) while the map scrolls; in the page flow on phones. */}
           <IndustryFilter
             industries={industries}
+            board={session}
             hidden={hidden}
             onToggle={(id) => setHidden(toggleIndustry(hidden, id, ids))}
             onSelectAll={() => setHidden(selectAll())}

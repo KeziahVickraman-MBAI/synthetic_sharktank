@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { NoveltyBadge, NoveltyGlow } from "@/components/ui/novelty";
 import { Ping } from "@/components/ui/sonar";
 import { IndustryIcon } from "./icons";
+import { industryStyle } from "./industryColor";
 import { IdeaPeek } from "./IdeaPeek";
 
 export interface GraphProps extends NodeActions {
@@ -124,13 +125,15 @@ export function IdeaNode({ idea, session, selected, onSelect, onKeep, isKeeping,
         aria-pressed={selected}
         aria-describedby={peek ? peekId : undefined}
         className={cn(
-          "block min-h-16 w-full rounded-xl border bg-navy p-2 text-left transition-colors duration-200 hover:border-line-strong",
+          "relative block min-h-16 w-full rounded-xl border bg-navy p-2 pl-3 text-left transition-colors duration-200 hover:border-line-strong",
           obvious ? "border-dashed border-line-strong" : "border-line",
           selected && "border-solid border-foam ring-1 ring-foam hover:border-foam",
           // No 3D model is built for an idea until it is kept: its thumbnail stays still.
           !idea.shortlisted && "[&_.dt-sonar-ring]:hidden",
         )}
       >
+        {/* The industry's colour as a stripe down the left edge (the industry is named on the map beside it). */}
+        <span aria-hidden className={cn("absolute inset-y-2 left-0 w-1 rounded-r-full bg-[var(--ind,transparent)]", obvious && "opacity-50")} />
         {/* The picture and the name on one line (leaving room for the star), then the pitch and the novelty under both. */}
         <span className={cn("flex items-center gap-2.5", star && "pr-10")}>
           <IdeaThumb idea={idea} size={40} className={cn("shrink-0", obvious && "opacity-70")} />
@@ -185,9 +188,9 @@ export function IdeaNode({ idea, session, selected, onSelect, onKeep, isKeeping,
 
 function IndustryHead({ industry, onShuffleIdeas, onRemove, canRemove, shuffling, working, className, style }: { industry: Industry; onShuffleIdeas: (industry: Industry) => void; onRemove: (industry: Industry) => void; canRemove: boolean; shuffling: boolean; working: boolean; className?: string; style?: React.CSSProperties }) {
   return (
-    <div className={cn("relative rounded-xl border border-line-strong bg-ocean p-3 pr-12", className)} style={style}>
+    <div className={cn("relative rounded-xl border border-l-4 border-line-strong border-l-[var(--ind)] bg-[var(--ind-soft)] p-3 pr-12", className)} style={style}>
       <p className="flex items-center gap-2 text-sm leading-tight font-semibold text-foam" title={industry.description}>
-        <IndustryIcon name={industry.icon} className="size-5 shrink-0" />
+        <IndustryIcon name={industry.icon} className="size-5 shrink-0 text-[var(--ind)]" />
         {industry.name}
       </p>
       <Button
@@ -253,13 +256,13 @@ export default function IdeaGraph({ session, industries, selectedId, onSelect, o
           {industries.map((industry, k) => {
             const { side } = place(k, n);
             return (
-              <g key={industry.id} fill="none" strokeWidth={1.25}>
-                <path d={curve(50, 50, INDUSTRY_X[side], industryY(k, n))} className="stroke-line-strong" vectorEffect="non-scaling-stroke" />
+              <g key={industry.id} fill="none" strokeWidth={1.5} style={industryStyle(session, industry.id)}>
+                <path d={curve(50, 50, INDUSTRY_X[side], industryY(k, n))} className="stroke-[var(--ind)] opacity-60" vectorEffect="non-scaling-stroke" />
                 {nodesOf(session, industry).map((idea, row) => (
                   <path
                     key={idea.id}
                     d={curve(INDUSTRY_X[side], industryY(k, n), IDEA_EDGE[side], ideaY(k, n, row))}
-                    className="stroke-line-strong"
+                    className="stroke-[var(--ind)] opacity-60"
                     strokeDasharray={idea.set === "baseline" ? "4 4" : undefined}
                     vectorEffect="non-scaling-stroke"
                   />
@@ -279,7 +282,7 @@ export default function IdeaGraph({ session, industries, selectedId, onSelect, o
         {industries.map((industry, k) => {
           const { side } = place(k, n);
           return (
-            <div key={industry.id}>
+            <div key={industry.id} style={industryStyle(session, industry.id)}>
               <IndustryHead
                 industry={industry}
                 onShuffleIdeas={onShuffleIdeas}
@@ -305,9 +308,9 @@ export default function IdeaGraph({ session, industries, selectedId, onSelect, o
       {/* ---------- narrower than 768px: a list grouped by industry ---------- */}
       <div className="space-y-8 md:hidden">
         {industries.map((industry) => (
-          <section key={industry.id} aria-label={industry.name} className="space-y-2">
+          <section key={industry.id} aria-label={industry.name} className="space-y-2" style={industryStyle(session, industry.id)}>
             <IndustryHead industry={industry} onShuffleIdeas={onShuffleIdeas} onRemove={onRemove} canRemove={canRemove} shuffling={shuffling === industry.id} working={working} />
-            <ul className="space-y-2 border-l border-line-strong pl-3">
+            <ul className="space-y-2 border-l-2 border-[var(--ind)] pl-3">
               {nodesOf(session, industry).map((idea) => (
                 <li key={idea.id}>
                   <IdeaNode idea={idea} session={session} selected={selectedId === idea.id} onSelect={onSelect} {...actions} />

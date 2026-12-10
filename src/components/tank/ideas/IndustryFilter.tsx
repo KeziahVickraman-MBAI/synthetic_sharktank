@@ -8,8 +8,9 @@ import { countLabel } from "@/lib/tank/industryFilter";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { IndustryIcon } from "./icons";
+import { industryStyle } from "./industryColor";
 
-export default function IndustryFilter({ industries, hidden, onToggle, onSelectAll, onClearAll, className }: { industries: Industry[]; hidden: readonly string[]; onToggle: (id: string) => void; onSelectAll: () => void; onClearAll: () => void; className?: string }) {
+export default function IndustryFilter({ industries, board, hidden, onToggle, onSelectAll, onClearAll, className }: { industries: Industry[]; /** The board order the colours come from. */ board: { industries?: string[] | null }; hidden: readonly string[]; onToggle: (id: string) => void; onSelectAll: () => void; onClearAll: () => void; className?: string }) {
   const shown = industries.length - industries.filter((x) => hidden.includes(x.id)).length;
   return (
     <div role="group" aria-labelledby="industries-shown" className={cn("space-y-2", className)}>
@@ -33,7 +34,7 @@ export default function IndustryFilter({ industries, hidden, onToggle, onSelectA
         {industries.map((industry) => {
           const on = !hidden.includes(industry.id);
           return (
-            <li key={industry.id}>
+            <li key={industry.id} style={industryStyle({ industries: board.industries ?? [] }, industry.id)}>
               <button
                 type="button"
                 aria-pressed={on}
@@ -41,14 +42,14 @@ export default function IndustryFilter({ industries, hidden, onToggle, onSelectA
                 title={on ? `Hide ${industry.name} from the map` : `Show ${industry.name} on the map`}
                 className={cn(
                   "inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors duration-200 ease-out motion-reduce:transition-none",
-                  on ? "border-foam bg-cyan-soft text-foam hover:bg-ocean" : "border-dashed border-line-strong bg-navy text-mist hover:bg-ocean hover:text-foam",
+                  on ? "border-foam bg-[var(--ind-soft)] text-foam hover:bg-ocean" : "border-dashed border-line-strong bg-navy text-mist hover:bg-ocean hover:text-foam",
                 )}
               >
                 {/* The box and its tick say "shown" as well as the colour does. */}
                 <span className={cn("grid size-4 shrink-0 place-items-center rounded border", on ? "border-foam bg-foam text-navy" : "border-line-strong bg-navy")} aria-hidden>
                   {on && <Check className="size-3" strokeWidth={3} />}
                 </span>
-                <IndustryIcon name={industry.icon} className="size-4 shrink-0" />
+                <IndustryIcon name={industry.icon} className={cn("size-4 shrink-0", on && "text-[var(--ind)]")} />
                 {industry.name}
               </button>
             </li>

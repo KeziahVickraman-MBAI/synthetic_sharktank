@@ -44,6 +44,19 @@
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+:root {
+  /* Industry colours (DESIGN.md section 2): one per industry on the Ideas board, by its place on the
+     board, so filtering never changes them. All read at 4.5:1 or better on white. Never the novelty
+     blue or the warning red. Plain variables (not @theme) because they are only used through var(),
+     which Tailwind would otherwise leave out of the build. */
+  --industry-1: #0f766e; /* teal */
+  --industry-2: #7c3aed; /* violet */
+  --industry-3: #b45309; /* amber */
+  --industry-4: #be185d; /* pink */
+  --industry-5: #4d7c0f; /* olive */
+  --industry-6: #4338ca; /* indigo */
+}
+
 html {
   color-scheme: light;
 }
