@@ -200,3 +200,18 @@ export function versionAt(idea: Idea, iso: string | null | undefined): number {
 }
 /** The idea's current version number (1 = first). */
 export const versionOf = (idea: Idea): number => (idea.earlier?.length ?? 0) + 1;
+
+/**
+ * How the judged version's Sharks total compares with the version before it (when that one was
+ * judged and then reworked from the Sharks): the number the rework loop is trying to push up.
+ */
+export function sinceLastRound(idea: Idea, panel: { created_at: string; ranking: { idea_id: string; total: number }[] }): { version: number; was: number; now: number; delta: number } | null {
+  const now = panel.ranking.find((r) => r.idea_id === idea.id)?.total;
+  if (now === undefined) return null;
+  const t = Date.parse(panel.created_at);
+  const before = (idea.earlier ?? []).map((v, k) => ({ v, version: k + 1 })).filter(({ v }) => Date.parse(v.replaced_at) <= t);
+  const last = before.at(-1);
+  if (!last || last.v.reworked_from !== "sharks" || typeof last.v.scores?.total !== "number") return null;
+  const was = last.v.scores.total;
+  return { version: last.version, was, now, delta: Math.round((now - was) * 10) / 10 };
+}

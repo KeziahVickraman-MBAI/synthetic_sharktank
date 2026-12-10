@@ -15,9 +15,10 @@
 // Pure: safe on the server, in the browser and in tests.
 import { TANK_SHARKS } from "../../../../config/tank/sharks";
 import { clusterLabel, readIdea, type IdeaReading, type RuleFeature } from "../ideaReading";
+import { lastRounds } from "../lastRound";
 import { CONTRARIAN_ID, lensLabel, type SharkReply } from "../panel";
 import { agrees, caseById, DECISION_WORDS, firedRules, loadCaseBook, sharkRecord, type SharkCase, type SharkRule } from "../sharkCases";
-import { baselineIdeas, LENS_IDS, type Idea, type LensId, type PanelCallout, type PanelRank, type PanelSplit, type SharkEvaluation, type TankSession } from "../types";
+import { baselineIdeas, LENS_IDS, LENS_MAX, type Idea, type LensId, type PanelCallout, type PanelRank, type PanelSplit, type SharkEvaluation, type TankSession } from "../types";
 
 export { clusterLabel, readIdea, type IdeaReading } from "../ideaReading";
 
@@ -412,14 +413,36 @@ const LENS_FIX: Record<LensId, ((r: IdeaReading) => string)[]> = {
 };
 
 /** One Shark's suggestion for one idea: the fix for the rule that cost its lowest lens the most. */
-export function suggestionFor(sharkId: string, j: Pick<SharkJudgement, "scores" | "fired">, r: IdeaReading, label: string): string {
+export function suggestionFor(sharkId: string, j: Pick<SharkJudgement, "scores" | "fired">, r: IdeaReading, label: string, already: readonly string[] = []): string {
   const k = Math.max(0, SHARK_ORDER.indexOf(sharkId));
   const order = [...LENS_IDS].sort((a, b) => j.scores[a] - j.scores[b]);
+  const fresh = (t: string) => !already.includes(t);
+  // The rules that cost the lowest lens points, worst first; a fix the Shark already gave is skipped.
   for (const lens of order.filter((l) => j.scores[l] === j.scores[order[0]])) {
-    const worst = j.fired.filter((x) => x.lens === lens && x.effect < 0 && SUGGEST_FIX[x.feature]).sort((a, b) => a.effect - b.effect)[0];
-    if (worst) return SUGGEST_FIX[worst.feature]!(r, label, k);
+    const fixes = j.fired.filter((x) => x.lens === lens && x.effect < 0 && SUGGEST_FIX[x.feature]).sort((a, b) => a.effect - b.effect).map((x) => SUGGEST_FIX[x.feature]!(r, label, k));
+    const fix = fixes.find(fresh);
+    if (fix) return fix;
+  }
+  const variants = LENS_FIX[order[0]];
+  for (let n = 0; n < variants.length; n++) {
+    const t = variants[(k + n) % variants.length](r);
+    if (fresh(t)) return t;
   }
   return LENS_FIX[order[0]][k % LENS_FIX[order[0]].length](r);
+}
+
+/** What an applied suggestion adds to the lens it was about: 2 up to a 6, then 1 (the last points are the hardest), never past 10. */
+export const sampleGain = (score: number) => Math.max(0, Math.min(score <= 6 ? 2 : 1, LENS_MAX - score));
+
+/** A Shark's judgement when it has judged this idea before: its last scores, plus sampleGain on the lens its applied suggestion was about. */
+function anchored(sharkId: string, j: SharkJudgement, before: NonNullable<ReturnType<typeof lastRounds>[number]>): SharkJudgement {
+  const scores = { ...before.scores };
+  let penalty = before.penalty;
+  if (before.applied) {
+    scores[before.target] += sampleGain(scores[before.target]);
+    if (sharkId === CONTRARIAN_ID) penalty = Math.max(0, penalty - 3);
+  }
+  return { ...j, scores, penalty, stance: stanceOf(sharkId, scores, j.fired, penalty) };
 }
 
 export function demoSharkReply(s: TankSession, sharkId: string, options: Idea[]): SharkReply {
@@ -427,16 +450,22 @@ export function demoSharkReply(s: TankSession, sharkId: string, options: Idea[])
   const id = SHARK_ORDER.includes(sharkId) ? sharkId : "parks";
   const picker = new Picker(id);
   const slotBase = SHARK_ORDER.indexOf(id);
+  // Judging again: each Shark starts from its own last scores (src/lib/tank/lastRound.ts), and a
+  // version that applied its suggestion gains on the lens the suggestion was about (sampleGain).
+  const last = lastRounds(s, id, options);
   return {
     evaluations: readings.map((r, k) => {
       // An idea that carries the cluster's own name would otherwise be told it "is a <its own name>".
       const label = r.name.toLowerCase() === clusterName ? "standard product in its category" : clusterName;
-      const j = judged[id][k];
+      const before = last[k];
+      const gain = before?.applied ? sampleGain(before.scores[before.target]) : 0;
+      const j = before ? anchored(id, judged[id][k], before) : judged[id][k];
       const cite = cites[id][k];
       const { penalty, stance } = j;
       const pick = (slot: string, patterns: string[]) => picker.pick(slot, r.name, patterns);
       const why = (lens: LensId) => {
         if (id === CONTRARIAN_ID && lens === "feasibility" && r.index <= 30) return "Of course it can be built. Everyone already builds it.";
+        if (before?.applied && lens === before.target && gain > 0) return `Up from ${before.scores[lens]} to ${j.scores[lens]}: this version takes my suggestion${before.suggestion ? `, “${before.suggestion.replace(/[.\s]+$/, "")}”` : ""}.`;
         const rule = j.lead[lens];
         if (!rule) return QUIET[id][lens](r);
         // Variants are listed in roster order, so each Shark has its own wording; a Shark that leads two lenses with one feature moves on to the next.
@@ -452,9 +481,9 @@ export function demoSharkReply(s: TankSession, sharkId: string, options: Idea[])
         feasibility_why: why("feasibility"),
         generic_penalty: penalty,
         stance,
-        verdict: verdictOf(id, { r, label, j, cite, penalty, pick }, stance),
+        verdict: `${before?.applied && gain > 0 ? `${r.name} answers my point on ${lensLabel(before.target).toLowerCase()}, so that score goes up. ` : ""}${verdictOf(id, { r, label, j, cite, penalty, pick }, stance)}`,
         question: questionFor(id, j, cite, `${id}:${r.name}`),
-        suggestion: suggestionFor(id, j, r, label),
+        suggestion: suggestionFor(id, j, r, label, before?.suggestion ? [before.suggestion] : []),
       };
       return { option: k + 1, ...e };
     }),

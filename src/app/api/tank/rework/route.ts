@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
         model: res.model,
         demo: res.demo,
         prompt_version: res.prompt_version,
-        rework: { from: feedback.from, scores: feedback.scores },
+        rework: { from: feedback.from, scores: feedback.scores, applied: (feedback.suggestions ?? []).filter((x) => x.used).map((x) => x.sharkId) },
       });
       if (!done) throw new UserError("That idea was removed while it was being reworked. Nothing was changed.");
     });

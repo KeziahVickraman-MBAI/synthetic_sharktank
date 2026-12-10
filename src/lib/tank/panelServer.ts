@@ -11,6 +11,7 @@ import { briefText } from "./brief";
 import { demoRecommendation, demoSharkReply } from "./demo/panel";
 import { ideaPromptText } from "./ideas";
 import { callModel, liveProviders, openLaneIsLocal, pickProvider, TankLLMError } from "./llm";
+import { lastRoundText } from "./lastRound";
 import { CALLOUT_INFO, CONTRARIAN_ID, PANEL_EVENT, calloutsFor, checkSharkReply, findSplits, lensLabel, panelOptions, rankPanel, toEvaluations } from "./panel";
 import { personaText } from "./sharks";
 import { clusterLabel, readIdea } from "./ideaReading";
@@ -159,7 +160,7 @@ async function judge(id: string, opts: PanelRunOptions): Promise<TankSession> {
         provider,
         stage: `panel:${shark.id}`,
         promptId: "tank_shark",
-        vars: { ...shared, shark_name: shark.name, shark_role: shark.role, modelled_on: shark.modelled_on.join(" and "), persona: personaText(shark.id), record: recordText(shark.id, readings), home_lenses: shark.home.map(lensLabel).join(" and "), penalty_rule: contrarian ? PENALTY_RULE.contrarian : PENALTY_RULE.other, evidence: contrarian ? evidence : "" },
+        vars: { ...shared, shark_name: shark.name, shark_role: shark.role, modelled_on: shark.modelled_on.join(" and "), persona: personaText(shark.id), record: recordText(shark.id, readings), home_lenses: shark.home.map(lensLabel).join(" and "), penalty_rule: contrarian ? PENALTY_RULE.contrarian : PENALTY_RULE.other, evidence: contrarian ? evidence : "", last_round: lastRoundText(s, shark.id, options) },
         schema: SharkEvalOutput,
         check: (d) => checkSharkReply(d, options.length, contrarian, contrarian ? novelty : []),
         demo: () => demoSharkReply(s, shark.id, options),

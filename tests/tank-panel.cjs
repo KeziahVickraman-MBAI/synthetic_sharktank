@@ -571,12 +571,12 @@ test('a lazy reply goes back once: short verdicts, questions without a question 
   assert.equal(checkSharkReply(reply({}), 1, false, [20]), null, 'only the Contrarian');
 });
 
-test('the live prompt v2.2 carries the record next to the judging steps, worked examples and the suggestion', () => {
+test('the live prompt v2.3 carries the record, the last round, the judging steps, worked examples and the suggestion', () => {
   // The loader picks the highest version unless prompts/active.json pins one (src/lib/prompts.ts).
   const versions = fs.readdirSync('prompts').map((f) => f.match(/^tank_shark\.v(\d+\.\d+)\.md$/)?.[1]).filter(Boolean).sort((x, y) => Number(x.split('.')[0]) - Number(y.split('.')[0]) || Number(x.split('.')[1]) - Number(y.split('.')[1]));
-  assert.equal(versions[versions.length - 1], '2.2');
+  assert.equal(versions[versions.length - 1], '2.3');
   assert.ok(!JSON.parse(fs.readFileSync('prompts/active.json', 'utf8')).tank_shark, 'not pinned to an older version');
-  const raw = fs.readFileSync('prompts/tank_shark.v2.2.md', 'utf8');
+  const raw = fs.readFileSync('prompts/tank_shark.v2.3.md', 'utf8');
   const p = { system: raw.split('=== USER ===')[0] };
   const render = (t, vars) => t.replace(/\{\{(\w+)\}\}/g, (_, k) => {
     assert.ok(k in vars, `{{${k}}} is provided by panelServer`);
@@ -584,14 +584,15 @@ test('the live prompt v2.2 carries the record next to the judging steps, worked 
   });
   const at = (t) => p.system.indexOf(t);
   assert.ok(at('{{record}}') > at('{{persona}}') && at('{{record}}') < at('HOW TO JUDGE'), 'the record sits just before the steps');
+  assert.ok(at('{{last_round}}') > at('{{record}}') && at('{{last_round}}') < at('HOW TO JUDGE'), 'the last round sits just before the steps');
   assert.match(p.system, /at most one case per verdict/);
   assert.match(p.system, /WORKED EXAMPLES/);
   for (const n of ['Parks', 'Bucks', 'Sparks', 'Snarks']) assert.ok(p.system.includes(`- ${n} (example`), n);
   // 2.2: each Shark suggests the one change that would raise its lowest score, and each example shows one.
   assert.match(p.system, /8\. Suggestion: the one change to THIS product that would raise your lowest score/);
   assert.equal((p.system.match(/Suggestion: "/g) ?? []).length, 4);
-  assert.ok(fs.readFileSync('prompts/tank_shark.v2.1.md', 'utf8').includes('version: 2.1'), '2.1 is kept');
-  const vars = { shark_name: 'Snarks', shark_role: 'Contrarian Shark', modelled_on: 'Mark Cuban', persona: personaText('snarks'), record: recordText('snarks', []), home_lenses: 'Feasibility', penalty_rule: 'x', frameworks: frameworksText(), brief: 'b', options: 'o', count: '1', evidence: '' };
+  assert.ok(fs.readFileSync('prompts/tank_shark.v2.2.md', 'utf8').includes('version: 2.2'), '2.2 is kept');
+  const vars = { shark_name: 'Snarks', shark_role: 'Contrarian Shark', modelled_on: 'Mark Cuban', persona: personaText('snarks'), record: recordText('snarks', []), home_lenses: 'Feasibility', penalty_rule: 'x', frameworks: frameworksText(), brief: 'b', options: 'o', count: '1', evidence: '', last_round: '' };
   assert.ok(render(p.system, vars).includes('YOUR RECORD'));
   assert.ok(fs.readFileSync('prompts/tank_shark.v2.0.md', 'utf8').includes('version: 2.0'), 'the old version is kept');
 });

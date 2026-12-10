@@ -204,6 +204,8 @@ export interface IdeaVersion extends IdeaContent {
   reworked_from?: "ideas" | "prototype" | "sharks";
   /** The scores this version had at that checkpoint, so the trail shows whether the rework paid off. */
   scores?: Record<string, number> | null;
+  /** A Sharks rework: the Sharks whose suggestion the next version applied, so they judge it against their own last scores. */
+  applied?: string[];
 }
 
 /** What "Augment with AI" asks a model for: the improved idea, and one sentence on what changed. */

@@ -11,6 +11,15 @@ or below, or 8 or above, so an ordinary idea lands near 18 of 30. Ideas climb by
 "Improve" on the Sharks screen turns the verdicts and the suggestions the person ticks into the next
 version (`src/lib/tank/rework.ts`), which gets a new 3D model on Prototype and is judged again.
 
+Judging again climbs instead of starting over (`src/lib/tank/lastRound.ts`, prompt 2.3): each Shark
+starts from its own last scores for every idea it judged before. An unchanged idea keeps its scores.
+For a new version the Shark sees its own suggestion and whether the version applied it; it raises the
+lens the suggestion was about when the description shows the change (usually 1 to 3 points), lowers
+a lens only if the change made it worse, and suggests a different next change. The sample Sharks do
+the same with fixed steps (`sampleGain`: +2 up to a 6, then +1). The results show the change since the
+version before ("Up 1.1 since version 3, which scored 25.8"). On the fixture, Readback Slip goes
+22.8, 24.8, 25.8, 26.9 over three rounds.
+
 Each Shark's judging style is modelled on the public investing record of a real investor:
 
 | Shark | Modelled on | Home lens |
@@ -74,8 +83,8 @@ On a live run (`src/lib/tank/panelServer.ts`), each Shark's prompt gets a **"You
   up to 3 for shared words; summed over the ideas;
 - its usual tough questions.
 
-The prompt is `prompts/tank_shark.v2.2.md` (2.0 and 2.1 are kept unchanged; 2.2 adds the suggestion
-and changes nothing about the scores). It puts the record directly
+The prompt is `prompts/tank_shark.v2.3.md` (2.0 to 2.2 are kept unchanged; 2.2 adds the suggestion,
+2.3 the last round; first-time scoring is the same in all three). It puts the record directly
 before the judging steps: apply the rules, be decisive on the home lens, cite at most one case per
 verdict and only when it truly applies, write two sentences of at least 15 words, end the question
 with a question mark, and speak only as the cartoon. It ends with one worked example per Shark on a

@@ -120,3 +120,98 @@ test('the sample Sharks suggest a concrete change for their lowest lens, and the
   }
   byIdea.forEach((list, k) => assert.equal(new Set(list).size, list.length, `no two Sharks suggest the same change for ${options[k].name}`));
 });
+
+// ---------- judging again: each Shark starts from its own last scores ----------
+
+const { lastRounds, lastRoundText } = require('../src/lib/tank/lastRound.ts');
+const { toEvaluations, rankPanel, panelOptions: optionsOf } = require('../src/lib/tank/panel.ts');
+const { demoSharkReply: sampleReply, sampleGain } = require('../src/lib/tank/demo/panel.ts');
+const SHARKS = ['parks', 'bucks', 'sparks', 'snarks'];
+
+/** What "Judge again" does with the sample Sharks, written into the session as the new panel. */
+function judgeAgain(s, at) {
+  const { options } = optionsOf(s, true);
+  const ids = options.map((i) => i.id);
+  const evaluations = SHARKS.flatMap((sh) => toEvaluations(sh, sampleReply(s, sh, options), ids));
+  s.panel = { ...s.panel, created_at: new Date(at).toISOString(), option_ids: ids, evaluations, ranking: rankPanel(evaluations, ids), lens_count: 3, callouts: [], splits: [] };
+  return s.panel;
+}
+/** What "Improve" does: every suggestion ticked except the Sharks in `skip`. */
+function improve(s, idea, at, skip = []) {
+  const fb = R.sharkFeedback(s, idea, skip);
+  const reply = sampleAugment(idea, fb.step, []);
+  return applyAugment(s, { ideaId: idea.id, instruction: fb.points.join(' '), reply, provider: idea.provider, model: 'demo', demo: true, prompt_version: '1.1', now: new Date(at), rework: { from: 'sharks', scores: fb.scores, applied: fb.suggestions.filter((x) => x.used).map((x) => x.sharkId) } });
+}
+const total = (s, id) => readPanel(s).ranking.find((r) => r.idea_id === id).total;
+
+test('Improve then Judge again climbs round after round, and the ideas left alone keep their scores', () => {
+  const { s, idea } = judged();
+  let t = Date.parse('2026-12-10T12:00:00Z');
+  judgeAgain(s, t);
+  const others = readPanel(s).option_ids.filter((id) => id !== idea.id);
+  const before = Object.fromEntries(others.map((id) => [id, total(s, id)]));
+  const totals = [total(s, idea.id)];
+  for (let round = 0; round < 4; round++) {
+    improve(s, idea, (t += 60000));
+    judgeAgain(s, (t += 60000));
+    totals.push(total(s, idea.id));
+  }
+  for (let k = 1; k < totals.length; k++) assert.ok(totals[k] > totals[k - 1], `round ${k}: ${totals.join(' -> ')}`);
+  for (const id of others) assert.equal(total(s, id), before[id], 'an idea that did not change keeps its scores');
+  assert.ok(totals.at(-1) <= 30);
+});
+
+test('a Shark whose suggestion was left out gives no lift, and each round asks for a different change', () => {
+  const { s, idea } = judged();
+  let t = Date.parse('2026-12-10T12:00:00Z');
+  judgeAgain(s, t);
+  const mine = (sh) => readPanel(s).evaluations.find((e) => e.idea_id === idea.id && e.shark_id === sh);
+  const was = { bucks: mine('bucks'), parks: mine('parks') };
+  improve(s, idea, (t += 60000), ['bucks']);
+
+  const rounds = lastRounds(s, 'bucks', optionsOf(s, true).options);
+  const r = rounds[optionsOf(s, true).options.findIndex((i) => i.id === idea.id)];
+  assert.equal(r.changed, true);
+  assert.equal(r.applied, false);
+  judgeAgain(s, (t += 60000));
+  assert.deepEqual(mine('bucks').scores, was.bucks.scores, 'left out: no lift');
+  const target = Object.keys(was.parks.scores).sort((a, b) => was.parks.scores[a] - was.parks.scores[b])[0];
+  assert.equal(mine('parks').scores[target], was.parks.scores[target] + sampleGain(was.parks.scores[target]), 'applied: the lens it was about goes up');
+  assert.notEqual(mine('parks').suggestion, was.parks.suggestion, 'the next suggestion is a different change');
+  assert.match(mine('parks').verdict, /answers my point on/);
+});
+
+test('the live prompt is told the last round: same scores for an unchanged option, and whether the suggestion was applied', () => {
+  const { s, idea } = judged();
+  const { options } = optionsOf(s, true);
+  assert.equal(lastRoundText(blankish(), 'parks', options), '', 'nothing judged before: no section');
+  for (const e of s.panel.evaluations) e.suggestion = `Make ${e.shark_id} happy with one concrete change to the product`;
+  const t0 = Date.parse(s.panel.created_at);
+  improve(s, idea, t0 + 60000, ['snarks']);
+  const text = lastRoundText(s, 'parks', optionsOf(s, true).options);
+  assert.match(text, /^YOUR LAST ROUND/);
+  assert.match(text, /is unchanged since you scored it: .*Give it the same scores\./);
+  assert.match(text, /is a new version of .* The seller says this version applies your suggestion\./);
+  assert.match(lastRoundText(s, 'snarks', optionsOf(s, true).options), /did not take up your suggestion/);
+  assert.match(lastRoundText(s, 'snarks', optionsOf(s, true).options), /penalty \d+/, 'the Contrarian sees its penalty');
+});
+function blankish() {
+  const s = fixtureSession('blank');
+  s.panel = null;
+  return s;
+}
+
+test('the results say how far the score moved since the version before', () => {
+  const { s, idea } = judged();
+  let t = Date.parse('2026-12-10T12:00:00Z');
+  judgeAgain(s, t);
+  assert.equal(R.sinceLastRound(idea, readPanel(s)), null, 'first version: nothing to compare');
+  const first = total(s, idea.id);
+  improve(s, idea, (t += 60000));
+  judgeAgain(s, (t += 60000));
+  const since = R.sinceLastRound(idea, readPanel(s));
+  assert.equal(since.version, 1);
+  assert.equal(since.was, first);
+  assert.equal(since.now, total(s, idea.id));
+  assert.ok(since.delta > 0);
+});

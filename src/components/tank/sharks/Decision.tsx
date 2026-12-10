@@ -4,7 +4,8 @@
 // panel and crown another idea with a reason. Crowning, overruling and Undo go through the
 // "crown" and "uncrown" session actions.
 import { useState } from "react";
-import { Crown, Repeat2, TriangleAlert, Undo2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Crown, Repeat2, TriangleAlert, Undo2 } from "lucide-react";
+import { sinceLastRound } from "@/lib/tank/rework";
 import { mainConcern, judgedVersion } from "@/lib/tank/sharkDecision";
 import { ideaById, LENS_MAX, TOTAL_MAX, type PanelState, type TankSession } from "@/lib/tank/types";
 import { lensLabel } from "@/lib/tank/panel";
@@ -25,9 +26,17 @@ export function VersionNote({ session, panel, ideaId }: { session: TankSession; 
   const idea = ideaById(session, ideaId);
   if (!idea) return null;
   const v = judgedVersion(idea, panel);
+  // The rework loop's scoreboard: this version's total against the one the Sharks judged before it.
+  const since = sinceLastRound(idea, panel);
   return (
     <>
       <span>Judged version {v.judged}</span>
+      {since && since.delta !== 0 && (
+        <span className={`inline-flex items-center gap-1 font-medium tabular-nums ${since.delta > 0 ? "text-cyan" : "text-coral"}`}>
+          {since.delta > 0 ? <ArrowUp className="size-3.5" aria-hidden /> : <ArrowDown className="size-3.5" aria-hidden />}
+          {since.delta > 0 ? "Up" : "Down"} {Math.abs(since.delta).toFixed(1)} since version {since.version}, which scored {since.was.toFixed(1)}
+        </span>
+      )}
       {v.reworked && (
         <Badge tone="cyan" className="text-sm whitespace-normal">
           <Repeat2 className="size-3.5 shrink-0" aria-hidden /> Reworked since: now version {v.current}

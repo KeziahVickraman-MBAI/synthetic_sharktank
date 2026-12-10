@@ -518,7 +518,7 @@ export function shuffleCount(s: TankSession, industry: string): number {
  * if it was kept) and the version it replaces is remembered in `idea.earlier`. The 3D model and the
  * novelty number belong to the old version, so both are cleared and made again.
  */
-export function applyAugment(s: TankSession, a: { ideaId: string; instruction: string | null; reply: AugmentOutput; provider: ProviderId; model: string; demo: boolean; prompt_version: string; now?: Date; rework?: { from: "ideas" | "prototype" | "sharks"; scores: Record<string, number> | null } }): Idea | null {
+export function applyAugment(s: TankSession, a: { ideaId: string; instruction: string | null; reply: AugmentOutput; provider: ProviderId; model: string; demo: boolean; prompt_version: string; now?: Date; rework?: { from: "ideas" | "prototype" | "sharks"; scores: Record<string, number> | null; applied?: string[] } }): Idea | null {
   const idea = s.ideas.find((x) => x.id === a.ideaId);
   if (!idea) return null;
   const at = (a.now ?? new Date()).toISOString();
@@ -534,7 +534,7 @@ export function applyAugment(s: TankSession, a: { ideaId: string; instruction: s
     model: idea.model,
     instruction: idea.earlier?.length ? idea.instruction : null,
     replaced_at: at,
-    ...(a.rework ? { reworked_from: a.rework.from, scores: a.rework.scores } : {}),
+    ...(a.rework ? { reworked_from: a.rework.from, scores: a.rework.scores, ...(a.rework.applied?.length ? { applied: a.rework.applied } : {}) } : {}),
   };
   const next = makeIdea(a.reply, { id: idea.id, set: idea.set, op: idea.op, driver: a.instruction ? "human" : "model", provider: a.provider, model: a.model, demo: a.demo, instruction: a.instruction, created_at: idea.created_at });
   Object.assign(idea, next, { industry: idea.industry ?? null, earlier: [...(idea.earlier ?? []), was], shortlisted: idea.shortlisted, planted: idea.planted, seed: idea.seed, pruned: idea.pruned, parents: idea.parents, card: idea.card, model3d: null });
