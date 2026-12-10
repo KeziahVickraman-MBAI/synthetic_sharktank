@@ -38,13 +38,18 @@ import Workbench, { type WorkbenchTab } from "./Workbench";
  * again whenever the tab comes back into view, and every few seconds, so a stale "not running"
  * clears by itself once the engine answers.
  */
-function useEngine(status: TankStatus | null): [boolean | null, (on: boolean) => void] {
+function useEngine(status: TankStatus | null): [boolean | null, (on: boolean) => void, string | null] {
   const [polled, setPolled] = useState<boolean | null>(null);
+  const [note, setNote] = useState<string | null>(null); // why it is down, when the server knows (a paused online engine)
   useEffect(() => {
     let off = false;
     const check = () =>
       api<TankStatus>("/api/tank/status")
-        .then((s) => !off && setPolled(!!s.backend))
+        .then((s) => {
+          if (off) return;
+          setPolled(!!s.backend);
+          setNote(s.backend ? null : (s.backend_note ?? null));
+        })
         .catch(() => {});
     const onShow = () => {
       if (document.visibilityState === "visible") check();
@@ -60,7 +65,7 @@ function useEngine(status: TankStatus | null): [boolean | null, (on: boolean) =>
       document.removeEventListener("visibilitychange", onShow);
     };
   }, []);
-  return [polled ?? (status ? !!status.backend : null), setPolled];
+  return [polled ?? (status ? !!status.backend : null), setPolled, note ?? (status && !status.backend ? (status.backend_note ?? null) : null)];
 }
 
 const indexOf = (s: TankSession, idea: Idea) => s.novelty?.points[idea.id]?.index ?? -1;
@@ -174,7 +179,7 @@ function IdeaGroup({ title, count, hint, ideas, selectedId, onSelect }: { title:
 
 export default function StudioScreen() {
   const { session, status, act, call, busy } = useTank();
-  const [engine, setEngine] = useEngine(status);
+  const [engine, setEngine, engineNote] = useEngine(status);
   const [pick, setPick] = useState<{ platform?: string; baseline?: string }>({});
   const [chosen, setChosen] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ key: string; build: CadBuild; values?: Record<string, number> } | null>(null);
@@ -271,9 +276,13 @@ export default function StudioScreen() {
           <TriangleAlert className="mt-0.5 size-5 shrink-0 text-coral" aria-hidden />
           <div>
             <p className="font-medium text-foam">The 3D engine is not answering.</p>
-            <p className="mt-1 text-sm text-mist">
-              On your own computer, start it with <code className="dt-num text-foam">npm run dev:all</code>. On the online copy, the engine wakes up by itself within about a minute; this page checks again every few seconds. Models that were built earlier still show; the sliders are switched off until the engine is back.
-            </p>
+            {engineNote ? (
+              <p className="mt-1 text-sm text-mist">{engineNote} This page checks again every few seconds.</p>
+            ) : (
+              <p className="mt-1 text-sm text-mist">
+                On your own computer, start it with <code className="dt-num text-foam">npm run dev:all</code>. On the online copy, the engine wakes up by itself within about a minute; this page checks again every few seconds. Models that were built earlier still show; the sliders are switched off until the engine is back.
+              </p>
+            )}
           </div>
         </Panel>
       )}

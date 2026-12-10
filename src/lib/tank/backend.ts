@@ -34,6 +34,16 @@ const OFFLINE = LOCAL
   ? 'The 3D engine is not running. Start it with "npm run dev:all" (or "npm run backend" in a second terminal) and try again.'
   : "The online 3D engine did not answer. After a quiet spell it takes about a minute to wake up: try again shortly. If it keeps failing, check TANK_BACKEND_URL (docs/deploy-engine.md).";
 const TOO_SLOW = "The 3D engine took more than a minute to build this shape and was stopped. Try a simpler shape.";
+// A Hugging Face Space that its owner (or Hugging Face) has PAUSED answers every request with 503 and
+// "The space is paused". Unlike a sleeping Space it never wakes by itself, so say what to do.
+const SPACE_HOST = BASE.match(/^https:\/\/([a-z0-9-]+)\.hf\.space/i)?.[1] ?? null;
+export const PAUSED = () =>
+  `The online 3D engine is paused on Hugging Face, so it will not wake up by itself. Its owner must open the engine's Space on huggingface.co${SPACE_HOST ? ` (${SPACE_HOST})` : ""} and press "Restart this Space". Models built earlier still show.`;
+const isPaused = (text: string) => /space is paused/i.test(text);
+
+/** Why the last health check failed, in words for the user (null when the engine answered, or no reason is known). */
+let healthNote: string | null = null;
+export const backendNote = () => healthNote;
 
 // ---------- errors ----------
 
@@ -69,7 +79,12 @@ export function backendHealth(): Promise<BackendHealth | null> {
 async function fetchHealth(): Promise<BackendHealth | null> {
   try {
     const res = await fetch(`${BASE}/health`, { headers: HEADERS, signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS), cache: "no-store" });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      healthNote = isPaused(text) ? PAUSED() : LOCAL ? null : `The online 3D engine answered with error ${res.status}.`;
+      return null;
+    }
+    healthNote = null;
     const j = (await res.json()) as Partial<BackendHealth> | null;
     if (!j || typeof j !== "object") return null;
     return {
@@ -78,6 +93,7 @@ async function fetchHealth(): Promise<BackendHealth | null> {
       cad_engine: typeof j.cad_engine === "string" ? j.cad_engine : null,
     };
   } catch {
+    healthNote = null; // unreachable or too slow: the general message applies
     return null;
   }
 }
@@ -196,8 +212,15 @@ async function requestBuild(hash: string, program: ShapeProgram, values: Record<
       cache: "no-store",
     });
     status = res.status;
-    body = await res.json().catch(() => null);
+    const text = await res.text().catch(() => "");
+    if (isPaused(text)) throw new BackendOfflineError(PAUSED());
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = null;
+    }
   } catch (err) {
+    if (err instanceof BackendOfflineError) throw err; // already says what is wrong (a paused engine)
     throw new BackendOfflineError(err instanceof Error && err.name === "TimeoutError" ? TOO_SLOW : OFFLINE);
   }
 
@@ -302,8 +325,15 @@ async function requestParts(hash: string, file: string, program: ShapeProgram, v
       cache: "no-store",
     });
     status = res.status;
-    body = await res.json().catch(() => null);
+    const text = await res.text().catch(() => "");
+    if (isPaused(text)) throw new BackendOfflineError(PAUSED());
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = null;
+    }
   } catch (err) {
+    if (err instanceof BackendOfflineError) throw err; // already says what is wrong (a paused engine)
     throw new BackendOfflineError(err instanceof Error && err.name === "TimeoutError" ? TOO_SLOW : OFFLINE);
   }
   const said = body && typeof body.error === "string" ? body.error : "";
