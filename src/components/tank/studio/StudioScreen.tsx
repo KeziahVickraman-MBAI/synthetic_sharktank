@@ -115,7 +115,10 @@ function IdeaGroup({ title, count, hint, ideas, selectedId, onSelect }: { title:
               <button type="button" aria-pressed={on} onClick={() => onSelect(idea.id)} className={cn("flex min-h-11 w-full items-center gap-3 rounded-xl border p-2 text-left transition-colors duration-200", on ? "border-cyan bg-cyan-soft" : "border-line bg-navy hover:border-line-strong")}>
                 <IdeaThumb idea={idea} size={52} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-medium text-foam">{idea.name}</span>
+                  <span className="flex items-baseline gap-1.5">
+                    <span className="truncate text-[15px] font-medium text-foam">{idea.name}</span>
+                    {!!idea.earlier?.length && <span className="dt-num shrink-0 text-xs text-cyan" title="Reworked: this is a later version">v{idea.earlier.length + 1}</span>}
+                  </span>
                   <span className="mt-0.5 flex items-center gap-3">
                     <NoveltyBadge index={session.novelty?.points[idea.id]?.index} />
                     <ModelState idea={idea} working={busy(`cad:${idea.id}`)} />
@@ -310,7 +313,7 @@ export default function StudioScreen() {
               ) : (
                 <Panel tone="inset" className="mt-4 grid min-h-[320px] place-items-center text-center">
                   {working ? (
-                    <Sonar label="Writing the shape program and building the solid" detail={session.mode === "live" ? "A model writes the shape; this can take a minute." : undefined} />
+                    <Sonar label={selected.earlier?.length ? `Building version ${selected.earlier.length + 1} of the 3D model` : "Writing the shape program and building the solid"} detail={session.mode === "live" ? "A model writes the shape; this can take a minute." : undefined} />
                   ) : (
                     <div className="max-w-sm">
                       <p className="font-medium text-foam">{model ? "This model has not been built yet." : "No 3D model yet."}</p>

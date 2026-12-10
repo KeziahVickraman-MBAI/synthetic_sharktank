@@ -189,6 +189,10 @@ export interface IdeaVersion extends IdeaContent {
   /** The instruction that produced this version (null for the first version, or an augment with no instruction). */
   instruction: string | null;
   replaced_at: string;
+  /** Where the rework that replaced this version came from (src/lib/tank/rework.ts). Missing = an Ideas augment. */
+  reworked_from?: "ideas" | "prototype" | "sharks";
+  /** The scores this version had at that checkpoint, so the trail shows whether the rework paid off. */
+  scores?: Record<string, number> | null;
 }
 
 /** What "Augment with AI" asks a model for: the improved idea, and one sentence on what changed. */

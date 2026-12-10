@@ -22,6 +22,7 @@ import IdeaThumb from "@/components/tank/IdeaThumb";
 import { StageHeader, StageNext } from "@/components/tank/StageHeader";
 import { useTank } from "@/components/tank/TankProvider";
 import Judging from "./Judging";
+import SharkRework, { StaleBanner } from "./SharkRework";
 import MeetThePanel, { PanelRecord } from "./MeetThePanel";
 import { Callouts, Disagreements, RankedList, VerdictTabs } from "./Results";
 
@@ -164,6 +165,7 @@ export default function SharksScreen() {
   const [judge, setJudge] = useJudge(session, status);
   const [control, setControl] = useState(true);
   const [confirmAgain, setConfirmAgain] = useState(false);
+  const [resultsTab, setResultsTab] = useState("ranking");
   // Panels stored before the move to three lenses are ranked again on the three (panel.ts).
   const panel = readPanel(session);
   const progress = panelProgress(session);
@@ -232,13 +234,21 @@ export default function SharksScreen() {
               </span>
             )}
           </div>
+          <StaleBanner
+            session={session}
+            onJudgeAgain={() => {
+              setResultsTab("again");
+              setConfirmAgain(true);
+            }}
+          />
           <Pick session={session} panel={panel} />
           {/* The rest of the results in tabs, so the page stays about one screen long. */}
-          <Tabs defaultValue="ranking">
+          <Tabs value={resultsTab} onValueChange={setResultsTab}>
             <TabsList aria-label="The panel's results">
               <TabsTrigger value="ranking">Ranking</TabsTrigger>
               <TabsTrigger value="verdicts">Verdicts by idea</TabsTrigger>
               <TabsTrigger value="disagree">Where they disagree</TabsTrigger>
+              <TabsTrigger value="rework">Rework with feedback</TabsTrigger>
               <TabsTrigger value="again">Judge again</TabsTrigger>
             </TabsList>
             <TabsContent value="ranking" className="space-y-8">
@@ -251,11 +261,14 @@ export default function SharksScreen() {
             <TabsContent value="disagree">
               <Disagreements session={session} panel={panel} />
             </TabsContent>
+            <TabsContent value="rework">
+              <SharkRework session={session} panel={panel} />
+            </TabsContent>
             <TabsContent value="again" className="space-y-6">
               <section className="space-y-4 rounded-xl border border-line bg-navy p-6">
                 <h2 className="text-2xl">Judge again</h2>
                 <p className="text-sm text-mist">
-                  Running the panel again replaces the current verdicts{session.winner ? " and clears the idea you crowned" : ""}. Use it after you change which ideas you kept.
+                  Running the panel again replaces the current verdicts{session.winner ? " and clears the idea you crowned" : ""}. Use it after you rework an idea or change which ideas you kept.
                 </p>
                 <ControlSwitch on={control} onChange={setControl} opts={opts} />
                 <JudgePicker value={judge} onChange={setJudge} status={status} session={session} />

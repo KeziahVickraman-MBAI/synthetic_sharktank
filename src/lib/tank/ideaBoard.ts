@@ -513,7 +513,7 @@ export function shuffleCount(s: TankSession, industry: string): number {
  * if it was kept) and the version it replaces is remembered in `idea.earlier`. The 3D model and the
  * novelty number belong to the old version, so both are cleared and made again.
  */
-export function applyAugment(s: TankSession, a: { ideaId: string; instruction: string | null; reply: AugmentOutput; provider: ProviderId; model: string; demo: boolean; prompt_version: string; open_model?: OpenModelId | null; now?: Date }): Idea | null {
+export function applyAugment(s: TankSession, a: { ideaId: string; instruction: string | null; reply: AugmentOutput; provider: ProviderId; model: string; demo: boolean; prompt_version: string; open_model?: OpenModelId | null; now?: Date; rework?: { from: "ideas" | "prototype" | "sharks"; scores: Record<string, number> | null } }): Idea | null {
   const idea = s.ideas.find((x) => x.id === a.ideaId);
   if (!idea) return null;
   const at = (a.now ?? new Date()).toISOString();
@@ -529,6 +529,7 @@ export function applyAugment(s: TankSession, a: { ideaId: string; instruction: s
     model: idea.model,
     instruction: idea.earlier?.length ? idea.instruction : null,
     replaced_at: at,
+    ...(a.rework ? { reworked_from: a.rework.from, scores: a.rework.scores } : {}),
   };
   const next = makeIdea(a.reply, { id: idea.id, set: idea.set, op: idea.op, driver: a.instruction ? "human" : "model", provider: a.provider, model: a.model, demo: a.demo, instruction: a.instruction, created_at: idea.created_at });
   Object.assign(idea, next, { industry: idea.industry ?? null, open_model: a.provider === "open" ? (a.open_model ?? null) : null, earlier: [...(idea.earlier ?? []), was], shortlisted: idea.shortlisted, planted: idea.planted, seed: idea.seed, pruned: idea.pruned, parents: idea.parents, card: idea.card, model3d: null });
@@ -537,7 +538,7 @@ export function applyAugment(s: TankSession, a: { ideaId: string; instruction: s
   s.events.push({
     at,
     type: "idea_augmented",
-    detail: { id: idea.id, industry: idea.industry ? named(s, idea.industry) : null, instruction: a.instruction, before: was.name, after: idea.name, change: idea.change, version: idea.earlier!.length + 1, provider: a.provider, model: a.model, ...(a.open_model ? { open_model: a.open_model } : {}), demo: a.demo },
+    detail: { id: idea.id, ...(a.rework ? { from: a.rework.from, scores_before: a.rework.scores } : {}), industry: idea.industry ? named(s, idea.industry) : null, instruction: a.instruction, before: was.name, after: idea.name, change: idea.change, version: idea.earlier!.length + 1, provider: a.provider, model: a.model, ...(a.open_model ? { open_model: a.open_model } : {}), demo: a.demo },
   });
   return idea;
 }

@@ -6,6 +6,7 @@ import { industryIn } from "../../../../config/tank/industries";
 import { dimsText } from "@/lib/tank/ideas";
 import type { Idea, TankSession } from "@/lib/tank/types";
 import IdeaThumb from "@/components/tank/IdeaThumb";
+import { VersionTrail } from "@/components/tank/rework/Rework";
 import { ModelChip } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -80,8 +81,9 @@ export default function IdeaPanel({ session, idea, onClose, onKeep, onAugment, k
         </dl>
         <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mist">
           <ModelChip provider={idea.provider} model={idea.model} demo={idea.demo} openModel={idea.open_model} />
-          {earlier.length > 0 && <span>Augmented {earlier.length === 1 ? "once" : `${earlier.length} times`}. Earlier: {earlier.map((v) => `“${v.name}”`).join(", ")}.</span>}
+          {earlier.length > 0 && <span>Version {earlier.length + 1}: reworked {earlier.length === 1 ? "once" : `${earlier.length} times`}.</span>}
         </p>
+        <VersionTrail session={session} idea={idea} className="mt-4" />
 
         {obvious ? (
           <p className="mt-6 border-t border-line pt-6 text-[15px] text-mist-hi">This is the yardstick: the idea a model gives when it is simply asked. Novelty is measured as the distance from answers like this one.</p>

@@ -88,6 +88,10 @@ function step(e: TankEvent): Omit<TimelineStep, "at"> | null {
     case "idea_augmented": {
       const renamed = str(d.before) !== str(d.after);
       const parts = [d.instruction ? `Instruction: “${str(d.instruction)}”.` : "No instruction: the AI chose what to improve.", renamed ? `“${str(d.before)}” became “${str(d.after)}”.` : "", str(d.change)];
+      if (d.from === "prototype" || d.from === "sharks") {
+        const where = d.from === "prototype" ? "its design scores" : "the Sharks' verdicts";
+        return { kind: "augment", title: `Reworked “${str(d.before)}” from ${where} (version ${String(d.version ?? "")})`, detail: [renamed ? `“${str(d.before)}” became “${str(d.after)}”.` : "", str(d.change)].filter(Boolean).join(" "), ideaIds: [str(d.id)].filter(Boolean) };
+      }
       return { kind: "augment", title: `Augmented “${str(d.before)}” with AI`, detail: parts.filter(Boolean).join(" "), ideaIds: [str(d.id)].filter(Boolean) };
     }
     case "idea_shortlisted":

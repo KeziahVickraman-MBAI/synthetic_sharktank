@@ -15,6 +15,8 @@ import { EASE } from "@/components/ui/motion";
 import { Panel, PanelLabel } from "@/components/ui/panel";
 import { Ping } from "@/components/ui/sonar";
 import { useTank } from "../TankProvider";
+import { designFeedback } from "@/lib/tank/rework";
+import { ReworkBox, VersionTrail } from "../rework/Rework";
 
 type Tone = "cyan" | "coral" | "foam";
 const tone = (n: number): Tone => (n >= 7 ? "cyan" : n <= 4 ? "coral" : "foam");
@@ -63,7 +65,7 @@ function Headline({ label, score, k, still }: { label: string; score: number; k:
 }
 
 export default function DesignScores({ idea, previewing, revealed, onReveal, replay }: { idea: Idea; previewing: boolean; revealed: boolean; onReveal: () => void; replay: number }) {
-  const { call, busy } = useTank();
+  const { session, call, busy } = useTank();
   const still = !!useReducedMotion();
   const m = idea.model3d;
   const key = `cad:review:${idea.id}`;
@@ -180,6 +182,10 @@ export default function DesignScores({ idea, previewing, revealed, onReveal, rep
                   {working ? "Scoring…" : current ? "Score again" : "Score the new model"}
                 </Button>
               </div>
+              {idea.set === "platform" && current && (
+                <ReworkBox idea={idea} from="prototype" feedback={designFeedback(idea)} intro="Turn these scores into the idea's next version. Its 3D model is rebuilt and scored again, so you can see whether the rework paid off." />
+              )}
+              <VersionTrail session={session} idea={idea} focus="prototype" />
             </motion.div>
           </div>
         )}
