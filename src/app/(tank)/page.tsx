@@ -8,6 +8,7 @@ import { SharkPortrait } from "@/components/tank/SharkPortrait";
 import AverageFigure from "@/components/tank/landing/AverageFigure";
 import EnterButtons from "@/components/tank/landing/EnterButtons";
 import HeroShark from "@/components/tank/landing/HeroShark";
+import MethodFold from "@/components/tank/landing/MethodFold";
 import ModelLanes from "@/components/tank/landing/ModelLanes";
 
 const TAKEAWAYS = [
@@ -132,10 +133,9 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* ---------- More, on demand ---------- */}
-        <section id="more" className={`${WRAP} scroll-mt-8 py-14 lg:py-16`}>
-          <h2 className={H2}>More about the method</h2>
-          <div className="mt-6 border-t border-line">
+        {/* ---------- More, on demand: folded away until clicked ---------- */}
+        <section aria-label="More about the method" className={`${WRAP} py-10 lg:py-12`}>
+          <MethodFold id="more" title="More about the method" note="The Sharks, the models, the course ideas and the Double Diamond. Open it when you want the detail.">
             <More id="sharks" title="Meet the Sharks" note="Four simulated judges. One is there to be unimpressed.">
               <p className="max-w-[620px] text-mist-hi">
                 The Sharks are simulated judges. Each has its own expertise, investment style, past deals and pet hates, and each scores every idea against named frameworks.
@@ -204,7 +204,7 @@ export default function Landing() {
                 <ModelLanes />
               </div>
             </More>
-          </div>
+          </MethodFold>
         </section>
       </main>
 

@@ -47,9 +47,9 @@ export const STAGES = [
     n: "4",
     title: "Prototype",
     verb: "Make it printable",
-    task: "Click each kept design to score it, rework its weakest point into a new version, then print it next to the obvious answer.",
+    task: "Click each kept design to score it, rework its weakest point into a new version, then download it to print.",
     concept: "Prototyping and iteration: an idea you can hold, score and rework is harder to fool yourself about.",
-    about: "Each idea you kept becomes a solid you can turn, resize and print. The obvious answer is printed next to it, at the same scale.",
+    about: "Each idea you kept becomes a solid you can turn, resize, score and print. The obvious answer is listed too, so you can compare.",
     principle: "An idea you can hold is harder to fool yourself about.",
   },
   {

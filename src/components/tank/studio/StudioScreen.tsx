@@ -1,6 +1,6 @@
 "use client";
 // Stage 5, Prototype: pick an idea, see its 3D model, tweak the key dimensions with sliders,
-// read the printability report, download STL and OpenSCAD, and export the matched pair.
+// read the printability report and download STL and OpenSCAD.
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -11,14 +11,13 @@ import { demoProgram } from "@/lib/tank/demo/shapes";
 import { reworkStage } from "@/lib/tank/prototypeSummary";
 import { versionOf } from "@/lib/tank/rework";
 import { clampValues } from "@/lib/tank/shape";
-import { baselineIdeas, ideaById, platformIdeas, shortlist, treeIdeas, type CadBuild, type Idea, type TankSession, type TankStatus } from "@/lib/tank/types";
+import { ideaById, shortlist, treeIdeas, type CadBuild, type Idea, type TankSession, type TankStatus } from "@/lib/tank/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/input";
 import { NoveltyBadge } from "@/components/ui/novelty";
 import { Panel, PanelLabel } from "@/components/ui/panel";
 import { Ping, Sonar } from "@/components/ui/sonar";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import IdeaThumb from "../IdeaThumb";
 import { StageHeader, StageNext } from "../StageHeader";
 import { useTank } from "../TankProvider";
@@ -27,7 +26,6 @@ import { decodeBase64 } from "../three/meshes";
 import Viewer, { type ViewerLook } from "../three/Viewer";
 import DesignScores from "./DesignScores";
 import { sizeText } from "./files";
-import MatchedPair from "./MatchedPair";
 import PartsList from "./PartsList";
 import { ReadinessSummary, ReworkStatus } from "./Readiness";
 import { PartCard, useParts, ViewToolbar } from "./ViewControls";
@@ -68,9 +66,6 @@ function useEngine(status: TankStatus | null): [boolean | null, (on: boolean) =>
   return [polled ?? (status ? !!status.backend : null), setPolled, note ?? (status && !status.backend ? (status.backend_note ?? null) : null)];
 }
 
-const indexOf = (s: TankSession, idea: Idea) => s.novelty?.points[idea.id]?.index ?? -1;
-const mostNovel = (s: TankSession, list: Idea[]) => [...list].sort((a, b) => indexOf(s, b) - indexOf(s, a))[0] ?? null;
-
 /** A scripted sample model written before the current scripted programs (for example the old generic dish): build it again, once. */
 const staleSample = (s: TankSession, idea: Idea) => {
   const m = idea.model3d;
@@ -79,14 +74,10 @@ const staleSample = (s: TankSession, idea: Idea) => {
   return JSON.stringify(m.program.parts) !== JSON.stringify(demoProgram(idea).parts);
 };
 
-/** The pair to print unless the user picks otherwise. */
-function pairDefaults(s: TankSession): { platform: Idea | null; baseline: Idea | null } {
-  const isPlatform = (i: Idea | null | undefined): i is Idea => !!i && i.set === "platform";
-  const winner = ideaById(s, s.winner?.idea_id);
-  const panelTop = s.panel?.ranking.map((r) => ideaById(s, r.idea_id)).find(isPlatform);
-  const platform = (isPlatform(winner) ? winner : null) ?? panelTop ?? mostNovel(s, shortlist(s).filter(isPlatform)) ?? mostNovel(s, treeIdeas(s).filter((i) => isPlatform(i) && !i.pruned)) ?? mostNovel(s, platformIdeas(s));
+/** The obvious answer shown beside your ideas: the one you chose with the winner, else the most typical. */
+function obviousAnswer(s: TankSession): Idea | null {
   const chosen = ideaById(s, s.winner?.baseline_id);
-  return { platform, baseline: chosen?.set === "baseline" ? chosen : typicalBaseline(s) };
+  return chosen?.set === "baseline" ? chosen : typicalBaseline(s);
 }
 
 function ModelState({ idea, working }: { idea: Idea; working: boolean }) {
@@ -180,7 +171,6 @@ function IdeaGroup({ title, count, hint, ideas, selectedId, onSelect }: { title:
 export default function StudioScreen() {
   const { session, status, act, call, busy } = useTank();
   const [engine, setEngine, engineNote] = useEngine(status);
-  const [pick, setPick] = useState<{ platform?: string; baseline?: string }>({});
   const [chosen, setChosen] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ key: string; build: CadBuild; values?: Record<string, number> } | null>(null);
   const [lit, setLit] = useState<{ key: string; index: number } | null>(null);
@@ -199,9 +189,7 @@ export default function StudioScreen() {
   // Arriving from another stage with ?idea=<id> selects that idea; a later pick here wins.
   const wanted = useSearchParams().get("idea");
 
-  const defaults = pairDefaults(session);
-  const platform = ideaById(session, pick.platform) ?? defaults.platform;
-  const baseline = ideaById(session, pick.baseline) ?? defaults.baseline;
+  const baseline = obviousAnswer(session);
   const short = shortlist(session);
   const others = treeIdeas(session).filter((i) => !i.shortlisted && !i.pruned);
   const beside = baseline && !short.includes(baseline) && !others.includes(baseline) ? [baseline] : [];
@@ -213,10 +201,7 @@ export default function StudioScreen() {
   const lastRework = selected?.earlier?.at(-1)?.reworked_from;
   const showRework = !!selected && !!lastRework && (justReworked === selected.id || ((lastRework === "prototype" || lastRework === "sharks") && reworkStage(selected, { building: working, scoring }) !== "ready"));
 
-  const offered = new Set<string>();
-  const platformOptions = [platform, ...short, ...others, ...platformIdeas(session)].filter((i): i is Idea => !!i && i.set === "platform" && !offered.has(i.id) && !!offered.add(i.id));
-
-  // Models the screen needs: write the two of the matched pair if they are missing, and build
+  // Models the screen needs: write the obvious answer's if it is missing, and build
   // any listed model that was written while the engine was off, once the engine is back.
   const tried = useRef(new Set<string>());
   useEffect(() => {
@@ -228,10 +213,10 @@ export default function StudioScreen() {
       t.add(key);
       call("cad", { action: "generate", ideaId: idea.id }, { key: `cad:${idea.id}`, quiet: true }).catch(() => {});
     };
-    for (const idea of [platform, baseline]) if (idea && !idea.model3d) ask(idea, "write");
+    if (baseline && !baseline.model3d) ask(baseline, "write");
     if (engine) for (const idea of listed) if (idea.model3d && !idea.model3d.report) ask(idea, "build");
     if (engine)
-      for (const idea of [...listed, platform, baseline])
+      for (const idea of listed)
         if (idea && staleSample(session, idea)) {
           const key = `${idea.id}:upgrade`;
           if (t.has(key) || busy(`cad:${idea.id}`)) continue;
@@ -262,14 +247,8 @@ export default function StudioScreen() {
   const build = (idea: Idea) => call("cad", { action: "generate", ideaId: idea.id }, { key: `cad:${idea.id}` }).catch(() => {});
 
   return (
-    // The page's two tabs sit on the title row, so the model starts high on the first screen.
-    <Tabs defaultValue="model" className="space-y-6">
-      <StageHeader stage="studio">
-        <TabsList aria-label="Prototype views">
-          <TabsTrigger value="model">The model</TabsTrigger>
-          <TabsTrigger value="pair">Print the matched pair</TabsTrigger>
-        </TabsList>
-      </StageHeader>
+    <div className="space-y-6">
+      <StageHeader stage="studio" />
 
       {engine === false && (
         <Panel tone="solid" role="status" className="flex items-start gap-3 border-coral/50">
@@ -287,7 +266,6 @@ export default function StudioScreen() {
         </Panel>
       )}
 
-        <TabsContent value="model" className="pt-0">
       <div className="grid gap-4 lg:grid-cols-[200px_minmax(0,1fr)_340px] lg:items-start lg:gap-6">
         {/* ---------- left: what can be prototyped (a select on narrow screens) ---------- */}
         <nav aria-label="Ideas to prototype" className="min-w-0 space-y-3 lg:row-span-2 lg:space-y-5">
@@ -308,7 +286,7 @@ export default function StudioScreen() {
           <div className="hidden space-y-5 lg:block">
             <IdeaGroup title="Your kept designs" count={`${short.length} of ${MAX_SHORTLIST} kept`} hint="Nothing is kept yet. Keep an idea on the Ideas screen." ideas={short} selectedId={selected?.id ?? null} onSelect={setChosen} />
             <IdeaGroup title="Other ideas" ideas={others} selectedId={selected?.id ?? null} onSelect={setChosen} />
-            <IdeaGroup title="The obvious answer to print next to it" ideas={beside} selectedId={selected?.id ?? null} onSelect={setChosen} />
+            <IdeaGroup title="The obvious answer, to compare" ideas={beside} selectedId={selected?.id ?? null} onSelect={setChosen} />
           </div>
         </nav>
 
@@ -424,11 +402,7 @@ export default function StudioScreen() {
           />
         )}
       </div>
-        </TabsContent>
-        <TabsContent value="pair" className="pt-0">
-          <MatchedPair baseline={baseline} platform={platform} baselineOptions={baselineIdeas(session)} platformOptions={platformOptions} onPick={(which, id) => setPick((p) => ({ ...p, [which]: id }))} />
-        </TabsContent>
       <StageNext from="studio" />
-    </Tabs>
+    </div>
   );
 }
