@@ -10,7 +10,7 @@ import { UserError } from "./errors";
 import { briefText } from "./brief";
 import { demoRecommendation, demoSharkReply } from "./demo/panel";
 import { ideaPromptText } from "./ideas";
-import { callModel, liveProviders, pickProvider, TankLLMError } from "./llm";
+import { callModel, liveProviders, openLaneIsLocal, pickProvider, TankLLMError } from "./llm";
 import { CALLOUT_INFO, CONTRARIAN_ID, PANEL_EVENT, calloutsFor, checkSharkReply, findSplits, lensLabel, panelOptions, rankPanel, toEvaluations } from "./panel";
 import { personaText } from "./sharks";
 import { clusterLabel, readIdea } from "./ideaReading";
@@ -135,9 +135,11 @@ async function judge(id: string, opts: PanelRunOptions): Promise<TankSession> {
     const cluster = clusterLabel(baselineIdeas(s).map((i) => i.name));
     const readings = options.map((i) => readIdea(i, s, cluster));
     const novelty = options.map((i) => s.novelty?.points[i.id]?.index ?? null);
-    // Cloud lanes take the four calls at once. A local open-weight model answers one at a time
-    // anyway, so the calls are sent in turn and none of them times out waiting in its queue.
-    const replies = await mapLimit([...TANK_SHARKS], provider === "open" && mode !== "demo" ? 1 : TANK_SHARKS.length, async (shark) => {
+    // Cloud lanes (the Hugging Face router included) take the four calls at once. Only an
+    // open-weight model on this computer answers one at a time, so there the calls are sent in
+    // turn and none of them times out waiting in its queue.
+    const oneAtATime = provider === "open" && mode !== "demo" && openLaneIsLocal();
+    const replies = await mapLimit([...TANK_SHARKS], oneAtATime ? 1 : TANK_SHARKS.length, async (shark) => {
       const contrarian = shark.id === CONTRARIAN_ID;
       const ask = (m: TankSession["mode"]) => callModel({
         sessionId: id,

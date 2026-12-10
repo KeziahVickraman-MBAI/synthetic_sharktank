@@ -7,7 +7,7 @@ import JudgePicker, { useJudge } from "./JudgePicker";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Crown, RotateCcw, Undo2 } from "lucide-react";
-import { TANK_SHARKS, tankShark } from "../../../../config/tank/sharks";
+import { tankShark } from "../../../../config/tank/sharks";
 import { stagePath } from "@/lib/tank/flow";
 import { panelOptions, panelProgress, readPanel, type PanelOptions } from "@/lib/tank/panel";
 import { ideaById, shortlist, TOTAL_MAX, type Idea, type PanelState, type TankSession } from "@/lib/tank/types";
@@ -17,12 +17,11 @@ import { Label, Textarea } from "@/components/ui/input";
 import { NoveltyBadge } from "@/components/ui/novelty";
 import { Panel, PanelLabel } from "@/components/ui/panel";
 import { Score } from "@/components/ui/score";
-import { Ping } from "@/components/ui/sonar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import IdeaThumb from "@/components/tank/IdeaThumb";
-import { SharkBadge } from "@/components/tank/SharkPortrait";
 import { StageHeader, StageNext } from "@/components/tank/StageHeader";
 import { useTank } from "@/components/tank/TankProvider";
+import Judging from "./Judging";
 import MeetThePanel, { PanelRecord } from "./MeetThePanel";
 import { Callouts, Disagreements, RankedList, VerdictTabs } from "./Results";
 
@@ -49,35 +48,6 @@ function ControlSwitch({ on, onChange, opts, disabled }: { on: boolean; onChange
         </span>
       </span>
     </label>
-  );
-}
-
-function Judging({ session, done, recommending, count }: { session: TankSession; done: string[]; recommending: boolean; count: number }) {
-  return (
-    <Panel tone="solid" role="status" aria-live="polite" className="space-y-6">
-      <div>
-        <PanelLabel>The Sharks are judging</PanelLabel>
-        <p className="mt-2 text-foam">
-          {recommending
-            ? "All four verdicts are in. Writing the panel's recommendation."
-            : `Four Sharks are each scoring ${count || "your"} option${count === 1 ? "" : "s"} on desirability, viability and feasibility. They cannot see each other's scores, or which model wrote which idea.`}
-        </p>
-        {session.mode !== "demo" && <p className="mt-1 text-sm text-mist">A local model answers one Shark at a time, so this can take a few minutes. You can leave this page open.</p>}
-      </div>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {TANK_SHARKS.map((sh) => {
-          const ready = done.includes(sh.id);
-          return (
-            <li key={sh.id} className={`rounded-xl border bg-ocean p-4 ${sh.contrarian ? "border-coral" : "border-line"}`}>
-              <SharkBadge id={sh.id} size={48} />
-              <p className="mt-3 flex items-center gap-2 text-sm text-mist">
-                {ready ? "Verdict in" : (<><Ping className="text-cyan" /> Reading the options</>)}
-              </p>
-            </li>
-          );
-        })}
-      </ul>
-    </Panel>
   );
 }
 
@@ -226,7 +196,7 @@ export default function SharksScreen() {
           </p>
         </Panel>
       ) : judging ? (
-        <Judging session={session} done={progress.running ? progress.done : []} recommending={progress.running && progress.recommending} count={progress.running ? progress.option_count : opts.options.length} />
+        <Judging session={session} options={opts.options.filter((i) => i.id !== opts.control?.id)} control={opts.control} done={progress.running ? progress.done : []} recommending={progress.running && progress.recommending} startedAt={progress.running ? progress.started_at : null} />
       ) : !panel ? (
         <>
           <section className="space-y-4">

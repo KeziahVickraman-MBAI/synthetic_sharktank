@@ -38,6 +38,8 @@ const GPT_PREFERENCE = ["gpt-6.2-astra", "gpt-6-astra", "gpt-6.2-sol", "gpt-5.6-
 /** The Hugging Face model id for one open-weight model: its environment variable, else the checked fallback. */
 export const openModelId = (m: OpenModelId) => env(openModelInfo(m).envVar) || openModelInfo(m).fallback;
 const hfBase = () => (env("HF_BASE_URL") || HF_ROUTER).replace(/\/$/, "");
+/** The open-weight lane points at a server on this computer (it answers one request at a time), not a cloud router. */
+export const openLaneIsLocal = () => /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(hfBase());
 
 /** Where each lane points. Model ids are configurable; see .env.local.example. */
 function lane(id: ProviderId, open: OpenModelId = openModelOf(null)) {
