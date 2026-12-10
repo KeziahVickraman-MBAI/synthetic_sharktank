@@ -1,0 +1,28 @@
+// Root layout of the Synthetic Shark Tank journey (DESIGN.md). The older research pages have
+// their own root layout in (legacy)/layout.tsx.
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import "../globals.css";
+
+const sans = Geist({ subsets: ["latin"], variable: "--font-geist" });
+const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
+
+export const metadata: Metadata = {
+  title: "Synthetic Shark Tank",
+  description: "Product ideas that move away from the average: a playful what-if, ideas grouped by industry, 3D prototypes and a panel of Sharks.",
+};
+
+export const viewport: Viewport = { themeColor: "#fafaf9" };
+
+export default function TankRootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`tank ${sans.variable} ${mono.variable} h-full`}>
+      <body className="min-h-full overflow-x-hidden">
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:border focus:border-line-strong focus:bg-navy focus:p-3">
+          Skip to content
+        </a>
+        <div className="flex min-h-dvh flex-col">{children}</div>
+      </body>
+    </html>
+  );
+}

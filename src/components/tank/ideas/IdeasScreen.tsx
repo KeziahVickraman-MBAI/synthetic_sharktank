@@ -1,0 +1,230 @@
+"use client";
+// Stage 3: Ideas. Four industries around the brief, three ideas and one obvious answer in each.
+// Actions: Use your own industries, Add industry (plus), Remove industry (minus, after asking), Shuffle industries, Shuffle ideas (per industry), Augment with AI and
+// Keep (per idea, in the side panel). Every action is written to the session log by the server.
+import { useState } from "react";
+import Link from "next/link";
+import { Lightbulb, Plus, Shuffle, Star } from "lucide-react";
+import { INDUSTRIES_MAX, type Industry } from "../../../../config/tank/industries";
+import { MAX_SHORTLIST } from "@/lib/tank/actions";
+import { lockReason } from "@/lib/tank/flow";
+import { removalEffect, shownIndustries, spreadLine } from "@/lib/tank/ideaBoard";
+import { shortlist, type Idea } from "@/lib/tank/types";
+import { StageHeader, StageNext } from "@/components/tank/StageHeader";
+import { useTank } from "@/components/tank/TankProvider";
+import { Button } from "@/components/ui/button";
+import { Panel } from "@/components/ui/panel";
+import { Ping, Sonar } from "@/components/ui/sonar";
+import CustomIndustries from "./CustomIndustries";
+import EarlierIdeas from "./EarlierIdeas";
+import OpenModelPicker, { OpenComparePanel } from "@/components/tank/OpenModelPicker";
+import IdeaGraph from "./IdeaGraph";
+import IdeaPanel from "./IdeaPanel";
+import { AddIndustryDialog, RemoveIndustryDialog } from "./IndustryDialogs";
+
+
+export default function IdeasScreen() {
+  const { session, call, act, busy, busyKeys } = useTank();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [panelError, setPanelError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<Industry | null>(null);
+  const [showCompare, setShowCompare] = useState(false);
+  const [compareError, setCompareError] = useState<string | null>(null);
+
+  const locked = lockReason("generate", session);
+  if (locked)
+    return (
+      <div className="space-y-12">
+        <StageHeader stage="generate" />
+        <Panel className="dt-prose">
+          <p>{locked}</p>
+          <Button asChild variant="primary" className="mt-4">
+            <Link href={`/tank/${session.id}/${session.brief ? "play" : "brief"}`}>{session.brief ? "Go to Explore" : "Go to the brief"}</Link>
+          </Button>
+        </Panel>
+      </div>
+    );
+
+  const industries = shownIndustries(session);
+  // Sessions from before the industry board hold ideas with no industry: list them rather than hide them.
+  const earlier = session.ideas.filter((i) => !i.industry);
+  const kept = shortlist(session);
+  const selected = session.ideas.find((i) => i.id === selectedId) ?? null;
+  const live = session.mode === "live";
+  const working = busyKeys.some((k) => k.startsWith("ideas:"));
+  const shufflingAll = busy("ideas:shuffle_industries") || busy("ideas:custom") || busy("ideas:add");
+  const shufflingOne = industries.find((x) => busy(`ideas:shuffle:${x.id}`))?.id ?? null;
+
+  const run = async (key: string, body: Record<string, unknown>, onError: (m: string | null) => void) => {
+    onError(null);
+    try {
+      await call("ideas", body, { key, quiet: true });
+    } catch (e) {
+      onError((e as Error).message);
+    }
+  };
+  const start = () => run("ideas:start", { action: "start" }, setError);
+  const shuffleIndustries = () => run("ideas:shuffle_industries", { action: "shuffle_industries" }, setError);
+  const useOwn = (rows: { name: string; description: string }[]) => run("ideas:custom", { action: "custom_industries", industries: rows }, setError);
+  const addOne = (body: { name: string; description: string } | { catalogue: string }) => run("ideas:add", { action: "add_industry", ...body }, setError);
+  const removeOne = (industry: Industry) => {
+    setRemoving(null);
+    return run(`ideas:remove:${industry.id}`, { action: "remove_industry", industry: industry.id }, setError);
+  };
+  const compare = () => {
+    setShowCompare(true);
+    return run("ideas:compare", { action: "compare_open" }, setCompareError);
+  };
+  const openWeight = (
+    <div className="space-y-4">
+      <OpenModelPicker allowCompare onCompare={compare} comparing={busy("ideas:compare")} />
+      {(showCompare || session.open_compare) && <OpenComparePanel result={session.open_compare ?? null} onRun={compare} running={busy("ideas:compare")} error={compareError} />}
+    </div>
+  );
+  const shuffleIdeas = (industry: Industry) => run(`ideas:shuffle:${industry.id}`, { action: "shuffle_ideas", industry: industry.id }, setError);
+  const augment = (idea: Idea, instruction: string) => run(`ideas:augment:${idea.id}`, { action: "augment", ideaId: idea.id, instruction }, setPanelError);
+  const keep = async (idea: Idea) => {
+    setPanelError(null);
+    try {
+      await act("shortlist", { ideaId: idea.id, on: !idea.shortlisted }, { key: `shortlist:${idea.id}`, quiet: true });
+    } catch (e) {
+      setPanelError((e as Error).message);
+    }
+  };
+  const select = (idea: Idea) => {
+    setPanelError(null);
+    setSelectedId(idea.id);
+  };
+
+  // ---------- before the first ideas ----------
+  if (!industries.length && !earlier.length)
+    return (
+      <div className="space-y-12">
+        <StageHeader stage="generate" />
+        <div className="dt-prose space-y-6">
+          <h2 className="text-3xl">Four industries, three ideas in each.</h2>
+          <p className="text-mist-hi">The industries are picked to fit your brief. Every idea is pushed through your what-if{session.brief?.provocation ? `, “${session.brief.provocation.title}”,` : ""} and a distant analogy.</p>
+          {openWeight}
+          {busy("ideas:start") || busy("ideas:custom") ? (
+            <Sonar label="Making your ideas" detail={live ? "The connected models are writing ideas for four industries. This can take a minute or two." : "Laying out four industries and their ideas."} className="items-start text-left" />
+          ) : (
+            <Button variant="primary" size="lg" onClick={start}>
+              <Lightbulb aria-hidden />
+              Show ideas
+            </Button>
+          )}
+          {!busy("ideas:start") && !busy("ideas:custom") && <CustomIndustries onSubmit={useOwn} busy={false} disabled={working} replacing={false} className="max-w-[640px] border-t border-line pt-6" />}
+          {error && (
+            <p role="alert" className="text-sm text-coral">
+              {error}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+
+  // ---------- the board ----------
+  return (
+    <div className="space-y-8">
+      <StageHeader stage="generate">
+        {industries.length > 0 && (
+          <>
+        <Button variant="secondary" disabled={working || industries.length >= INDUSTRIES_MAX} onClick={() => setAdding(true)} title={industries.length >= INDUSTRIES_MAX ? `Up to ${INDUSTRIES_MAX} industries: remove one first` : undefined}>
+          <Plus aria-hidden />
+          Add industry
+        </Button>
+        <Button variant="secondary" disabled={working} onClick={shuffleIndustries}>
+          {shufflingAll ? <Ping /> : <Shuffle aria-hidden />}
+          {shufflingAll ? "Shuffling" : "Shuffle industries"}
+        </Button>
+          </>
+        )}
+      </StageHeader>
+
+      <div className="space-y-3">
+        <p className="text-[15px] text-mist-hi" aria-live="polite">
+          {busy("ideas:custom") || busy("ideas:add")
+            ? live
+              ? "Writing ideas for your industry. The models are working, which can take a minute or two."
+              : "Writing ideas for your industry."
+            : shufflingAll
+            ? live
+              ? "Finding four other industries. The models are writing their ideas, which can take a minute or two."
+              : "Finding four other industries and their ideas."
+            : (spreadLine(session) ?? "Measuring how far your ideas are from the obvious answers.")}{" "}
+          <span className="text-mist">Each number is an idea&rsquo;s novelty out of 100.</span>
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="dt-label mr-1">
+            Kept <span className="dt-num">{kept.length}</span> of {MAX_SHORTLIST}
+          </p>
+          {kept.length === 0 && <span className="text-sm text-mist">Nothing kept yet. Kept ideas go on to Prototype and the Sharks.</span>}
+          {kept.map((idea) => (
+            <button
+              key={idea.id}
+              type="button"
+              onClick={() => select(idea)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong bg-navy px-3 text-sm font-medium text-foam transition-colors duration-200 hover:border-foam"
+            >
+              <Star className="size-3.5 fill-current" aria-hidden />
+              {idea.name}
+            </button>
+          ))}
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-coral">
+            {error}
+          </p>
+        )}
+      </div>
+
+      {openWeight}
+
+      {industries.length > 0 && (
+        <div className={shufflingAll ? "pointer-events-none opacity-50" : undefined} aria-busy={shufflingAll}>
+          <IdeaGraph session={session} industries={industries} selectedId={selectedId} onSelect={select} onShuffleIdeas={shuffleIdeas} onRemove={setRemoving} canRemove={industries.length > 1} shuffling={shufflingOne} working={working} />
+        </div>
+      )}
+      {earlier.length > 0 && <EarlierIdeas session={session} ideas={earlier} selectedId={selectedId} onSelect={select} />}
+      {industries.length === 0 && (
+        <div className="space-y-3 border-t border-line pt-6">
+          <p className="text-sm text-mist">This session was made before ideas were grouped by industry. You can add four industries with new ideas; the earlier ideas above stay as they are.</p>
+          {busy("ideas:start") ? (
+            <Sonar label="Making ideas by industry" detail={live ? "The connected models are writing ideas for four industries. This can take a minute or two." : "Laying out four industries and their ideas."} className="items-start text-left" />
+          ) : (
+            <Button variant="secondary" disabled={working} onClick={start}>
+              <Lightbulb aria-hidden />
+              Add ideas by industry
+            </Button>
+          )}
+        </div>
+      )}
+
+      <AddIndustryDialog open={adding} onOpenChange={setAdding} shownIds={industries.map((x) => x.id)} onAdd={addOne} />
+      <RemoveIndustryDialog
+        industry={removing}
+        goes={removing ? removalEffect(session, removing.id).goes : 0}
+        stays={removing ? removalEffect(session, removing.id).stays : 0}
+        onConfirm={removeOne}
+        onCancel={() => setRemoving(null)}
+      />
+
+      <IdeaPanel
+        key={selected ? `${selected.id}.${selected.earlier?.length ?? 0}` : "none"}
+        session={session}
+        idea={selected}
+        onClose={() => setSelectedId(null)}
+        onKeep={keep}
+        onAugment={augment}
+        keeping={!!selected && busy(`shortlist:${selected.id}`)}
+        augmenting={!!selected && busy(`ideas:augment:${selected.id}`)}
+        working={working}
+        error={panelError}
+      />
+
+      <StageNext from="generate" />
+    </div>
+  );
+}

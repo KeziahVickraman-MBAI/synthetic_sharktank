@@ -50,7 +50,7 @@ export default function QuestionsStep({ session, onUpdate }: StepProps) {
     <div className="mx-auto max-w-[720px] space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="label">{score ? "Seller context" : "Six quick questions"}</div>
+          <div className="label">Ideate · Your context</div>
           <h2 className="heading text-[2rem] sm:text-[40px] mt-1">{score ? "Who are we judging for?" : "Tell us about your store"}</h2>
           <p className="text-sm text-slate mt-2">
             {score

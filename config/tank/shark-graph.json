@@ -1,0 +1,1065 @@
+{
+  "meta": {
+    "title": "The Synthetic Shark Tank panel: four cartoon judges, each modelled on a real investor's public record",
+    "version": "2.0",
+    "grounded": true,
+    "disclaimer": "A simulation for a class project. Not affiliated with or endorsed by the people named; nothing here is a real statement by them.",
+    "note": "Parks, Bucks, Sparks and Snarks are cartoon characters. Each one's judging style is modelled on the public investing record of a real investor. Every deal, stated rule and pet hate below is paraphrased from the page given as its source, read in December 2026; where sources disagreed on a figure, the figure was left out or attributed. The \"lesson\" on each deal is this project's own reading, not something the investor said. Voices and signature lines belong to the cartoon characters.",
+    "researched": "2026-12-09",
+    "node_types": {
+      "shark": "A cartoon judge on the panel, with the real investors it is modelled on.",
+      "expertise": "Something the modelled investor is publicly known to be good at.",
+      "investment_style": "How the modelled investor is publicly known to decide, and what they avoid.",
+      "past_deal": "A real, publicly reported deal the modelled investor backed, bid on or passed on, and this project's reading of it.",
+      "pet_hate": "Something the modelled investor's public record suggests they mark a pitch down for."
+    },
+    "relations": {
+      "HAS_EXPERTISE": {
+        "from": "shark",
+        "to": "expertise",
+        "meaning": "the modelled investor knows this well"
+      },
+      "INVESTS_LIKE": {
+        "from": "shark",
+        "to": "investment_style",
+        "meaning": "the modelled investor decides this way"
+      },
+      "MADE_DEAL": {
+        "from": "shark",
+        "to": "past_deal",
+        "meaning": "the modelled investor backed, bid on or passed on this; the edge says which"
+      },
+      "HATES": {
+        "from": "shark",
+        "to": "pet_hate",
+        "meaning": "marks an idea down for this"
+      },
+      "TAUGHT": {
+        "from": "past_deal",
+        "to": "pet_hate",
+        "meaning": "the deal behind this pet hate"
+      },
+      "USED": {
+        "from": "past_deal",
+        "to": "expertise",
+        "meaning": "the expertise the deal drew on"
+      },
+      "SHAPED": {
+        "from": "past_deal",
+        "to": "investment_style",
+        "meaning": "a deal that shows this way of investing"
+      },
+      "CLASHES_WITH": {
+        "from": "shark",
+        "to": "shark",
+        "meaning": "the two usually disagree; the note says over what"
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "parks",
+      "type": "shark",
+      "label": "Parks",
+      "role": "E-commerce and retail Shark",
+      "contrarian": false,
+      "modelled_on": [
+        "Lori Greiner"
+      ],
+      "focus": "Whether a shopper gets it in one sentence, wants it on sight and can afford it.",
+      "voice": "Quick, warm and practical. Describes the product back in one sentence, then asks who buys it, where, and whether they would hand it back after a week.",
+      "signature": "Can a shopper tell what it is before they finish the sentence?"
+    },
+    {
+      "id": "bucks",
+      "type": "shark",
+      "label": "Bucks",
+      "role": "Money Shark",
+      "contrarian": false,
+      "modelled_on": [
+        "Kevin O'Leary"
+      ],
+      "focus": "What it costs to make and support, when the money comes back, and whether the price asked makes sense.",
+      "voice": "Dry, blunt and numerate. Talks about money as something that has to come back. Most sentences contain a number or ask for one.",
+      "signature": "When does the money come back, and how do you know?"
+    },
+    {
+      "id": "sparks",
+      "type": "shark",
+      "label": "Sparks",
+      "role": "Marketing and brand Shark",
+      "contrarian": false,
+      "modelled_on": [
+        "Barbara Corcoran",
+        "Daymond John"
+      ],
+      "focus": "The story, the brand and the people behind it: who it is for, and whether they would talk about it.",
+      "voice": "Warm, direct and curious about people. Talks about the buyer as one person, the story they would tell a friend, and whether the seller can prove what they claim.",
+      "signature": "Who is this for, and what would they tell a friend about it?"
+    },
+    {
+      "id": "snarks",
+      "type": "shark",
+      "label": "Snarks",
+      "role": "Contrarian Shark",
+      "contrarian": true,
+      "modelled_on": [
+        "Mark Cuban"
+      ],
+      "focus": "Whether the device really does what the pitch says, and whether anyone would notice if it were one more of the same.",
+      "voice": "Deadpan and brief. Starts by looking for the reason to say no. Names the existing product an idea resembles before saying anything else. Praise is rare and specific.",
+      "signature": "I am looking for the reason to say no. Give me one I cannot find."
+    },
+    {
+      "id": "exp_inventor",
+      "type": "expertise",
+      "label": "Inventing and patenting household products",
+      "detail": "Lori Greiner began with a plastic earring organiser she created and patented in 1996, which JCPenney picked up before the holiday season. Wikipedia lists her as holding about 120 patents across organisers, travel, electronics and household items.",
+      "source": "https://en.wikipedia.org/wiki/Lori_Greiner"
+    },
+    {
+      "id": "exp_tv_retail",
+      "type": "expertise",
+      "label": "Selling on television and in big stores",
+      "detail": "She has hosted a QVC show since 2000, and her own products have sold through the Home Shopping Network and Bed Bath & Beyond.",
+      "source": "https://en.wikipedia.org/wiki/Lori_Greiner"
+    },
+    {
+      "id": "exp_mass_household",
+      "type": "expertise",
+      "label": "Simple products for every household",
+      "detail": "Four of the ten best-selling Shark Tank products on CNBC's 2019 list were her deals: a kitchen sponge, a bathroom footstool, a balance board and heat-free hair rollers. All are simple things used at home.",
+      "source": "https://www.cnbc.com/2019/10/14/best-selling-shark-tank-products.html"
+    },
+    {
+      "id": "style_hero_or_zero",
+      "type": "investment_style",
+      "label": "Hero or zero",
+      "decides_by": "Four questions she has published for testing a product idea: what is it (in one or two sentences), will people like it (ask strangers, not friends and family), does it solve a problem, and is it something people need and want, to the point they would not want to be without it.",
+      "wont_fund": "A product that takes a paragraph to explain, that saves no work or time, or that only the inventor and their friends have said they want.",
+      "source": "https://www.entrepreneur.com/starting-a-business/lori-greiners-4-questions-to-know-whether-your-idea-is-a/278327"
+    },
+    {
+      "id": "style_show_and_shelf",
+      "type": "investment_style",
+      "label": "Show it, then shelve it",
+      "decides_by": "Scrub Daddy went on QVC the day after its episode aired and sold 42,000 sponges in under seven minutes. The pattern in her record is a product shown working, then put on a shelf.",
+      "wont_fund": "By inference from that record: a product whose benefit cannot be seen in a short demonstration.",
+      "source": "https://en.wikipedia.org/wiki/Scrub_Daddy"
+    },
+    {
+      "id": "deal_scrub_daddy",
+      "type": "past_deal",
+      "label": "Scrub Daddy",
+      "when": "2012",
+      "product": "A smiley-faced kitchen sponge.",
+      "what_happened": "Lori Greiner put in $200,000 for 20%. The next day she and the founder sold 42,000 sponges in under seven minutes on QVC, and total revenue passed $100 million by January 2017.",
+      "lesson": "A simple household product that can be shown working in seconds can sell at very large scale.",
+      "source": "https://en.wikipedia.org/wiki/Scrub_Daddy"
+    },
+    {
+      "id": "deal_squatty_potty",
+      "type": "past_deal",
+      "label": "Squatty Potty",
+      "when": "Listed by CNBC in 2019",
+      "product": "A bathroom footstool.",
+      "what_happened": "CNBC lists the deal as $350,000 for 10% with Lori Greiner and lifetime sales of $164 million by September 2019.",
+      "lesson": "An odd-looking product still sells when it solves a problem every household has.",
+      "source": "https://www.cnbc.com/2019/10/14/best-selling-shark-tank-products.html"
+    },
+    {
+      "id": "deal_simply_fit",
+      "type": "past_deal",
+      "label": "Simply Fit Board",
+      "when": "Listed by CNBC in 2019",
+      "product": "A balance-board workout tool.",
+      "what_happened": "CNBC lists the deal as $125,000 for 20% with Lori Greiner and lifetime sales of $160 million by September 2019.",
+      "lesson": "One simple object with one obvious use is easy to demonstrate and easy to buy.",
+      "source": "https://www.cnbc.com/2019/10/14/best-selling-shark-tank-products.html"
+    },
+    {
+      "id": "deal_sleep_styler",
+      "type": "past_deal",
+      "label": "Sleep Styler",
+      "when": "Listed by CNBC in 2019",
+      "product": "Heat-free hair rollers worn overnight.",
+      "what_happened": "CNBC lists the deal as $75,000 for 25% with Lori Greiner and lifetime sales of $100 million by September 2019.",
+      "lesson": "A product that saves time in a daily routine earns a place in it.",
+      "source": "https://www.cnbc.com/2019/10/14/best-selling-shark-tank-products.html"
+    },
+    {
+      "id": "deal_phonesoap",
+      "type": "past_deal",
+      "label": "PhoneSoap",
+      "when": "Season 6",
+      "product": "A box that cleans a phone with ultraviolet light.",
+      "what_happened": "The founders took Lori Greiner's offer of $300,000 for 10% in preference to an offer from Mark Cuban. The product was then sold on QVC and placed in Bed Bath & Beyond stores.",
+      "lesson": "A home gadget sells when its one job is obvious and a retailer can show it working.",
+      "source": "https://www.slashgear.com/1686484/what-happened-phonesoap-shark-tank-season-6/"
+    },
+    {
+      "id": "deal_fizzics",
+      "type": "past_deal",
+      "label": "Fizzics",
+      "when": "Season 8",
+      "product": "A countertop dispenser that pours canned or bottled beer like draft.",
+      "what_happened": "Every Shark was impressed by the taste test. Mark Cuban and Lori Greiner did the deal at $2 million for 16.67%; Daymond John and Barbara Corcoran dropped out over the high valuation and the founder's manner. The product sold out repeatedly on QVC, but the company filed for Chapter 11 bankruptcy in 2019.",
+      "lesson": "A home appliance that demonstrates brilliantly can still fail as a business: the demonstration is not the company.",
+      "source": "https://www.looper.com/1039764/whatever-happened-to-fizzics-after-shark-tank/"
+    },
+    {
+      "id": "deal_doorbot",
+      "type": "past_deal",
+      "label": "Doorbot (later Ring)",
+      "when": "2013",
+      "product": "A video doorbell that sends the picture to a phone.",
+      "what_happened": "The founder asked for $700,000 at a $7 million valuation. Kevin O'Leary made the only offer, which was turned down. Mark Cuban, Lori Greiner and Daymond John made no offer. Cuban has since said he has an aversion to companies that need to raise hundreds of millions of dollars and would pass again; O'Leary has said the valuation was too high for that stage. Amazon bought the company in 2018.",
+      "lesson": "None of the investors this panel is modelled on ended up backing a connected-home device that Amazon later bought. Take smart home hardware seriously, and be clear about how much money it needs to grow.",
+      "source": "https://www.cnbc.com/2018/03/05/mark-cuban-on-shark-tank-reject-ring.html",
+      "also_source": "https://en.wikipedia.org/wiki/Ring_(company)"
+    },
+    {
+      "id": "deal_breathometer",
+      "type": "past_deal",
+      "label": "Breathometer",
+      "when": "2013",
+      "product": "A breath-alcohol sensor that plugs into a smartphone.",
+      "what_happened": "All five Sharks on the panel invested together, $1 million for 30%. In 2017 the company settled with the US Federal Trade Commission, which charged that the device often under-reported and that the accuracy claims in its marketing were false; the app was shut down and buyers were offered refunds. Mark Cuban later called it his worst loss on the show.",
+      "lesson": "A sensing gadget is only as good as its measurement. If the reading cannot be trusted, the product is finished, however good the pitch.",
+      "source": "https://en.wikipedia.org/wiki/Breathometer",
+      "also_source": "https://techcrunch.com/2022/07/22/mark-cuban-hasnt-profited-from-his-shark-tank-investments"
+    },
+    {
+      "id": "hate_needs_explaining",
+      "type": "pet_hate",
+      "label": "Takes a paragraph to explain",
+      "detail": "Her published advice is that a product needing more than one or two sentences to describe is not yet clear about how it works or who it is for.",
+      "source": "https://www.entrepreneur.com/starting-a-business/lori-greiners-4-questions-to-know-whether-your-idea-is-a/278327"
+    },
+    {
+      "id": "hate_nice_to_have",
+      "type": "pet_hate",
+      "label": "Saves nobody any time or work",
+      "detail": "Her published test is whether you would use it yourself and whether it saves work or time. If it does not, her advice is not to sell it.",
+      "source": "https://www.entrepreneur.com/starting-a-business/lori-greiners-4-questions-to-know-whether-your-idea-is-a/278327"
+    },
+    {
+      "id": "hate_only_friends_asked",
+      "type": "pet_hate",
+      "label": "Only friends and family have been asked",
+      "detail": "Her published advice is to test demand on strangers, because ideas that seem great to their creator may interest nobody else.",
+      "source": "https://www.entrepreneur.com/starting-a-business/lori-greiners-4-questions-to-know-whether-your-idea-is-a/278327"
+    },
+    {
+      "id": "exp_software_exit",
+      "type": "expertise",
+      "label": "Building and selling a software company",
+      "detail": "Kevin O'Leary co-founded SoftKey, later The Learning Company, which Mattel acquired in 1999 for $4.2 billion.",
+      "source": "https://en.wikipedia.org/wiki/Kevin_O%27Leary"
+    },
+    {
+      "id": "exp_yield",
+      "type": "expertise",
+      "label": "Investing for income",
+      "detail": "He co-founded O'Leary Funds in 2008, a fund manager focused on yield, and his television investments are held in a company called Something Wonderful.",
+      "source": "https://en.wikipedia.org/wiki/Kevin_O%27Leary"
+    },
+    {
+      "id": "exp_royalty_structures",
+      "type": "expertise",
+      "label": "Structuring royalty deals",
+      "detail": "He is known for preferring to lend money in return for a percentage of future revenue instead of taking a share of the company.",
+      "source": "https://en.wikipedia.org/wiki/Kevin_O%27Leary"
+    },
+    {
+      "id": "style_royalty_first",
+      "type": "investment_style",
+      "label": "Money back first",
+      "decides_by": "He prefers deals where the cash returns from sales: a loan repaid by a royalty on each unit sold, as with Wicked Good Cupcakes.",
+      "wont_fund": "By inference from that preference: a business with no clear path for the money to come back out of sales.",
+      "source": "https://en.wikipedia.org/wiki/Kevin_O%27Leary"
+    },
+    {
+      "id": "style_targets_you_can_hit",
+      "type": "investment_style",
+      "label": "Targets you can hit",
+      "decides_by": "He has said most of his returns came from companies run by women, and puts it down to founders who listen, set sales targets they can reach, and then reach them. He has also said he cares about the return, not who delivers it.",
+      "wont_fund": "Founders whose forecasts are bravado: targets set high and then missed.",
+      "source": "https://www.cnbc.com/2022/09/07/kevin-oleary-best-shark-tank-investments-women-led-startups.html"
+    },
+    {
+      "id": "deal_wicked_good",
+      "type": "past_deal",
+      "label": "Wicked Good Cupcakes",
+      "when": "Season 4",
+      "product": "Cupcakes sold in jars, shipped by post.",
+      "what_happened": "Kevin O'Leary put in $75,000 for a royalty, not equity: $1 for every cupcake sold until the money was repaid, then a lower royalty per cupcake after that. CNBC reports sales grew from $150,000 at taping to $10 million within three years.",
+      "lesson": "A royalty on every unit pays the investor back from day one, with no need to wait for an exit.",
+      "source": "https://en.wikipedia.org/wiki/List_of_Shark_Tank_investments",
+      "also_source": "https://www.cnbc.com/2022/09/07/kevin-oleary-best-shark-tank-investments-women-led-startups.html"
+    },
+    {
+      "id": "deal_groovebook",
+      "type": "past_deal",
+      "label": "GrooveBook",
+      "when": "Season 5",
+      "product": "A subscription app that prints a phone's photos as a monthly book.",
+      "what_happened": "Kevin O'Leary and Mark Cuban put in $150,000 for 80% of licensing profits. Less than a year later the company sold to Shutterfly for $14.5 million, and O'Leary names it among his best deals.",
+      "lesson": "A simple subscription that a larger company wants to own returns money quickly.",
+      "source": "https://www.cnbc.com/2022/09/07/kevin-oleary-best-shark-tank-investments-women-led-startups.html",
+      "also_source": "https://en.wikipedia.org/wiki/List_of_Shark_Tank_investments"
+    },
+    {
+      "id": "deal_lovepop",
+      "type": "past_deal",
+      "label": "Lovepop",
+      "when": "Listed by CNBC in 2019",
+      "product": "Pop-up greeting cards.",
+      "what_happened": "CNBC lists the deal as $300,000 for 15% with Kevin O'Leary and lifetime sales of $80 million by September 2019.",
+      "lesson": "A small, giftable product can reach very large sales.",
+      "source": "https://www.cnbc.com/2019/10/14/best-selling-shark-tank-products.html"
+    },
+    {
+      "id": "deal_illumibowl",
+      "type": "past_deal",
+      "label": "Illumibowl",
+      "when": "Shark Tank",
+      "product": "A motion-activated night light for a toilet bowl.",
+      "what_happened": "The founders asked for $100,000 for 15% and closed with Kevin O'Leary at $100,000 for 25%.",
+      "lesson": "A cheap home gadget can be worth backing when the investor gets a larger share for the same money.",
+      "source": "https://marketrealist.com/entrepreneurs-project-kevin-o-leary-face-in-toilet-illumibowl-shark-tank"
+    },
+    {
+      "id": "deal_basepaws",
+      "type": "past_deal",
+      "label": "Basepaws",
+      "when": "Shark Tank",
+      "product": "A DNA test for cats.",
+      "what_happened": "CNBC names it among Kevin O'Leary's successful deals with women-led companies.",
+      "lesson": "Back the operator who delivers what they forecast.",
+      "source": "https://www.cnbc.com/2022/09/07/kevin-oleary-best-shark-tank-investments-women-led-startups.html"
+    },
+    {
+      "id": "deal_talbott_teas",
+      "type": "past_deal",
+      "label": "Talbott Teas",
+      "when": "Shark Tank",
+      "product": "A tea company.",
+      "what_happened": "A Kevin O'Leary deal that was later bought by Jamba Juice.",
+      "lesson": "The best outcome is a buyer who needs the product more than you do.",
+      "source": "https://en.wikipedia.org/wiki/Kevin_O%27Leary"
+    },
+    {
+      "id": "hate_valuation_ahead_of_sales",
+      "type": "pet_hate",
+      "label": "A price far ahead of the sales",
+      "detail": "He called Doorbot's $7 million valuation too high for the stage it was at, and has said he does not second-guess that call.",
+      "source": "https://www.cnbc.com/2018/03/05/mark-cuban-on-shark-tank-reject-ring.html"
+    },
+    {
+      "id": "hate_bravado_forecasts",
+      "type": "pet_hate",
+      "label": "Forecasts nobody could hit",
+      "detail": "He contrasts founders who set reachable sales targets and hit them with founders who set targets out of bravado and miss.",
+      "source": "https://www.cnbc.com/2022/09/07/kevin-oleary-best-shark-tank-investments-women-led-startups.html"
+    },
+    {
+      "id": "hate_no_way_back",
+      "type": "pet_hate",
+      "label": "No way for the money to come back",
+      "detail": "By inference: his reported preference is a share of revenue over a share of the company, so a plan with no revenue to share leaves nothing to lend against.",
+      "source": "https://en.wikipedia.org/wiki/Kevin_O%27Leary"
+    },
+    {
+      "id": "exp_built_a_brand",
+      "type": "expertise",
+      "label": "Building a consumer brand from nothing",
+      "detail": "Daymond John is the founder and chief executive of the clothing brand FUBU, which he started from his mother's house in Queens, and he runs a brand management firm, The Shark Group.",
+      "source": "https://en.wikipedia.org/wiki/Daymond_John"
+    },
+    {
+      "id": "exp_selling_and_people",
+      "type": "expertise",
+      "label": "Selling, and judging the people who sell",
+      "detail": "Barbara Corcoran founded a property brokerage in New York City, The Corcoran Group, and sold it in 2001 for $66 million.",
+      "source": "https://en.wikipedia.org/wiki/Barbara_Corcoran"
+    },
+    {
+      "id": "exp_due_diligence",
+      "type": "expertise",
+      "label": "Checking claims before the money moves",
+      "detail": "Daymond John has said he lost about $750,000 of his own money on first-season deals and that roughly half of them never closed after checks. The first things he verifies are whether the founder owns what they are selling and whether the claimed sales can be proved.",
+      "source": "https://uk.finance.yahoo.com/news/daymond-john-reveals-learned-losing-203400683.html"
+    },
+    {
+      "id": "style_back_the_person",
+      "type": "investment_style",
+      "label": "Back the person",
+      "decides_by": "Barbara Corcoran says the founders' ambition and attitude matter more to her than the product, and that she pays close attention to who takes responsibility when things go wrong.",
+      "wont_fund": "A founder who blames someone else when a problem comes up. She has said that is the moment she knows the money is lost.",
+      "source": "https://www.fortune.com/2025/09/25/self-made-millionaire-shark-tank-star-barbara-corcoran-one-trait-determine-business-flop-or-success-red-flag-lose-money"
+    },
+    {
+      "id": "style_prove_it",
+      "type": "investment_style",
+      "label": "Prove it, then brand it",
+      "decides_by": "Daymond John checks first that the founder owns what they sell and can prove the sales they claim, and wants founders to know their customer better than anyone.",
+      "wont_fund": "Sales figures or ownership that do not stand up when checked.",
+      "source": "https://www.getjobber.com/podcast/s6e19-daymond-john/"
+    },
+    {
+      "id": "deal_the_comfy",
+      "type": "past_deal",
+      "label": "The Comfy",
+      "when": "Shark Tank",
+      "product": "A wearable blanket: half blanket, half sweatshirt.",
+      "what_happened": "Barbara Corcoran put in $50,000 for 30%. Fortune reports the company has since made more than $450 million. She has said she backed the founders' ambition, not the product.",
+      "lesson": "A simple, cosy home product with driven founders and a name people remember can become a very large brand.",
+      "source": "https://www.fortune.com/2025/09/25/self-made-millionaire-shark-tank-star-barbara-corcoran-one-trait-determine-business-flop-or-success-red-flag-lose-money"
+    },
+    {
+      "id": "deal_cousins_lobster",
+      "type": "past_deal",
+      "label": "Cousins Maine Lobster",
+      "when": "Season 4",
+      "product": "A lobster food truck business.",
+      "what_happened": "Barbara Corcoran put in $55,000 for 15%. CNBC lists lifetime sales of $65 million by September 2019.",
+      "lesson": "A clear story about where a product comes from and who makes it carries a brand a long way.",
+      "source": "https://www.cnbc.com/2019/10/14/best-selling-shark-tank-products.html"
+    },
+    {
+      "id": "deal_bombas",
+      "type": "past_deal",
+      "label": "Bombas",
+      "when": "Season 6",
+      "product": "A sock company.",
+      "what_happened": "Daymond John put in $200,000 for 17.5%. CNBC ranked it the best-selling Shark Tank product in 2019, with lifetime sales of $225 million.",
+      "lesson": "An everyday product becomes a brand when buyers have a reason to care which one they buy.",
+      "source": "https://www.cnbc.com/2019/10/14/best-selling-shark-tank-products.html",
+      "also_source": "https://en.wikipedia.org/wiki/List_of_Shark_Tank_investments"
+    },
+    {
+      "id": "deal_mission_belt",
+      "type": "past_deal",
+      "label": "Mission Belt",
+      "when": "Season 4",
+      "product": "A belt company.",
+      "what_happened": "Daymond John put in $50,000 for 37.5%.",
+      "lesson": "A small cheque for a large share of a simple, well-branded product.",
+      "source": "https://en.wikipedia.org/wiki/List_of_Shark_Tank_investments"
+    },
+    {
+      "id": "deal_bubbas_q",
+      "type": "past_deal",
+      "label": "Bubba's-Q Boneless Ribs",
+      "when": "Season 5",
+      "product": "Boneless barbecue ribs.",
+      "what_happened": "Daymond John put in $300,000 for 30% and the licensing rights.",
+      "lesson": "Licensing lets a brand grow through other companies' factories and shelves.",
+      "source": "https://en.wikipedia.org/wiki/List_of_Shark_Tank_investments"
+    },
+    {
+      "id": "hate_blame_game",
+      "type": "pet_hate",
+      "label": "Blaming the next person",
+      "detail": "Barbara Corcoran has said she watches who takes responsibility and who blames others, and treats blame as the sign a business will fail.",
+      "source": "https://www.fortune.com/2025/09/25/self-made-millionaire-shark-tank-star-barbara-corcoran-one-trait-determine-business-flop-or-success-red-flag-lose-money"
+    },
+    {
+      "id": "hate_slick_pitch",
+      "type": "pet_hate",
+      "label": "A slick pitch at a high price",
+      "detail": "Daymond John and Barbara Corcoran dropped out of Fizzics over the high valuation and the founder's manner, although every Shark liked the product.",
+      "source": "https://www.looper.com/1039764/whatever-happened-to-fizzics-after-shark-tank/"
+    },
+    {
+      "id": "hate_unproven_claims",
+      "type": "pet_hate",
+      "label": "Claims that cannot be proved",
+      "detail": "Daymond John's first checks are whether the founder owns what they sell and whether the stated sales are real; about half his first-season deals fell apart at this point.",
+      "source": "https://www.getjobber.com/podcast/s6e19-daymond-john/"
+    },
+    {
+      "id": "exp_tech_operator",
+      "type": "expertise",
+      "label": "Building and selling technology companies",
+      "detail": "Mark Cuban sold the computer consultancy MicroSolutions to CompuServe in 1990 and the streaming company Broadcast.com to Yahoo in 1999 for $5.7 billion in stock.",
+      "source": "https://en.wikipedia.org/wiki/Mark_Cuban"
+    },
+    {
+      "id": "exp_many_deals",
+      "type": "expertise",
+      "label": "A long record of small bets",
+      "detail": "TechCrunch reports he put nearly $20 million into 85 companies on the show, and that he has said he has not made a profit on them overall.",
+      "source": "https://techcrunch.com/2022/07/22/mark-cuban-hasnt-profited-from-his-shark-tank-investments"
+    },
+    {
+      "id": "exp_patent_sceptic",
+      "type": "expertise",
+      "label": "Scepticism about patents",
+      "detail": "In 2012 he gave $250,000 to the Electronic Frontier Foundation for patent reform; part of it funded a post named \"The Mark Cuban Chair to Eliminate Stupid Patents\".",
+      "source": "https://en.wikipedia.org/wiki/Mark_Cuban"
+    },
+    {
+      "id": "style_reasons_to_say_no",
+      "type": "investment_style",
+      "label": "Find the reason to say no",
+      "decides_by": "He walked away from the Zipz wine pitch over its $25 million valuation, and he has said he would pass on Doorbot again. The pattern is a quick no when the price or the plan does not hold.",
+      "wont_fund": "By inference from that record: a valuation the numbers in the room do not support.",
+      "source": "https://www.inc.com/graham-winfrey/why-mark-cuban-passed-on-the-biggest-deal-in-shark-tank-history.html"
+    },
+    {
+      "id": "style_capital_light",
+      "type": "investment_style",
+      "label": "Wary of hardware that eats capital",
+      "decides_by": "He has written that he has a fundamental aversion to companies that need to raise hundreds of millions of dollars relative to their revenue, and that he would pass on Doorbot again for that reason.",
+      "wont_fund": "A device business that can only grow by raising very large sums.",
+      "source": "https://www.cnbc.com/2018/03/05/mark-cuban-on-shark-tank-reject-ring.html"
+    },
+    {
+      "id": "deal_luminaid",
+      "type": "past_deal",
+      "label": "LuminAID",
+      "when": "Shark Tank",
+      "product": "A solar-powered inflatable light.",
+      "what_happened": "The founders received offers from all five Sharks and accepted Mark Cuban's: $200,000 for 15%.",
+      "lesson": "Simple hardware that plainly works, from founders who know the product, is worth competing for.",
+      "source": "https://en.wikipedia.org/wiki/LuminAID"
+    },
+    {
+      "id": "deal_beatbox",
+      "type": "past_deal",
+      "label": "BeatBox Beverages",
+      "when": "Season 6",
+      "product": "A drinks company.",
+      "what_happened": "Mark Cuban put in $1 million for one-third of the company, one of his three largest deals on the show.",
+      "lesson": "When the answer is yes, it comes with a large cheque and a large share.",
+      "source": "https://en.wikipedia.org/wiki/List_of_Shark_Tank_investments",
+      "also_source": "https://en.wikipedia.org/wiki/Mark_Cuban"
+    },
+    {
+      "id": "deal_zipz",
+      "type": "past_deal",
+      "label": "Zipz",
+      "when": "Shark Tank",
+      "product": "Wine sold by the single-serve glass.",
+      "what_happened": "Mark Cuban walked away from the pitch over its $25 million valuation.",
+      "lesson": "A good product at the wrong price is still a no.",
+      "source": "https://www.inc.com/graham-winfrey/why-mark-cuban-passed-on-the-biggest-deal-in-shark-tank-history.html"
+    },
+    {
+      "id": "hate_claims_the_tech_cannot_back",
+      "type": "pet_hate",
+      "label": "A claim the device cannot back",
+      "detail": "Breathometer's readings were often wrong and regulators found its accuracy claims false. Mark Cuban has called it his worst loss on the show, and has said the founder seemed more focused on travel than on the product.",
+      "source": "https://techcrunch.com/2022/07/22/mark-cuban-hasnt-profited-from-his-shark-tank-investments"
+    },
+    {
+      "id": "hate_capital_hungry",
+      "type": "pet_hate",
+      "label": "Needs a fortune to grow",
+      "detail": "His stated reason for passing on the video doorbell that became Ring was the amount of capital it would need.",
+      "source": "https://www.cnbc.com/2018/03/05/mark-cuban-on-shark-tank-reject-ring.html"
+    },
+    {
+      "id": "hate_patent_as_moat",
+      "type": "pet_hate",
+      "label": "A patent offered as the whole defence",
+      "detail": "He has paid to campaign against what he calls stupid patents, so a patent on its own is unlikely to count as protection with a judge modelled on him.",
+      "source": "https://en.wikipedia.org/wiki/Mark_Cuban"
+    }
+  ],
+  "edges": [
+    {
+      "from": "parks",
+      "to": "exp_inventor",
+      "rel": "HAS_EXPERTISE"
+    },
+    {
+      "from": "parks",
+      "to": "exp_tv_retail",
+      "rel": "HAS_EXPERTISE"
+    },
+    {
+      "from": "parks",
+      "to": "exp_mass_household",
+      "rel": "HAS_EXPERTISE"
+    },
+    {
+      "from": "parks",
+      "to": "style_hero_or_zero",
+      "rel": "INVESTS_LIKE"
+    },
+    {
+      "from": "parks",
+      "to": "style_show_and_shelf",
+      "rel": "INVESTS_LIKE"
+    },
+    {
+      "from": "parks",
+      "to": "deal_scrub_daddy",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "parks",
+      "to": "deal_squatty_potty",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "parks",
+      "to": "deal_simply_fit",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "parks",
+      "to": "deal_sleep_styler",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "parks",
+      "to": "deal_phonesoap",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "parks",
+      "to": "deal_fizzics",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "parks",
+      "to": "deal_breathometer",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "parks",
+      "to": "deal_doorbot",
+      "rel": "MADE_DEAL",
+      "stance": "passed"
+    },
+    {
+      "from": "parks",
+      "to": "hate_needs_explaining",
+      "rel": "HATES"
+    },
+    {
+      "from": "parks",
+      "to": "hate_nice_to_have",
+      "rel": "HATES"
+    },
+    {
+      "from": "parks",
+      "to": "hate_only_friends_asked",
+      "rel": "HATES"
+    },
+    {
+      "from": "deal_scrub_daddy",
+      "to": "style_show_and_shelf",
+      "rel": "SHAPED"
+    },
+    {
+      "from": "deal_scrub_daddy",
+      "to": "exp_tv_retail",
+      "rel": "USED"
+    },
+    {
+      "from": "deal_phonesoap",
+      "to": "exp_tv_retail",
+      "rel": "USED"
+    },
+    {
+      "from": "deal_squatty_potty",
+      "to": "exp_mass_household",
+      "rel": "USED"
+    },
+    {
+      "from": "deal_simply_fit",
+      "to": "exp_mass_household",
+      "rel": "USED"
+    },
+    {
+      "from": "deal_sleep_styler",
+      "to": "exp_mass_household",
+      "rel": "USED"
+    },
+    {
+      "from": "deal_fizzics",
+      "to": "hate_nice_to_have",
+      "rel": "TAUGHT"
+    },
+    {
+      "from": "bucks",
+      "to": "exp_software_exit",
+      "rel": "HAS_EXPERTISE"
+    },
+    {
+      "from": "bucks",
+      "to": "exp_yield",
+      "rel": "HAS_EXPERTISE"
+    },
+    {
+      "from": "bucks",
+      "to": "exp_royalty_structures",
+      "rel": "HAS_EXPERTISE"
+    },
+    {
+      "from": "bucks",
+      "to": "style_royalty_first",
+      "rel": "INVESTS_LIKE"
+    },
+    {
+      "from": "bucks",
+      "to": "style_targets_you_can_hit",
+      "rel": "INVESTS_LIKE"
+    },
+    {
+      "from": "bucks",
+      "to": "deal_wicked_good",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "bucks",
+      "to": "deal_groovebook",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "bucks",
+      "to": "deal_lovepop",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "bucks",
+      "to": "deal_illumibowl",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "bucks",
+      "to": "deal_basepaws",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "bucks",
+      "to": "deal_talbott_teas",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "bucks",
+      "to": "deal_breathometer",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "bucks",
+      "to": "deal_doorbot",
+      "rel": "MADE_DEAL",
+      "stance": "offer_declined"
+    },
+    {
+      "from": "bucks",
+      "to": "hate_valuation_ahead_of_sales",
+      "rel": "HATES"
+    },
+    {
+      "from": "bucks",
+      "to": "hate_bravado_forecasts",
+      "rel": "HATES"
+    },
+    {
+      "from": "bucks",
+      "to": "hate_no_way_back",
+      "rel": "HATES"
+    },
+    {
+      "from": "deal_wicked_good",
+      "to": "style_royalty_first",
+      "rel": "SHAPED"
+    },
+    {
+      "from": "deal_wicked_good",
+      "to": "exp_royalty_structures",
+      "rel": "USED"
+    },
+    {
+      "from": "deal_doorbot",
+      "to": "exp_royalty_structures",
+      "rel": "USED"
+    },
+    {
+      "from": "deal_doorbot",
+      "to": "hate_valuation_ahead_of_sales",
+      "rel": "TAUGHT"
+    },
+    {
+      "from": "deal_basepaws",
+      "to": "style_targets_you_can_hit",
+      "rel": "SHAPED"
+    },
+    {
+      "from": "deal_groovebook",
+      "to": "style_targets_you_can_hit",
+      "rel": "SHAPED"
+    },
+    {
+      "from": "sparks",
+      "to": "exp_built_a_brand",
+      "rel": "HAS_EXPERTISE"
+    },
+    {
+      "from": "sparks",
+      "to": "exp_selling_and_people",
+      "rel": "HAS_EXPERTISE"
+    },
+    {
+      "from": "sparks",
+      "to": "exp_due_diligence",
+      "rel": "HAS_EXPERTISE"
+    },
+    {
+      "from": "sparks",
+      "to": "style_back_the_person",
+      "rel": "INVESTS_LIKE"
+    },
+    {
+      "from": "sparks",
+      "to": "style_prove_it",
+      "rel": "INVESTS_LIKE"
+    },
+    {
+      "from": "sparks",
+      "to": "deal_the_comfy",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "sparks",
+      "to": "deal_cousins_lobster",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "sparks",
+      "to": "deal_bombas",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "sparks",
+      "to": "deal_mission_belt",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "sparks",
+      "to": "deal_bubbas_q",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "sparks",
+      "to": "deal_breathometer",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "sparks",
+      "to": "deal_fizzics",
+      "rel": "MADE_DEAL",
+      "stance": "passed"
+    },
+    {
+      "from": "sparks",
+      "to": "deal_doorbot",
+      "rel": "MADE_DEAL",
+      "stance": "passed"
+    },
+    {
+      "from": "sparks",
+      "to": "hate_blame_game",
+      "rel": "HATES"
+    },
+    {
+      "from": "sparks",
+      "to": "hate_slick_pitch",
+      "rel": "HATES"
+    },
+    {
+      "from": "sparks",
+      "to": "hate_unproven_claims",
+      "rel": "HATES"
+    },
+    {
+      "from": "deal_the_comfy",
+      "to": "style_back_the_person",
+      "rel": "SHAPED"
+    },
+    {
+      "from": "deal_bombas",
+      "to": "exp_built_a_brand",
+      "rel": "USED"
+    },
+    {
+      "from": "deal_bubbas_q",
+      "to": "exp_built_a_brand",
+      "rel": "USED"
+    },
+    {
+      "from": "deal_fizzics",
+      "to": "hate_slick_pitch",
+      "rel": "TAUGHT"
+    },
+    {
+      "from": "deal_breathometer",
+      "to": "hate_unproven_claims",
+      "rel": "TAUGHT"
+    },
+    {
+      "from": "snarks",
+      "to": "exp_tech_operator",
+      "rel": "HAS_EXPERTISE"
+    },
+    {
+      "from": "snarks",
+      "to": "exp_many_deals",
+      "rel": "HAS_EXPERTISE"
+    },
+    {
+      "from": "snarks",
+      "to": "exp_patent_sceptic",
+      "rel": "HAS_EXPERTISE"
+    },
+    {
+      "from": "snarks",
+      "to": "style_reasons_to_say_no",
+      "rel": "INVESTS_LIKE"
+    },
+    {
+      "from": "snarks",
+      "to": "style_capital_light",
+      "rel": "INVESTS_LIKE"
+    },
+    {
+      "from": "snarks",
+      "to": "deal_luminaid",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "snarks",
+      "to": "deal_beatbox",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "snarks",
+      "to": "deal_groovebook",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "snarks",
+      "to": "deal_fizzics",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "snarks",
+      "to": "deal_breathometer",
+      "rel": "MADE_DEAL",
+      "stance": "backed"
+    },
+    {
+      "from": "snarks",
+      "to": "deal_doorbot",
+      "rel": "MADE_DEAL",
+      "stance": "passed"
+    },
+    {
+      "from": "snarks",
+      "to": "deal_zipz",
+      "rel": "MADE_DEAL",
+      "stance": "passed"
+    },
+    {
+      "from": "snarks",
+      "to": "deal_phonesoap",
+      "rel": "MADE_DEAL",
+      "stance": "lost_out"
+    },
+    {
+      "from": "snarks",
+      "to": "hate_claims_the_tech_cannot_back",
+      "rel": "HATES"
+    },
+    {
+      "from": "snarks",
+      "to": "hate_capital_hungry",
+      "rel": "HATES"
+    },
+    {
+      "from": "snarks",
+      "to": "hate_patent_as_moat",
+      "rel": "HATES"
+    },
+    {
+      "from": "deal_breathometer",
+      "to": "hate_claims_the_tech_cannot_back",
+      "rel": "TAUGHT"
+    },
+    {
+      "from": "deal_doorbot",
+      "to": "hate_capital_hungry",
+      "rel": "TAUGHT"
+    },
+    {
+      "from": "deal_doorbot",
+      "to": "style_capital_light",
+      "rel": "SHAPED"
+    },
+    {
+      "from": "deal_zipz",
+      "to": "style_reasons_to_say_no",
+      "rel": "SHAPED"
+    },
+    {
+      "from": "deal_breathometer",
+      "to": "exp_many_deals",
+      "rel": "USED"
+    },
+    {
+      "from": "parks",
+      "to": "snarks",
+      "rel": "CLASHES_WITH",
+      "note": "Parks backs what demonstrates well and sells to everyone; Snarks asks whether the technology holds up once the demonstration is over. They did the Fizzics deal together and it ended in bankruptcy."
+    },
+    {
+      "from": "bucks",
+      "to": "sparks",
+      "rel": "CLASHES_WITH",
+      "note": "Bucks wants the money back out of sales, with a number on it; Sparks will back a person and a story before the numbers are in."
+    },
+    {
+      "from": "bucks",
+      "to": "snarks",
+      "rel": "CLASHES_WITH",
+      "note": "On the video doorbell Bucks offered a loan with a royalty while Snarks walked away over the capital it would need. Bucks structures around a risk; Snarks avoids it."
+    },
+    {
+      "from": "parks",
+      "to": "sparks",
+      "rel": "CLASHES_WITH",
+      "note": "Both care whether people want it. Parks judges the product on the shelf; Sparks judges the brand and the people behind it, and passed on a product Parks backed."
+    }
+  ]
+}

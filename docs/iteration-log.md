@@ -19,6 +19,17 @@ Template:
 
 ---
 
+## 2026-12-03: Version 4, pass 1 of 3: landing page, terminology and progress
+
+Plan: [documentation/IDEATION.md](../documentation/IDEATION.md) (aligns the app with "MGMT6114 Idea Generation Process Flow.pdf").
+
+- **Home:** headline "Find a product idea worth pursuing.", the new supporting copy, the Shark line-up (Bucks, Parks, Sparks), a compact journey grouped as Ideate (Your brief → Three ideas) and Evaluate (Shark review → Refine & test), one primary start button. "Meet the Sharks" and "How it works" are optional expandable sections (now with `aria-expanded`).
+- **Double Diamond:** one diagram with Ideate / Evaluate brackets and a "refine" loop from Deliver back to Develop; stage descriptions from the brief; "You leave with a direction to validate, not proof of a viable business."
+- **Progress bar:** grouped under Ideate and Evaluate; each stage shows completed, current, loading (spinner plus what is being generated, in AI and operator mode) or error ("Something went wrong. Your work is saved; try the last action again."). On phones it shows numbers and ticks only; the status line names the step.
+- **Terminology:** every step label now reads "Ideate · …" or "Evaluate · …"; step labels in `src/lib/flow.ts` are Your context, Your brief, Three ideas, Shark review, Refine & test (also used by the operator views). README and `docs/concepts.md` updated, including the Shark names.
+- **Tests:** a new test for the Ideate/Evaluate grouping and the legacy step mapping (16 tests pass).
+- **Why:** the process-flow PDF describes two functions; the app's four-stage wording didn't map onto it, and the progress bar had no loading or error state.
+
 ## 2026-12-01: Version 3.4, Shark Panel readability polish
 
 - **Shark Panel, progressive disclosure:** verdict first ("Start with …", a smaller 32.3 / 45, the first sentence of the rationale, the main risk = the tough question from the Shark who scored the pick lowest), plus a data-driven "Close call" line when the top two are within 3 points. Then one D/V/F comparison with bars (cards on phones), "Where the Sharks disagree" (only 2+ point splits, max 3 per idea), verdicts in keyboard-operable tabs (default = the Panel's pick) with the full scorecard behind a "Show full scorecard" toggle, the Continue to Gate 3 action, and "Meet the Sharks" / "How we score" as collapsed reference at the bottom. "Placeholder rubric" wording removed from the UI.

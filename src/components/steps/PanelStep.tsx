@@ -66,7 +66,7 @@ export default function PanelStep({ session, onUpdate }: StepProps) {
       ) : (
         <div className="space-y-6">
           <div>
-            <div className="label">The judging room</div>
+            <div className="label">Evaluate · Shark review</div>
             <h2 className="heading text-[2rem] sm:text-[40px] mt-1">Face the Sharks</h2>
             <p className="text-sm text-slate mt-2">Judging: {panelIdeas(session).map((i) => i.name).join(" · ")}</p>
           </div>

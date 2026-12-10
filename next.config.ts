@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   // Prompts and config are read from disk at runtime; make sure Vercel bundles them.
   outputFileTracingIncludes: {
     "/api/**": ["./prompts/**/*", "./config/**/*"],
+    // The Plan stage renders its diagrams with the vendored Archify renderers (Node scripts).
+    "/api/tank/plan": ["./vendor/archify/**/*"],
   },
   partialPrefetching: true,
   turbopack: {
