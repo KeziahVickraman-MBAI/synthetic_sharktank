@@ -93,7 +93,7 @@ export default function Landing() {
           </div>
           <div className="flex items-end justify-center gap-2 sm:gap-4" aria-label="The Sharks who judge your ideas">
             {pictured.map((sh, i) => (
-              <HeroShark key={sh.id} image={sh.image!} alt={sh.alt} name={sh.name} role={sh.role} raised={i === 1} />
+              <HeroShark key={sh.id} id={sh.id} image={sh.image!} alt={sh.alt} name={sh.name} role={sh.role} raised={i === 1} />
             ))}
           </div>
         </section>

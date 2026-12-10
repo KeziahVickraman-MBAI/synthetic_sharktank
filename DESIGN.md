@@ -135,6 +135,11 @@ Almost none. Motion is used only where it explains a change.
   (lifts, swings and bobs, with a ripple under it) for as long as the pointer stays; Snarks' fin
   rises and sways. It never moves on its own, and the tile takes a faint accent tint. Driven by
   pointer events and `motion` in `src/components/tank/SharkPortrait.tsx`, not CSS :hover.
+- Clicking a Shark in the landing line-up (or Enter / Space on it) is the second exception: a short
+  burst that matches the Shark, thrown up and out and falling away in about 1.5 s. Sparks: confetti
+  and stars. Bucks: gold coins that flip. Parks: shopping bags, price tags and parcels. Drawn in a
+  fixed layer over the page (`src/components/tank/landing/SharkBurst.tsx`), so the page never widens.
+  Under reduced motion the pieces appear around the Shark and fade in place.
 - Every other animation lasts **200–400ms** with **ease-out**. No bouncing, no looping, no ambient motion.
   Shared presets live in `src/components/ui/motion.ts`.
 - Loading is a plain spinner (`<Sonar>`, `<Ping>`), always with a sentence saying what is happening.
