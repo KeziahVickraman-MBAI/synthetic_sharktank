@@ -69,10 +69,14 @@ def _error(status: int, message: str, errors: list[str] | None = None) -> JSONRe
 TOKEN = os.environ.get("TANK_BACKEND_TOKEN", "").strip()
 
 
+OPEN_PATHS = {"/", "/health"}
+
+
 @app.middleware("http")
 async def _require_token(request: Request, call_next):
-    """With TANK_BACKEND_TOKEN set, refuse every call but /health that does not carry it."""
-    if TOKEN and request.url.path != "/health":
+    """With TANK_BACKEND_TOKEN set, refuse every call that does not carry it, except the two
+    addresses a person may open in a browser: / and /health."""
+    if TOKEN and request.url.path not in OPEN_PATHS:
         given = request.headers.get("x-tank-token", "")
         if not hmac.compare_digest(given.encode(), TOKEN.encode()):
             return _error(401, "This 3D engine only answers the app it belongs to: TANK_BACKEND_TOKEN is missing or different.")
@@ -85,6 +89,15 @@ async def _json_object(request: Request) -> dict[str, Any] | None:
     except Exception:
         return None
     return body if isinstance(body, dict) else None
+
+
+@app.get("/")
+async def home() -> dict[str, Any]:
+    """What a person sees opening the engine's address (for example the Space page): it is up, and it is not for browsers."""
+    return {
+        "ok": True,
+        "message": "The Deep Tank 3D engine is running. Only the app's server can use it (it sends TANK_BACKEND_TOKEN), so a browser sees nothing more here. To check it, open /health.",
+    }
 
 
 @app.get("/health")

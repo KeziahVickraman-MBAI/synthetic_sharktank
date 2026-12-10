@@ -35,6 +35,7 @@ and only answers calls that carry the app's token.
    - Open `https://huggingface.co/spaces/<your-hf-username>/deep-tank-engine` and wait until it says
      **Running**. The first build takes about 5 minutes.
    - Check it: `https://<your-hf-username>-deep-tank-engine.hf.space/health` answers `{"ok":true,...}`.
+     (Opening the Space in a browser only ever shows that the engine is running: only the app can use it.)
 
 4. **Tell Vercel where the engine is.**
    - Go to Vercel → your project → Settings → Environment Variables.
@@ -58,14 +59,23 @@ again every few seconds and builds the models once the engine answers.
 
 ## Updating the engine later
 
-After a change in `backend/`, upload it again and keep the same token, so Vercel needs no change:
+After a change in `backend/`, upload it again. The password (`TANK_BACKEND_TOKEN`) is kept, so
+Vercel needs no change:
 
 ```bash
-TANK_BACKEND_TOKEN=<the token in Vercel> npm run engine:deploy -- <your-hf-username>/deep-tank-engine
+npm run engine:deploy -- <your-hf-username>/deep-tank-engine
 ```
 
-If you run it without `TANK_BACKEND_TOKEN`, it makes a new token. You then have to paste the new
-token into Vercel and redeploy.
+To make a new password, add `--new-token`. Then paste the new value into Vercel and redeploy.
+
+## "TANK_BACKEND_TOKEN is missing or different" in the browser
+
+You only see this if you open one of the engine's working addresses, such as `/cad/build`, in a
+browser. That is expected: a browser never has the password. The engine's main address and `/health`
+are open and say it is running. Whether Vercel has the right password shows on the Prototype page of
+the Vercel link:
+- models build: it is right;
+- "error 401": the value in Vercel differs from the Space secret.
 
 ## Other hosts
 

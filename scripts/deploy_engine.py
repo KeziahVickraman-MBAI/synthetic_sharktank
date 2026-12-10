@@ -6,8 +6,9 @@ app has 3D. See docs/deploy-engine.md.
 Needs a Hugging Face sign-in that can write (once: `npm run engine:login`). It
 - creates the Space (Docker, public) if it does not exist yet,
 - uploads backend/ (the Dockerfile builds it; the first build takes a few minutes),
-- sets the Space secret TANK_BACKEND_TOKEN: a new random one, or the value of
-  TANK_BACKEND_TOKEN in this shell (so the token Vercel already has keeps working),
+- the first time, sets the Space secret TANK_BACKEND_TOKEN to a new random value. Later runs
+  keep the secret as it is (so Vercel needs no change), unless TANK_BACKEND_TOKEN is set in this
+  shell (that value is used) or --new-token is given (a new one is made),
 - prints the two values to paste into Vercel.
 """
 
@@ -38,10 +39,12 @@ short_description: 3D engine and embeddings for the Deep Tank app
 
 
 def main() -> int:
-    if len(sys.argv) != 2 or not re.fullmatch(r"[\w.-]+/[\w.-]+", sys.argv[1]):
-        print("Usage: npm run engine:deploy -- <your-hf-username>/deep-tank-engine")
+    args = [a for a in sys.argv[1:] if a != "--new-token"]
+    rotate = "--new-token" in sys.argv[1:]
+    if len(args) != 1 or not re.fullmatch(r"[\w.-]+/[\w.-]+", args[0]):
+        print("Usage: npm run engine:deploy -- <your-hf-username>/deep-tank-engine [--new-token]")
         return 2
-    repo = sys.argv[1]
+    repo = args[0]
     api = HfApi()
     try:
         who = api.whoami()["name"]
@@ -50,14 +53,16 @@ def main() -> int:
         return 1
     print(f"Signed in to Hugging Face as {who}.")
 
+    existed = api.repo_exists(repo, repo_type="space")
     api.create_repo(repo, repo_type="space", space_sdk="docker", exist_ok=True)
     print(f"Space ready: https://huggingface.co/spaces/{repo}")
 
     token = os.environ.get("TANK_BACKEND_TOKEN", "").strip()
-    new_token = not token
+    new_token = not token and (rotate or not existed)
     if new_token:
         token = secrets.token_urlsafe(32)
-    api.add_space_secret(repo, "TANK_BACKEND_TOKEN", token)
+    if token:
+        api.add_space_secret(repo, "TANK_BACKEND_TOKEN", token)
 
     api.upload_folder(
         repo_id=repo,
@@ -81,9 +86,10 @@ def main() -> int:
     print(f"  TANK_BACKEND_URL   = {url}")
     if new_token:
         print(f"  TANK_BACKEND_TOKEN = {token}")
-        print("  (Keep this token private. To deploy again with the same token: TANK_BACKEND_TOKEN=<it> npm run engine:deploy -- " + repo + ")")
+        print("  (Keep this token private. Running this command again keeps it.)")
     else:
-        print("  TANK_BACKEND_TOKEN = the value you already have in Vercel (unchanged)")
+        print("  TANK_BACKEND_TOKEN = the value you already have in Vercel (unchanged; nothing to do there)")
+        print("  (To make a new token instead: npm run engine:deploy -- " + repo + " --new-token)")
     return 0
 
 

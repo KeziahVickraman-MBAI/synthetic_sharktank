@@ -191,6 +191,7 @@ def test_a_hosted_engine_answers_only_with_the_token(monkeypatch):
     monkeypatch.setattr(main, "TOKEN", "s3cret-token")
     prog = program([part("block", "box", [10, 10, 10])])
     assert client.get("/health").status_code == 200
+    assert client.get("/").status_code == 200 and "running" in client.get("/").json()["message"]
     refused = client.post("/cad/build", json={"program": prog})
     assert refused.status_code == 401 and "TANK_BACKEND_TOKEN" in refused.json()["error"]
     assert client.post("/cad/build", json={"program": prog}, headers={"x-tank-token": "wrong"}).status_code == 401
