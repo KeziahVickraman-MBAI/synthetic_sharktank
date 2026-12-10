@@ -122,3 +122,46 @@ test('a retired lane is refused in a live run with a plain message, not a crash'
   fakeRouter();
   await assert.rejects(() => ask('low', `s-gpt-${Date.now()}`, 'gpt'), /not a model lane in this version/);
 });
+
+// ---------- the live run is quick wherever the person waits ----------
+
+test('dealing the cards on a live run asks GLM to answer straight away, within the deal time limit', async () => {
+  const { dealCards } = require('../src/lib/tank/play.ts');
+  const { blankTank, saveTank, getTank } = require('../src/lib/tank/store.ts');
+  const { applyAction } = require('../src/lib/tank/actions.ts');
+  const { DEAL_MS } = require('../src/lib/tank/speed.ts');
+  const s = blankTank('live');
+  applyAction(s, { action: 'load_example' });
+  applyAction(s, { action: 'confirm_brief' });
+  await saveTank(s);
+  const hand = { cards: [
+    { kind: 'goal', title: 'Only good news', text: 'It may only ever report what went right today.' },
+    { kind: 'constraint', title: 'No screen at all', text: 'It has no screen and no app, only light and sound.' },
+    { kind: 'environment', title: 'Lives on the fridge', text: 'It must work stuck to the fridge door all day.' },
+    { kind: 'borrow', title: 'Like a ship bell', text: 'It works like a ship bell that marks the watches.' },
+  ] };
+  const bodies = fakeRouter({ content: JSON.stringify(hand) });
+  const before = Date.now();
+  await dealCards(s.id);
+  const deal = bodies.at(-1);
+  // The switch the fake router accepted earlier in this file is reused (any of them turns thinking off).
+  assert.ok(thinkingFields(deal).length > 0, 'no thinking pass for four short cards');
+  assert.equal((await getTank(s.id)).play.cards.length, 4);
+  const { readRunLog } = require('../src/lib/store.ts');
+  const entry = (await readRunLog(s.id)).find((e) => e.stage === 'play:deal');
+  assert.equal(entry.effort, 'low');
+  assert.ok(DEAL_MS <= 60_000 && Date.now() - before < DEAL_MS);
+});
+
+test('the Ideas board jobs and the design scores ask for quick answers; the 3D shape program does not', () => {
+  const board = require('../src/lib/tank/ideaBoard.ts');
+  const src = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  // Each on-screen job builder sets effort QUICK (the person is waiting for it).
+  for (const stage of ['ideas:area', 'ideas:obvious', 'ideas:augment']) assert.match(src('src/lib/tank/ideaBoard.ts'), new RegExp(`stage: "${stage}",\\n\\s+effort: QUICK`), stage);
+  assert.match(src('src/lib/tank/cad.ts'), /stage: "cad:review",[\s\S]{0,80}effort: QUICK/);
+  assert.match(src('src/lib/tank/play.ts'), /stage: "play:wildcard"[\s\S]*effort: QUICK/);
+  assert.ok(typeof board.augmentJob === 'function');
+  // The shape program (cad.ts, the first callModel) keeps the default effort.
+  const first = src('src/lib/tank/cad.ts').split('callModel({')[1].split('});')[0];
+  assert.ok(!/effort:/.test(first), 'the 3D shape program is not rushed');
+});

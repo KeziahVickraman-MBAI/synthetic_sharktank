@@ -13,6 +13,7 @@ import { lockReason } from "./flow";
 import { PlatformDraftOutput } from "./generate";
 import { ideaPromptText, makeIdea, type IdeaReply } from "./ideas";
 import { pickDomains, shuffled, type Rng } from "./seeds";
+import { QUICK } from "./speed";
 import { AugmentIdeaOutput, BaselineIdeasOutput, PROVIDER_IDS, industryIdeas, obviousIdea, type ArchivedIdea, type Brief, type Idea, type IdeaVersion, type ProviderId, type ProviderStatus, type TankSession } from "./types";
 
 export const PROMPT_AREA_IDEAS = "tank_area_ideas";
@@ -171,6 +172,8 @@ export interface BoardJob {
   check: (d: BoardOutput) => string | null;
   demo: () => BoardOutput;
   meta: Record<string, unknown>;
+  /** How hard the model thinks (src/lib/tank/speed.ts): QUICK, because the person is waiting. */
+  effort: typeof QUICK;
 }
 
 const industryLine = (x: Industry) => `${x.name}. ${x.description}`;
@@ -184,6 +187,7 @@ export function areaIdeasJob(s: TankSession, industry: Industry, slot: Slot): Bo
   const n = slot.domains.length;
   return {
     stage: "ideas:area",
+    effort: QUICK, // on screen while the person waits (src/lib/tank/llm.ts)
     promptId: PROMPT_AREA_IDEAS,
     vars: {
       brief: briefText(brief),
@@ -212,6 +216,7 @@ export function areaObviousJob(s: TankSession, industry: Industry): BoardJob {
   const taken = takenNames(s);
   return {
     stage: "ideas:obvious",
+    effort: QUICK, // on screen while the person waits (src/lib/tank/llm.ts)
     promptId: PROMPT_AREA_OBVIOUS,
     vars: { brief: briefText(s.brief!), industry: industryLine(industry) },
     schema: BaselineIdeasOutput,
@@ -229,6 +234,7 @@ export function augmentJob(s: TankSession, idea: Idea, instruction: string | nul
   const taken = s.ideas.filter((x) => x.id !== idea.id).map((x) => x.name);
   return {
     stage: "ideas:augment",
+    effort: QUICK, // on screen while the person waits (src/lib/tank/llm.ts)
     promptId: PROMPT_AUGMENT,
     vars: {
       brief: briefText(s.brief!),

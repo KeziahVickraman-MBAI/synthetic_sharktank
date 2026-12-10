@@ -5,6 +5,7 @@ import { UserError } from "./api";
 import { briefText } from "./brief";
 import { EXAMPLE_CARDS, EXAMPLE_PERSONAS } from "./demo/example";
 import { callModel, pickProvider } from "./llm";
+import { DEAL_MS, QUICK } from "./speed";
 import { DEAL_KINDS, checkHand, checkPersonas, demoDeal, demoWildcard, playLocked, tidyText, type CardDraft, type PersonaDraft } from "./playDeck";
 import { getTank, logTankEvent, mutateTank, newId } from "./store";
 import { CardsOutput, PersonasOutput, type Persona, type Provocation, type TankSession } from "./types";
@@ -55,6 +56,8 @@ export function dealCards(id: string): Promise<TankSession> {
       check: (d) => checkHand(d.cards, s.play.cards),
       demo: () => deck ?? { cards: [] },
       meta: { deal: s.play.deals + 1 },
+      effort: QUICK, // four short cards: answer straight away
+      deadline: Date.now() + DEAL_MS,
     });
     const drafts: CardDraft[] = DEAL_KINDS.map((k) => data.cards.find((c) => c.kind === k)!).map((c) => ({ kind: c.kind, title: tidyText(c.title, 80).replace(/[.:]+$/, ""), text: tidyText(c.text, 400) }));
 
@@ -93,6 +96,8 @@ export function dealWildcard(id: string): Promise<TankSession> {
       check: (d) => checkPersonas(d.personas, s.play.personas),
       demo: () => deck ?? { personas: [] },
       meta: { wildcard: s.play.wildcards + 1 },
+      effort: QUICK,
+      deadline: Date.now() + DEAL_MS,
     });
     const drafts: PersonaDraft[] = data.personas.map((p) => ({ name: tidyText(p.name, 80).replace(/[.:]+$/, ""), world: tidyText(p.world, 120).replace(/\.$/, ""), lens: tidyText(p.lens, 400) }));
 

@@ -12,6 +12,7 @@ import { designFacts, DesignReviewOutput, estimateReview, HEADLINE_KEYS, reviewI
 import { UserError } from "./errors";
 import { ideaPromptText } from "./ideas";
 import { callModel, pickProvider, TankLLMError } from "./llm";
+import { QUICK } from "./speed";
 import { clampValues, defaultValues, fallbackProgram, fmt, improveValues, programToOutput, toProgram, validateProgram, type ShapeOutput } from "./shape";
 import { getTank, logTankEvent, mutateTank } from "./store";
 import { ShapeProgramOutput, type CadBuild, type Idea, type Model3D, type PrintReport, type ProviderId, type ShapeProgram, type TankSession } from "./types";
@@ -282,6 +283,7 @@ async function doReview(id: string, ideaId: string, force: boolean): Promise<Tan
     provider,
     stage: "cad:review",
     promptId: REVIEW_PROMPT,
+    effort: QUICK, // the person clicked the model and is waiting for its scores
     vars: { idea: ideaPromptText(idea), model: designFacts(m.program, values, report) },
     schema: DesignReviewOutput,
     temperature: 0.3, // judging, like the Sharks

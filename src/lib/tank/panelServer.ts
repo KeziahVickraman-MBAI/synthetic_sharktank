@@ -11,6 +11,7 @@ import { briefText } from "./brief";
 import { demoRecommendation, demoSharkReply } from "./demo/panel";
 import { ideaPromptText } from "./ideas";
 import { callModel, liveProviders, openLaneIsLocal, pickProvider, TankLLMError } from "./llm";
+import { QUICK } from "./speed";
 import { lastRoundText } from "./lastRound";
 import { CALLOUT_INFO, CONTRARIAN_ID, PANEL_EVENT, calloutsFor, checkSharkReply, findSplits, lensLabel, panelOptions, rankPanel, toEvaluations } from "./panel";
 import { personaText } from "./sharks";
@@ -165,7 +166,7 @@ async function judge(id: string, opts: PanelRunOptions): Promise<TankSession> {
         check: (d) => checkSharkReply(d, options.length, contrarian, contrarian ? novelty : []),
         demo: () => demoSharkReply(s, shark.id, options),
         meta: { shark: shark.id, options: optionIds, run: runId },
-        effort: "low", // four scorecards at once: quick and steady beats long deliberation
+        effort: QUICK, // four scorecards at once: quick and steady beats long deliberation
         // Every Shark shares one budget: on a local model, which answers in turn, the late ones fall back.
         deadline: started + PANEL_BUDGET.SHARKS_MS,
         minAttemptMs: PANEL_BUDGET.MIN_RETRY_MS, // a retry only when it can still finish
@@ -204,7 +205,7 @@ async function judge(id: string, opts: PanelRunOptions): Promise<TankSession> {
         check: (d) => (d.rationale.trim().length >= 40 ? null : "Write the full paragraph: 3 to 5 sentences."),
         demo: () => demoRecommendation(s, { ranking, evaluations, splits, controlId }),
         meta: { top: ranking[0].idea_id, run: runId },
-        effort: "low",
+        effort: QUICK,
         deadline: started + PANEL_BUDGET.RECOMMEND_MS,
         minAttemptMs: PANEL_BUDGET.MIN_RECOMMEND_MS,
       });
