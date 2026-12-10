@@ -80,6 +80,7 @@ export function ReworkBox({
   from,
   intro,
   onDone,
+  thenJudge,
   onCancel,
   className,
 }: {
@@ -88,6 +89,8 @@ export function ReworkBox({
   from: Exclude<ReworkFrom, "ideas">;
   intro: string;
   onDone?: () => void;
+  /** On the Sharks screen: the main button reworks and then has the Sharks judge the new version at once. */
+  thenJudge?: () => void;
   /** When given, a "Cancel" button closes the form. */
   onCancel?: () => void;
   className?: string;
@@ -106,12 +109,16 @@ export function ReworkBox({
   const id = `rework-${from}-${idea.id}`;
   const { lead, rest } = feedback ? leadPoints(feedback.points) : { lead: [], rest: [] };
 
-  const go = async () => {
+  // Which button started the rework, so only that one shows it is working.
+  const [judgeAfter, setJudgeAfter] = useState(!!thenJudge);
+  const go = async (judge: boolean) => {
     setError(null);
+    setJudgeAfter(judge);
     try {
       await call("rework", { ideaId: idea.id, from, note, skip }, { key: reworkKey(idea.id), quiet: true });
       setNote("");
       onDone?.();
+      if (judge) thenJudge?.();
     } catch (e) {
       setError((e as Error).message);
     }
@@ -149,13 +156,27 @@ export function ReworkBox({
           </Label>
           <Textarea id={id} rows={2} className="mt-2" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="For example: keep it card-sized, but make the button easier to find" disabled={working} />
           <p className="mt-3 text-sm text-mist-hi">
-            Version {next} will replace this version. This version stays in Version history.
+            {thenJudge
+              ? `Version ${next} replaces this version, and the Sharks judge it straight away with the same model as last time, starting from their last scores. This version stays in Version history.`
+              : `Version ${next} will replace this version. This version stays in Version history.`}
           </p>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <Button variant="primary" onClick={go} disabled={working || other}>
-              {working ? <Ping /> : <RefreshCcw aria-hidden />}
-              {working ? "Reworking…" : `Rework into version ${next}`}
+          {error && (
+            <p role="alert" className="mt-2 text-sm text-coral">
+              {error}
+            </p>
+          )}
+          {/* In the Sharks dialog the buttons stay in view at its bottom edge while the suggestions scroll. */}
+          <div className={cn("mt-3 flex flex-wrap items-center gap-3", thenJudge && "sticky -bottom-6 z-10 -mx-4 -mb-4 rounded-b-xl border-t border-line bg-navy px-4 pt-3 pb-6 sm:-bottom-8 sm:pb-8")}>
+            <Button variant="primary" onClick={() => go(!!thenJudge)} disabled={working || other}>
+              {working && (judgeAfter || !thenJudge) ? <Ping /> : <RefreshCcw aria-hidden />}
+              {working && (judgeAfter || !thenJudge) ? "Reworking…" : thenJudge ? `Rework and judge version ${next}` : `Rework into version ${next}`}
             </Button>
+            {thenJudge && (
+              <Button variant="ghost" onClick={() => go(false)} disabled={working || other}>
+                {working && !judgeAfter ? <Ping /> : null}
+                {working && !judgeAfter ? "Reworking…" : "Rework only"}
+              </Button>
+            )}
             {onCancel && (
               <Button variant="ghost" onClick={onCancel} disabled={working}>
                 Cancel
@@ -163,11 +184,6 @@ export function ReworkBox({
             )}
             {other && !working && <span className="text-sm text-mist">Another idea is being reworked. Wait for it to finish.</span>}
           </div>
-          {error && (
-            <p role="alert" className="mt-2 text-sm text-coral">
-              {error}
-            </p>
-          )}
         </>
       ) : (
         <p className="mt-3 text-sm text-mist">{from === "prototype" ? "Score the design first: the rework is built from its scores." : "The Sharks have not judged this version yet."}</p>

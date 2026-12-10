@@ -3,7 +3,8 @@
 // introduction ("Meet the Sharks", with the Contrarian emerging). After it, the decision first:
 // the panel's pick with its main concern, "Crown this idea" or "Improve this idea" (a rework
 // dialog for one idea). Then the evidence in one set of tabs (ranking with call-outs, verdicts by
-// idea, disagreements). "Judge again" is an action that opens a dialog with the same settings.
+// idea, disagreements). "Judge again" with nothing changed opens a dialog (it replaces verdicts);
+// judging a reworked version is one click and reuses the last panel's model and control.
 import JudgePicker, { useJudge, type Judge } from "./JudgePicker";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -24,7 +25,7 @@ import { useTank } from "@/components/tank/TankProvider";
 import Judging from "./Judging";
 import { staleAfterPanel } from "@/lib/tank/rework";
 import Decision from "./Decision";
-import ImproveDialog, { StaleBanner } from "./Improve";
+import ImproveDialog, { RoundResult, StaleBanner } from "./Improve";
 import MeetThePanel, { PanelRecord } from "./MeetThePanel";
 import { Callouts, Disagreements, RankedList, VerdictTabs } from "./Results";
 
@@ -138,6 +139,15 @@ export default function SharksScreen() {
     setAgainOpen(false);
     call("panel", { action: "run", control, force, judge }, { key: RUN_KEY }).catch(() => {});
   };
+  // The rework loop: judge the new version at once with the settings of the panel it improves on
+  // (its model when still connected, and the same control), so a round is two clicks.
+  const lastJudge: Judge = !panel || panel.demo || !panel.provider ? (panel ? "sample" : judge) : status?.providers.find((p) => p.id === panel.provider)?.live ? panel.provider : judge;
+  const judgeNewVersion = () => {
+    setImproveId(null);
+    setAgainOpen(false);
+    window.scrollTo({ top: 0 }); // the Sharks judge at the top of the stage
+    call("panel", { action: "run", control: panel ? panel.control_id !== null : control, force: true, judge: lastJudge }, { key: RUN_KEY }).catch(() => {});
+  };
 
   return (
     <div className="space-y-8">
@@ -194,7 +204,8 @@ export default function SharksScreen() {
               </Button>
             )}
           </div>
-          <StaleBanner session={session} onJudgeAgain={() => setAgainOpen(true)} />
+          <StaleBanner session={session} onJudgeAgain={judgeNewVersion} />
+          <RoundResult session={session} onImprove={setImproveId} />
           <Decision session={session} panel={panel} onImprove={setImproveId} />
           {/* The evidence behind the decision, in one set of tabs, so the page stays about one screen long. */}
           <Tabs defaultValue="ranking" className="min-w-0">
@@ -215,7 +226,7 @@ export default function SharksScreen() {
             </TabsContent>
           </Tabs>
           <PanelRecord />
-          <ImproveDialog session={session} panel={panel} ideaId={improveId} onClose={() => setImproveId(null)} />
+          <ImproveDialog session={session} panel={panel} ideaId={improveId} onClose={() => setImproveId(null)} onJudge={judgeNewVersion} />
           <JudgeAgainDialog open={againOpen} onOpenChange={setAgainOpen} session={session} status={status} opts={opts} control={control} setControl={setControl} judge={judge} setJudge={setJudge} onRun={() => run(true)} />
         </>
       )}

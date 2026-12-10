@@ -215,3 +215,19 @@ test('the results say how far the score moved since the version before', () => {
   assert.equal(since.now, total(s, idea.id));
   assert.ok(since.delta > 0);
 });
+
+test('the round result: nothing before a rework, nothing while the new version waits, then the score against the version before', () => {
+  const { s, idea } = judged();
+  let t = Date.parse('2026-12-10T12:00:00Z');
+  judgeAgain(s, t);
+  assert.equal(R.latestRound(s), null, 'no rework yet');
+  improve(s, idea, (t += 60000));
+  assert.equal(R.latestRound(s), null, 'reworked but not judged: the banner asks to judge it instead');
+  judgeAgain(s, (t += 60000));
+  const r = R.latestRound(s);
+  assert.equal(r.idea.id, idea.id);
+  assert.equal(r.version, 2);
+  assert.equal(r.from, 1);
+  assert.equal(r.now, total(s, idea.id));
+  assert.ok(r.delta > 0);
+});

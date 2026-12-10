@@ -17,7 +17,10 @@ For a new version the Shark sees its own suggestion and whether the version appl
 lens the suggestion was about when the description shows the change (usually 1 to 3 points), lowers
 a lens only if the change made it worse, and suggests a different next change. The sample Sharks do
 the same with fixed steps (`sampleGain`: +2 up to a 6, then +1). The results show the change since the
-version before ("Up 1.1 since version 3, which scored 25.8"). On the fixture, Readback Slip goes
+version before ("Up 1.1 since version 3, which scored 25.8"). A round is two clicks on the Sharks screen:
+"Improve this idea" (or "Improve it again"), then "Rework and judge version n", which reworks the
+idea and judges it at once with the last panel's model and control; the results then lead with the
+round's outcome. Checking the new 3D model on Prototype is offered but not required. On the fixture, Readback Slip goes
 22.8, 24.8, 25.8, 26.9 over three rounds.
 
 Each Shark's judging style is modelled on the public investing record of a real investor:

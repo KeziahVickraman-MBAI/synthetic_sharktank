@@ -215,3 +215,21 @@ export function sinceLastRound(idea: Idea, panel: { created_at: string; ranking:
   const was = last.v.scores.total;
   return { version: last.version, was, now, delta: Math.round((now - was) * 10) / 10 };
 }
+
+/**
+ * The scoreboard of the rework loop: the idea reworked most recently whose new version the Sharks
+ * have judged, with its total against the version before. Null when no judged version came from a
+ * Sharks rework, or while a newer version still waits to be judged (the banner shows that instead).
+ */
+export function latestRound(s: TankSession): { idea: Idea; version: number; from: number; was: number; now: number; delta: number } | null {
+  const panel = readPanel(s);
+  if (!panel || staleAfterPanel(s).length) return null;
+  const rounds = panel.option_ids
+    .map((id) => s.ideas.find((i) => i.id === id))
+    .filter((i): i is Idea => !!i)
+    .map((idea) => ({ idea, since: sinceLastRound(idea, panel), at: Date.parse(idea.earlier?.at(-1)?.replaced_at ?? "") || 0 }))
+    .filter((x) => x.since)
+    .sort((a, b) => b.at - a.at);
+  const top = rounds[0];
+  return top ? { idea: top.idea, version: versionOf(top.idea), from: top.since!.version, was: top.since!.was, now: top.since!.now, delta: top.since!.delta } : null;
+}
