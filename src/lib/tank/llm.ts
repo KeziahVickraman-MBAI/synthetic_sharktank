@@ -220,7 +220,20 @@ export interface CallArgs<T extends z.ZodType> {
   openModel?: OpenModelId;
   /** Open-weight lane only. Unset = from the stage: about 1.0 for ideas, 0.3 for the Sharks (config/tank/openModels.ts). */
   temperature?: number;
+  /**
+   * Finish by this time (epoch ms), so a request stays inside the server's time limit. Each attempt
+   * is cut off at the deadline, and no attempt (not even the retry) starts with less than
+   * MIN_ATTEMPT_MS left; the call then fails with a TankLLMError the caller can fall back from.
+   */
+  deadline?: number;
+  /** No attempt starts with less than this left before the deadline. Default MIN_ATTEMPT_MS. */
+  minAttemptMs?: number;
 }
+
+/** No attempt starts with less than this much time before its deadline. */
+export const MIN_ATTEMPT_MS = 20_000;
+/** A call with no deadline of its own still ends inside the routes' 300-second limit, retry included. */
+export const DEFAULT_CALL_MS = 270_000;
 
 export interface CallResult<D> {
   data: D;
@@ -271,9 +284,10 @@ interface RawReply {
 
 let anthropic: Anthropic | null = null;
 
-async function askClaude(model: string, system: string, user: string, effort: Effort, schema: Record<string, unknown>): Promise<RawReply> {
+async function askClaude(model: string, system: string, user: string, effort: Effort, schema: Record<string, unknown>, timeoutMs: number): Promise<RawReply> {
   anthropic ??= new Anthropic(); // reads ANTHROPIC_API_KEY from the environment
-  const res = await anthropic.beta.messages.create({
+  const res = await anthropic.beta.messages.create(
+    {
     model,
     max_tokens: 16000,
     system,
@@ -282,7 +296,10 @@ async function askClaude(model: string, system: string, user: string, effort: Ef
     // If the model declines for policy reasons, the API retries on a fallback model.
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
-  });
+    },
+    // One attempt per call: callModel decides about retrying, within its deadline.
+    { timeout: timeoutMs, maxRetries: 0 },
+  );
   return {
     model: res.model,
     stop_reason: res.stop_reason,
@@ -292,14 +309,14 @@ async function askClaude(model: string, system: string, user: string, effort: Ef
 }
 
 /** CLAUDE_LANE=cli: one headless call through the signed-in `claude` command, with no tools and a JSON schema. */
-function askClaudeCLI(model: string, system: string, user: string, schema: Record<string, unknown>): Promise<RawReply> {
+function askClaudeCLI(model: string, system: string, user: string, schema: Record<string, unknown>, timeoutMs = 240_000): Promise<RawReply> {
   return new Promise((resolve, reject) => {
     const args = ["-p", "--output-format", "json", "--model", model, "--tools", "", "--no-session-persistence", "--system-prompt", system, "--json-schema", JSON.stringify(schema)];
     // Run from the temp folder so the CLI does not pick up this project's own instructions.
     const child = spawn(CLAUDE_BIN(), args, { env: cliEnv(), cwd: os.tmpdir(), stdio: ["pipe", "pipe", "pipe"] });
     let out = "";
     let err = "";
-    const timer = setTimeout(() => child.kill(), 240_000);
+    const timer = setTimeout(() => child.kill(), timeoutMs);
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (err += d));
     child.on("error", (e) => {
@@ -385,10 +402,16 @@ export async function callModel<T extends z.ZodType>(a: CallArgs<T>): Promise<Ca
   const cfg = lane(a.provider, openModel ?? undefined); // read after the check above, which resolves any automatic model choice
 
   const schema = cleanSchema(a.schema);
+  const deadline = a.deadline ?? Date.now() + DEFAULT_CALL_MS;
   let feedback = "";
   let lastError = "";
 
   for (let attempt = 1; attempt <= 2; attempt++) {
+    const left = deadline - Date.now();
+    if (!demo && left < (a.minAttemptMs ?? MIN_ATTEMPT_MS)) {
+      lastError = attempt === 1 ? "There was not enough time left to ask the model." : `${lastError} There was no time left to try again.`;
+      break;
+    }
     const userText = feedback ? `${user}\n\n${feedback}` : user;
     const started = Date.now();
     const logEntry: Record<string, unknown> = {
@@ -420,9 +443,10 @@ export async function callModel<T extends z.ZodType>(a: CallArgs<T>): Promise<Ca
         await sleep(350 + Math.random() * 500); // long enough for the loading state to be seen
         reply = { model: "demo", stop_reason: "end_turn", text: JSON.stringify(await a.demo()), usage: { input_tokens: 0, output_tokens: 0 } };
       } else if (a.provider === "claude") {
-        reply = CLAUDE_VIA_CLI() ? await askClaudeCLI(cfg.model, system, userText, schema) : await askClaude(cfg.model, system, userText, effort, schema);
+        const ms = Math.min(240_000, left);
+        reply = CLAUDE_VIA_CLI() ? await askClaudeCLI(cfg.model, system, userText, schema, ms) : await askClaude(cfg.model, system, userText, effort, schema, ms);
       } else {
-        reply = await askOpenAICompatible(cfg, system, userText, schema, isOpen ? 300_000 : 180_000, temperature);
+        reply = await askOpenAICompatible(cfg, system, userText, schema, Math.min(isOpen ? 300_000 : 180_000, left), temperature);
       }
       Object.assign(logEntry, { served_by_model: reply.model, stop_reason: reply.stop_reason, output_raw: reply.text, usage: reply.usage, latency_ms: Date.now() - started });
 

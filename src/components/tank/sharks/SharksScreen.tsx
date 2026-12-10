@@ -230,9 +230,10 @@ export default function SharksScreen() {
             <span>Blind: the Sharks saw each idea&apos;s content only, never which model or which set it came from.</span>
             {!!panel.sample_sharks?.length && (
               <span className="text-coral">
-                {panel.sample_sharks.map((id) => tankShark(id).name).join(", ")}: sample verdict{panel.sample_sharks.length > 1 ? "s" : ""}, because the model&apos;s reply failed the checks twice.
+                {panel.sample_sharks.map((id) => tankShark(id).name).join(", ")}: sample verdict{panel.sample_sharks.length > 1 ? "s" : ""}, because the model&apos;s reply failed the checks or ran out of time.
               </span>
             )}
+            {panel.sample_recommendation && !panel.demo && <span className="text-coral">The recommendation was written from the scores, because the model ran out of time.</span>}
           </div>
           <StaleBanner
             session={session}

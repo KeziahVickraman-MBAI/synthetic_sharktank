@@ -72,6 +72,15 @@ function recommendVars(s: TankSession, ranking: PanelRank[], evaluations: SharkE
   };
 }
 
+/**
+ * The panel's time budget: the whole run ends within 45 seconds. The four Sharks answer at once
+ * and must be in by SHARKS_MS; the recommendation is asked only when at least MIN_RECOMMEND_MS is
+ * left before RECOMMEND_MS. A Shark that runs out of time gets its sample verdict (the screen
+ * says which); the recommendation, a paragraph written from the scores. So a slow model costs
+ * some live verdicts, never the whole panel, and never more than 45 seconds.
+ */
+export const PANEL_BUDGET = { SHARKS_MS: 32_000, RECOMMEND_MS: 44_000, MIN_RECOMMEND_MS: 8_000, MIN_RETRY_MS: 12_000 } as const;
+
 /** Run `work` over the items, at most `limit` at a time, keeping the order of the results. */
 async function mapLimit<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
   const out = new Array<R>(items.length);
@@ -128,6 +137,7 @@ async function judge(id: string, opts: PanelRunOptions): Promise<TankSession> {
   const runId = newId("panel");
   await mutateTank(id, (t) => logTankEvent(t, PANEL_EVENT.started, { run: runId, option_ids: optionIds, control_id: control?.id ?? null, provider, forced: !!opts.force }));
 
+  const started = Date.now();
   try {
     const shared = { frameworks: frameworksText(), brief: briefText(s.brief), options: optionsText(options), count: String(options.length) };
     const evidence = evidenceText(s, options);
@@ -152,6 +162,10 @@ async function judge(id: string, opts: PanelRunOptions): Promise<TankSession> {
         check: (d) => checkSharkReply(d, options.length, contrarian, contrarian ? novelty : []),
         demo: () => demoSharkReply(s, shark.id, options),
         meta: { shark: shark.id, options: optionIds, run: runId },
+        effort: "low", // four scorecards at once: quick and steady beats long deliberation
+        // Every Shark shares one budget: on a local model, which answers in turn, the late ones fall back.
+        deadline: started + PANEL_BUDGET.SHARKS_MS,
+        minAttemptMs: PANEL_BUDGET.MIN_RETRY_MS, // a retry only when it can still finish
       });
       let res: Awaited<ReturnType<typeof ask>>;
       let fallback = false;
@@ -175,18 +189,32 @@ async function judge(id: string, opts: PanelRunOptions): Promise<TankSession> {
     const controlId = control?.id ?? null;
     const callouts = calloutsFor(ranking, s.novelty, controlId);
 
-    const rec = await callModel({
-      sessionId: id,
-      mode,
-      provider,
-      stage: "panel:recommend",
-      promptId: "tank_recommend",
-      vars: recommendVars(s, ranking, evaluations, splits, callouts, controlId),
-      schema: RecommendationOutput,
-      check: (d) => (d.rationale.trim().length >= 40 ? null : "Write the full paragraph: 3 to 5 sentences."),
-      demo: () => demoRecommendation(s, { ranking, evaluations, splits, controlId }),
-      meta: { top: ranking[0].idea_id, run: runId },
-    });
+    const askRec = (m: TankSession["mode"]) =>
+      callModel({
+        sessionId: id,
+        mode: m,
+        provider,
+        stage: "panel:recommend",
+        promptId: "tank_recommend",
+        vars: recommendVars(s, ranking, evaluations, splits, callouts, controlId),
+        schema: RecommendationOutput,
+        check: (d) => (d.rationale.trim().length >= 40 ? null : "Write the full paragraph: 3 to 5 sentences."),
+        demo: () => demoRecommendation(s, { ranking, evaluations, splits, controlId }),
+        meta: { top: ranking[0].idea_id, run: runId },
+        effort: "low",
+        deadline: started + PANEL_BUDGET.RECOMMEND_MS,
+        minAttemptMs: PANEL_BUDGET.MIN_RECOMMEND_MS,
+      });
+    let rec: Awaited<ReturnType<typeof askRec>>;
+    let recFallback = false;
+    try {
+      rec = await askRec(mode);
+    } catch (e) {
+      // Out of time or a failed reply: the code-written paragraph, from the same ranking and verdicts.
+      if (!(e instanceof TankLLMError) || mode === "demo") throw e;
+      rec = await askRec("demo");
+      recFallback = true;
+    }
 
     const demo = replies.every((r) => r.res.demo);
     const panel: PanelState = {
@@ -203,6 +231,7 @@ async function judge(id: string, opts: PanelRunOptions): Promise<TankSession> {
       model: [...new Set(replies.map((r) => r.res.model))].join(", "),
       demo,
       sample_sharks: replies.filter((r) => r.fallback).map((r) => r.shark.id),
+      ...(recFallback ? { sample_recommendation: true } : {}),
       created_at: new Date().toISOString(),
     };
     return await mutateTank(id, (t) => {

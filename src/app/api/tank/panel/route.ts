@@ -5,7 +5,7 @@ import type { NextRequest } from "next/server";
 import { tankHandle, UserError } from "@/lib/tank/api";
 import { isPanelJudge, runPanel } from "@/lib/tank/panelServer";
 
-export const maxDuration = 300; // four Shark calls and one recommendation
+export const maxDuration = 60; // the panel itself stops at 45 seconds (PANEL_BUDGET in panelServer.ts)
 
 export async function POST(req: NextRequest) {
   return tankHandle(async () => {

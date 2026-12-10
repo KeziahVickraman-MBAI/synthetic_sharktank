@@ -62,11 +62,11 @@ const PLACES = ["1st", "2nd", "3rd", "4th"];
 /**
  * How far along its lane a Shark still judging is (0 to 0.88): it closes in on the finish but only
  * touches the wall when its verdict is actually in. Each lane has its own pace and surges, so the
- * lead changes hands. `live` runs are slower, so the curve is stretched to match.
+ * lead changes hands. Paced for a panel that ends within 45 seconds.
  */
-function raceProgress(lane: number, elapsedMs: number, live: boolean) {
+function raceProgress(lane: number, elapsedMs: number) {
   const t = elapsedMs / 1000;
-  const pace = (live ? [70, 58, 80, 64] : [16, 13, 19, 14.5])[lane];
+  const pace = [16, 13, 19, 14.5][lane]; // a panel ends within 45 seconds, live or sample
   const base = 0.86 * (1 - Math.exp(-t / pace));
   const surge = 0.035 * Math.sin(t / (1.7 + lane * 0.45) + lane * 1.3) * Math.min(1, t / 4);
   return Math.max(0, Math.min(0.88, base + surge));
@@ -245,7 +245,7 @@ export default function Judging({
         />
         {TANK_SHARKS.map((sh, lane) => {
           const at = done.indexOf(sh.id);
-          return <Racer key={sh.id} id={sh.id} lane={lane} place={at >= 0 ? at : null} progress={at >= 0 ? 1 : raceProgress(lane, raceNow - start, live)} still={still} />;
+          return <Racer key={sh.id} id={sh.id} lane={lane} place={at >= 0 ? at : null} progress={at >= 0 ? 1 : raceProgress(lane, raceNow - start)} still={still} />;
         })}
       </div>
 
@@ -297,7 +297,7 @@ export default function Judging({
         </ol>
       </section>
 
-      {live && <p className="text-xs text-mist">Live models usually take a minute or two. You can leave this page open; the verdicts are saved when they arrive.</p>}
+      {live && <p className="text-xs text-mist">The panel finishes within 45 seconds. A Shark whose model is slower than that hands in its sample verdict, and the results say which.</p>}
     </Panel>
   );
 }

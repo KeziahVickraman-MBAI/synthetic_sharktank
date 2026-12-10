@@ -481,6 +481,8 @@ export interface PanelState {
   demo: boolean;
   /** Sharks whose live reply failed the checks twice and who fell back to their sample verdict. */
   sample_sharks?: string[];
+  /** The recommendation paragraph was written by code because the model ran out of time or failed. */
+  sample_recommendation?: boolean;
   created_at: string;
 }
 
