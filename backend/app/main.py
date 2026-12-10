@@ -9,14 +9,18 @@ Run from the repo root:
 
     uv run --project backend uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8787
 
-The service keeps no state and is only ever called by the Next.js server on the same
-machine, so it binds to 127.0.0.1 and needs no CORS.
+The service keeps no state and is only ever called by the Next.js server, never by a browser,
+so it needs no CORS. Locally it binds to 127.0.0.1. Hosted online (backend/Dockerfile, see
+docs/deploy-engine.md), set TANK_BACKEND_TOKEN: every call except /health must then carry the
+same value in an `x-tank-token` header, so only the app's server can use the engine.
 """
 
 from __future__ import annotations
 
 import base64
+import hmac
 import logging
+import os
 import time
 from contextlib import asynccontextmanager
 from typing import Any
@@ -59,6 +63,20 @@ def _error(status: int, message: str, errors: list[str] | None = None) -> JSONRe
     if errors is not None:
         body["errors"] = errors
     return JSONResponse(body, status_code=status)
+
+
+# Empty (the default, and always the case locally) means no token is asked for.
+TOKEN = os.environ.get("TANK_BACKEND_TOKEN", "").strip()
+
+
+@app.middleware("http")
+async def _require_token(request: Request, call_next):
+    """With TANK_BACKEND_TOKEN set, refuse every call but /health that does not carry it."""
+    if TOKEN and request.url.path != "/health":
+        given = request.headers.get("x-tank-token", "")
+        if not hmac.compare_digest(given.encode(), TOKEN.encode()):
+            return _error(401, "This 3D engine only answers the app it belongs to: TANK_BACKEND_TOKEN is missing or different.")
+    return await call_next(request)
 
 
 async def _json_object(request: Request) -> dict[str, Any] | None:

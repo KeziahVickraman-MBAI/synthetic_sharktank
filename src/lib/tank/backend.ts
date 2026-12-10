@@ -18,14 +18,21 @@ const BASE = BACKEND_URL.replace(/\/+$/, "");
 // The same rule as src/lib/store.ts: ./data by default, DATA_DIR overrides, /tmp on Vercel.
 const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? "/tmp/shark-tank-data" : join(process.cwd(), "data"));
 const MESH_DIR = join(DATA_DIR, "cache", "mesh");
-const HEALTH_TIMEOUT_MS = 1_500;
+// Hosted online (docs/deploy-engine.md), the engine is further away, may be waking up from sleep,
+// and asks for the shared token in an x-tank-token header. The token never leaves the server.
+const LOCAL = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/|$)/i.test(BASE);
+const TOKEN = (process.env.TANK_BACKEND_TOKEN || "").trim();
+const HEADERS: Record<string, string> = { "content-type": "application/json", ...(TOKEN ? { "x-tank-token": TOKEN } : {}) };
+const HEALTH_TIMEOUT_MS = LOCAL ? 1_500 : 8_000;
 const HEALTH_CACHE_MS = 5_000;
 const EMBED_TIMEOUT_MS = 30_000; // the backend itself waits up to 20 s for a model that is still loading
 const EMBED_BATCH = 64; // texts per request
 const CAD_TIMEOUT_MS = 60_000;
 const HASH = /^[0-9a-f]{8,64}$/;
 
-const OFFLINE = 'The 3D engine is not running. Start it with "npm run dev:all" (or "npm run backend" in a second terminal) and try again.';
+const OFFLINE = LOCAL
+  ? 'The 3D engine is not running. Start it with "npm run dev:all" (or "npm run backend" in a second terminal) and try again.'
+  : "The online 3D engine did not answer. After a quiet spell it takes about a minute to wake up: try again shortly. If it keeps failing, check TANK_BACKEND_URL (docs/deploy-engine.md).";
 const TOO_SLOW = "The 3D engine took more than a minute to build this shape and was stopped. Try a simpler shape.";
 
 // ---------- errors ----------
@@ -61,7 +68,7 @@ export function backendHealth(): Promise<BackendHealth | null> {
 
 async function fetchHealth(): Promise<BackendHealth | null> {
   try {
-    const res = await fetch(`${BASE}/health`, { signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS), cache: "no-store" });
+    const res = await fetch(`${BASE}/health`, { headers: HEADERS, signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS), cache: "no-store" });
     if (!res.ok) return null;
     const j = (await res.json()) as Partial<BackendHealth> | null;
     if (!j || typeof j !== "object") return null;
@@ -99,7 +106,7 @@ async function embedBatch(texts: string[]): Promise<{ engine: string; vectors: n
   try {
     const res = await fetch(`${BASE}/embed`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: HEADERS,
       body: JSON.stringify({ texts }),
       signal: AbortSignal.timeout(EMBED_TIMEOUT_MS),
       cache: "no-store",
@@ -183,7 +190,7 @@ async function requestBuild(hash: string, program: ShapeProgram, values: Record<
   try {
     const res = await fetch(`${BASE}/cad/build`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: HEADERS,
       body: JSON.stringify({ program, values }),
       signal: AbortSignal.timeout(CAD_TIMEOUT_MS),
       cache: "no-store",
@@ -289,7 +296,7 @@ async function requestParts(hash: string, file: string, program: ShapeProgram, v
   try {
     const res = await fetch(`${BASE}/cad/parts`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: HEADERS,
       body: JSON.stringify({ program, values, inlays }),
       signal: AbortSignal.timeout(CAD_TIMEOUT_MS),
       cache: "no-store",

@@ -208,9 +208,9 @@ export default function StudioScreen() {
         <Panel tone="solid" role="status" className="flex items-start gap-3 border-coral/50">
           <TriangleAlert className="mt-0.5 size-5 shrink-0 text-coral" aria-hidden />
           <div>
-            <p className="font-medium text-foam">The 3D engine is not running.</p>
+            <p className="font-medium text-foam">The 3D engine is not answering.</p>
             <p className="mt-1 text-sm text-mist">
-              Start it with <code className="dt-num text-foam">npm run dev:all</code>. Models that were built earlier still show; the sliders are switched off until the engine is back.
+              On your own computer, start it with <code className="dt-num text-foam">npm run dev:all</code>. On the online copy, the engine wakes up by itself within about a minute; this page checks again every few seconds. Models that were built earlier still show; the sliders are switched off until the engine is back.
             </p>
           </div>
         </Panel>

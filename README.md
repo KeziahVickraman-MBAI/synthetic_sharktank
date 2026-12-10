@@ -33,7 +33,8 @@ Python service being up. The browser keeps a copy of your session and hands it b
 loses it, so a host with no shared disk no longer answers "Session … was not found". For several
 people or several server instances at once, attach Upstash Redis (`KV_REST_API_URL` and
 `KV_REST_API_TOKEN`), which the app picks up by itself. Without the Python service, 3D models are
-off and distances use the word-based measure.
+off and distances use the word-based measure. To give the Vercel copy 3D, host the Python service online as a Hugging Face
+Space and set `TANK_BACKEND_URL` and `TANK_BACKEND_TOKEN` in Vercel: see [docs/deploy-engine.md](docs/deploy-engine.md).
 
 With no models connected, the whole journey runs on scripted sample ideas ("sample run"), so you can
 always demonstrate it.

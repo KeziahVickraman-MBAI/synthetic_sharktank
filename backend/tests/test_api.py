@@ -184,3 +184,20 @@ def test_embed_rejects_malformed_requests_and_more_than_256_texts(monkeypatch):
     assert client.post("/embed", json={}).status_code == 400
     too_many = client.post("/embed", json={"texts": ["x"] * 257})
     assert too_many.status_code == 400 and "at most 256" in too_many.json()["error"]
+
+
+def test_a_hosted_engine_answers_only_with_the_token(monkeypatch):
+    """TANK_BACKEND_TOKEN set (hosted online): /health stays open, everything else needs the header."""
+    monkeypatch.setattr(main, "TOKEN", "s3cret-token")
+    prog = program([part("block", "box", [10, 10, 10])])
+    assert client.get("/health").status_code == 200
+    refused = client.post("/cad/build", json={"program": prog})
+    assert refused.status_code == 401 and "TANK_BACKEND_TOKEN" in refused.json()["error"]
+    assert client.post("/cad/build", json={"program": prog}, headers={"x-tank-token": "wrong"}).status_code == 401
+    assert client.post("/cad/build", json={"program": prog}, headers={"x-tank-token": "s3cret-token"}).status_code == 200
+
+
+def test_no_token_is_asked_for_locally():
+    assert main.TOKEN == "" or pytest.skip("TANK_BACKEND_TOKEN is set in this shell")
+    prog = program([part("block", "box", [10, 10, 10])])
+    assert client.post("/cad/build", json={"program": prog}).status_code == 200

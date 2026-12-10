@@ -6,6 +6,8 @@
     "dev": "next dev",
     "dev:all": "node scripts/dev-all.mjs",
     "backend": "uv run --project backend uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8787",
+    "engine:login": "uvx --from \"huggingface_hub>=0.34\" hf auth login",
+    "engine:deploy": "uv run --no-project --with \"huggingface_hub>=0.34\" python scripts/deploy_engine.py",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
