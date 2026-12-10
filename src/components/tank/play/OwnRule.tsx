@@ -30,14 +30,11 @@ export default function OwnRule({ chosen, dimmed }: { chosen: Provocation | null
 
   return (
     <div className={cn("flex h-full flex-col rounded-xl border border-dashed bg-navy p-6", mine ? "border-solid border-foam ring-1 ring-foam" : "border-line-strong", dimmed && "opacity-60 focus-within:opacity-100 hover:opacity-100")}>
-      <p className="dt-label flex items-center gap-2">
-        <PenLine className="size-4" aria-hidden />
-        Your own
-      </p>
-      <label htmlFor="own-rule" className="mt-4 block text-xl leading-tight font-semibold text-foam">
+      <label htmlFor="own-rule" className="flex items-center gap-2 text-xl leading-tight font-semibold text-foam">
+        <PenLine className="size-5 shrink-0" aria-hidden />
         Write your own what-if
       </label>
-      <p id="own-rule-help" className="mt-3 text-[15px] text-mist-hi">
+      <p id="own-rule-help" className="mt-2 text-[15px] text-mist-hi">
         Start with “What if it did not have to…” or “What if it was not allowed to…”.
       </p>
       <Textarea

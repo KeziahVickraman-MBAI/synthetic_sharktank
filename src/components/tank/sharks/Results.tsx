@@ -1,8 +1,9 @@
 "use client";
-// The panel's results, kept short: one ranked list, the three call-outs, the biggest
-// disagreements (three, with "Show all") and each idea's four verdicts.
+// The evidence under the decision, kept short: one ranked list (each idea with the version judged
+// and an "Improve" action), the three call-outs, the biggest disagreements (three, with "Show
+// all") and each idea's four verdicts (one idea at a time, picked from a list).
 import { useState } from "react";
-import { CircleCheck, CircleX } from "lucide-react";
+import { CircleCheck, CircleX, Repeat2 } from "lucide-react";
 import { tankShark, TANK_SHARKS } from "../../../../config/tank/sharks";
 import { lensLabel, panelCallouts, SPLITS_SHOWN } from "@/lib/tank/panel";
 import { ideaById, LENSES, LENS_MAX, TOTAL_MAX, type PanelSplit, type PanelState, type SharkEvaluation, type TankSession } from "@/lib/tank/types";
@@ -10,10 +11,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { NoveltyBadge } from "@/components/ui/novelty";
 import { Score } from "@/components/ui/score";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Label } from "@/components/ui/input";
 import IdeaThumb from "@/components/tank/IdeaThumb";
 import { SharkBadge } from "@/components/tank/SharkPortrait";
 import SharkCaseBook from "./SharkCaseBook";
+import { VersionNote } from "./Decision";
 
 interface Props {
   session: TankSession;
@@ -38,37 +40,45 @@ function Stance({ stance }: { stance: "in" | "out" }) {
 
 // ---------- 1. the ranking ----------
 
-export function RankedList({ session, panel }: Props) {
+export function RankedList({ session, panel, onImprove }: Props & { onImprove: (ideaId: string) => void }) {
   return (
     <section className="space-y-4">
       <div>
         <h2 className="text-2xl">The ranking</h2>
         <p className="mt-1 text-sm text-mist">
-          Each idea&apos;s total is the four Sharks&apos; average on desirability, viability and feasibility, added up, minus anything Snarks took off for being generic. Out of {TOTAL_MAX}.
+          The four Sharks&apos; average on desirability, viability and feasibility, added up, minus anything Snarks took off for being generic. Out of {TOTAL_MAX}.
         </p>
       </div>
       <ol className="divide-y divide-line rounded-xl border border-line bg-navy">
         {panel.ranking.map((r, k) => {
           const idea = ideaById(session, r.idea_id);
+          const control = r.idea_id === panel.control_id;
           return (
             <li key={r.idea_id} className="flex flex-wrap items-center gap-4 p-4">
               <span className="dt-num w-6 text-lg text-mist">{k + 1}</span>
               {idea && <IdeaThumb idea={idea} size={48} />}
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-48">
                 <p className="flex flex-wrap items-center gap-2 font-semibold text-foam">
                   {idea?.name ?? "Unknown idea"}
-                  {r.idea_id === panel.control_id && <ControlBadge />}
+                  {control && <ControlBadge />}
                 </p>
-                <p className="mt-1 text-sm text-mist">
-                  {r.ins} in, {r.outs} out
-                  {r.penalty > 0 && <span className="text-coral"> · {r.penalty} off for being generic</span>}
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-mist">
+                  {!control && <VersionNote session={session} panel={panel} ideaId={r.idea_id} />}
                   <span>
-                    {" "}
-                    · Novelty <NoveltyBadge index={session.novelty?.points[r.idea_id]?.index} />
+                    {r.ins} in, {r.outs} out
+                  </span>
+                  {r.penalty > 0 && <span className="text-coral">{r.penalty} off for being generic</span>}
+                  <span>
+                    Novelty <NoveltyBadge index={session.novelty?.points[r.idea_id]?.index} />
                   </span>
                 </p>
               </div>
               <Score value={r.total} max={TOTAL_MAX} bar className="w-24" />
+              {!control && idea && (
+                <Button variant="secondary" onClick={() => onImprove(r.idea_id)} aria-label={`Improve ${idea.name}`}>
+                  <Repeat2 aria-hidden /> Improve
+                </Button>
+              )}
             </li>
           );
         })}
@@ -197,53 +207,56 @@ function VerdictCard({ e, splits }: { e: SharkEvaluation; splits: PanelSplit[] }
   );
 }
 
+/** One idea's four verdicts at a time; the idea is picked from a list rather than a second row of tabs. */
 export function VerdictTabs({ session, panel }: Props) {
+  const [ideaId, setIdeaId] = useState(panel.recommendation.idea_id);
+  const r = panel.ranking.find((x) => x.idea_id === ideaId) ?? panel.ranking[0];
+  const idea = ideaById(session, r.idea_id);
+  const splits = panel.splits.filter((x) => x.idea_id === r.idea_id);
   return (
     <section className="space-y-4">
       <div>
         <h2 className="text-2xl">The verdicts, idea by idea</h2>
         <p className="mt-1 text-sm text-mist">Each Shark&apos;s decision, its three scores with a reason for each, and one tough question. Written in the cartoon Sharks&apos; voices: none of it is a statement by a real person.</p>
       </div>
-      <Tabs defaultValue={panel.recommendation.idea_id}>
-        <TabsList aria-label="Ideas judged">
-          {panel.ranking.map((r, k) => (
-            <TabsTrigger key={r.idea_id} value={r.idea_id}>
-              <span className="dt-num text-mist">{k + 1}</span> {nameOf(session, r.idea_id)}
-              {r.idea_id === panel.control_id && <span className="text-xs text-mist">(control)</span>}
-            </TabsTrigger>
+      <div className="max-w-md space-y-2">
+        <Label htmlFor="verdict-idea">Idea</Label>
+        <select
+          id="verdict-idea"
+          value={r.idea_id}
+          onChange={(e) => setIdeaId(e.target.value)}
+          className="min-h-11 w-full rounded-lg border border-line-strong bg-navy px-3 text-base text-foam"
+        >
+          {panel.ranking.map((x, k) => (
+            <option key={x.idea_id} value={x.idea_id}>
+              {k + 1}. {nameOf(session, x.idea_id)}
+              {x.idea_id === panel.control_id ? " (control)" : ""} · {x.total.toFixed(1)} / {TOTAL_MAX}
+            </option>
           ))}
-        </TabsList>
-        {panel.ranking.map((r) => {
-          const idea = ideaById(session, r.idea_id);
-          const splits = panel.splits.filter((x) => x.idea_id === r.idea_id);
-          return (
-            <TabsContent key={r.idea_id} value={r.idea_id} className="space-y-4">
-              <div className="flex flex-wrap items-center gap-4">
-                {idea && <IdeaThumb idea={idea} size={56} />}
-                <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2 font-semibold text-foam">
-                    {idea?.name}
-                    {r.idea_id === panel.control_id && <ControlBadge />}
-                  </p>
-                  <p className="text-sm text-mist">{idea?.pitch}</p>
-                </div>
-                <div className="text-right">
-                  <Score value={r.total} max={TOTAL_MAX} />
-                  <p className="text-xs text-mist">
-                    {r.ins} in, {r.outs} out
-                  </p>
-                </div>
-              </div>
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                {TANK_SHARKS.map((sh) => {
-                  const e = evalOf(panel, r.idea_id, sh.id);
-                  return e ? <VerdictCard key={sh.id} e={e} splits={splits} /> : null;
-                })}
-              </div>
-            </TabsContent>
-          );
+        </select>
+      </div>
+      <div className="flex flex-wrap items-center gap-4">
+        {idea && <IdeaThumb idea={idea} size={56} />}
+        <div className="min-w-0 flex-1 basis-48">
+          <p className="flex flex-wrap items-center gap-2 font-semibold text-foam">
+            {idea?.name}
+            {r.idea_id === panel.control_id && <ControlBadge />}
+          </p>
+          <p className="text-sm text-mist">{idea?.pitch}</p>
+        </div>
+        <div className="text-right">
+          <Score value={r.total} max={TOTAL_MAX} />
+          <p className="text-sm text-mist">
+            {r.ins} in, {r.outs} out
+          </p>
+        </div>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {TANK_SHARKS.map((sh) => {
+          const e = evalOf(panel, r.idea_id, sh.id);
+          return e ? <VerdictCard key={sh.id} e={e} splits={splits} /> : null;
         })}
-      </Tabs>
+      </div>
     </section>
   );
 }

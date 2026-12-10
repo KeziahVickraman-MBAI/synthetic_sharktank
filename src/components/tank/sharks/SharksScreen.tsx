@@ -1,28 +1,30 @@
 "use client";
 // Stage 6: the Shark panel. Before the run: the ideas going in, the control switch and the
-// introduction ("Meet the Sharks", with the Contrarian emerging). After it: the panel's pick, one
-// ranked list with totals out of 30, the three call-outs, the biggest disagreements and each
-// idea's four verdicts.
-import JudgePicker, { useJudge } from "./JudgePicker";
+// introduction ("Meet the Sharks", with the Contrarian emerging). After it, the decision first:
+// the panel's pick with its main concern, "Crown this idea" or "Improve this idea" (a rework
+// dialog for one idea). Then the evidence in one set of tabs (ranking with call-outs, verdicts by
+// idea, disagreements). "Judge again" is an action that opens a dialog with the same settings.
+import JudgePicker, { useJudge, type Judge } from "./JudgePicker";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Crown, RotateCcw, Undo2 } from "lucide-react";
+import { RotateCcw, TriangleAlert } from "lucide-react";
 import { tankShark } from "../../../../config/tank/sharks";
 import { stagePath } from "@/lib/tank/flow";
 import { panelOptions, panelProgress, readPanel, type PanelOptions } from "@/lib/tank/panel";
-import { ideaById, shortlist, TOTAL_MAX, type Idea, type PanelState, type TankSession } from "@/lib/tank/types";
+import { shortlist, type Idea, type TankSession, type TankStatus } from "@/lib/tank/types";
 import { Badge, ModelChip } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Label, Textarea } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { NoveltyBadge } from "@/components/ui/novelty";
-import { Panel, PanelLabel } from "@/components/ui/panel";
-import { Score } from "@/components/ui/score";
+import { Panel } from "@/components/ui/panel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import IdeaThumb from "@/components/tank/IdeaThumb";
 import { StageHeader, StageNext } from "@/components/tank/StageHeader";
 import { useTank } from "@/components/tank/TankProvider";
 import Judging from "./Judging";
-import SharkRework, { StaleBanner } from "./SharkRework";
+import { staleAfterPanel } from "@/lib/tank/rework";
+import Decision from "./Decision";
+import ImproveDialog, { StaleBanner } from "./Improve";
 import MeetThePanel, { PanelRecord } from "./MeetThePanel";
 import { Callouts, Disagreements, RankedList, VerdictTabs } from "./Results";
 
@@ -70,93 +72,44 @@ function ShortlistRow({ idea, session, control }: { idea: Idea; session: TankSes
   );
 }
 
-function Pick({ session, panel }: { session: TankSession; panel: PanelState }) {
-  const { act, busy } = useTank();
-  const [choosing, setChoosing] = useState(false);
-  const [pickId, setPickId] = useState("");
-  const [reason, setReason] = useState("");
-  const top = panel.ranking[0];
-  const idea = ideaById(session, top.idea_id);
-  const sharks = top.ins + top.outs;
-  const winner = session.winner;
-  const won = winner ? ideaById(session, winner.idea_id) : null;
-  const others = panel.ranking.filter((r) => r.idea_id !== top.idea_id);
-  const working = busy("crown") || busy("uncrown");
-
+/** "Judge again": the same settings as the first run, behind a warning, because it replaces the verdicts. */
+function JudgeAgainDialog({ open, onOpenChange, session, status, opts, control, setControl, judge, setJudge, onRun }: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  session: TankSession;
+  status: TankStatus | null;
+  opts: PanelOptions;
+  control: boolean;
+  setControl: (v: boolean) => void;
+  judge: Judge;
+  setJudge: (j: Judge) => void;
+  onRun: () => void;
+}) {
   return (
-    <Panel tone="solid" className="space-y-6">
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <PanelLabel>The panel&apos;s pick</PanelLabel>
-          <h2 className="mt-2 flex flex-wrap items-center gap-3 text-3xl">
-            {idea?.name ?? "Unknown idea"}
-            {top.idea_id === panel.control_id && <Badge tone="faded">Control: the most typical obvious idea</Badge>}
-          </h2>
-          <p className="mt-3 max-w-[720px] text-foam">{panel.recommendation.rationale}</p>
-          <p className="mt-3 text-sm text-mist">
-            {top.ins} of {sharks} Sharks are in, {top.outs} out.{" "}
-            {top.penalty > 0 ? <span className="text-coral">Snarks, the Contrarian, took {top.penalty} point{top.penalty === 1 ? "" : "s"} off for being close to the obvious answer.</span> : "Snarks, the Contrarian, took nothing off."}
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent wide>
+        <DialogTitle>Judge again</DialogTitle>
+        <DialogDescription>Use it after you rework an idea or change which ideas you kept.</DialogDescription>
+        <div className="mt-6 space-y-6">
+          <p role="alert" className="flex gap-2 rounded-lg border border-coral/60 bg-coral-soft p-3 text-foam">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-coral" aria-hidden />
+            <span>
+              This replaces the current verdicts{session.winner ? " and clears the idea you crowned" : ""}.
+            </span>
           </p>
-        </div>
-        <div className="shrink-0">
-          <Score value={top.total} max={TOTAL_MAX} size="lg" bar />
-          <p className="mt-1 text-xs text-mist">total, after the penalty</p>
-        </div>
-      </div>
-
-      {winner ? (
-        <div className="flex flex-col gap-3 rounded-xl border border-line bg-ocean p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-foam">
-            <Crown className="mr-2 inline size-4 text-cyan" aria-hidden />
-            {winner.decision === "accepted" ? `You crowned ${won?.name}, the panel's pick.` : `You overruled the panel and crowned ${won?.name}. Your reason: ${winner.reason}`}
-          </p>
-          <Button variant="ghost" disabled={working} onClick={() => act("uncrown").catch(() => {})}>
-            <Undo2 aria-hidden /> Undo
-          </Button>
-        </div>
-      ) : (
-        <div className="space-y-4">
+          <ControlSwitch on={control} onChange={setControl} opts={opts} />
+          <JudgePicker value={judge} onChange={setJudge} status={status} session={session} />
           <div className="flex flex-wrap gap-3">
-            <Button variant="primary" disabled={working} onClick={() => act("crown", { ideaId: top.idea_id }).catch(() => {})}>
-              <Crown aria-hidden /> Crown this idea
+            <Button variant="danger" onClick={onRun}>
+              <RotateCcw aria-hidden /> Replace the verdicts
             </Button>
-            {others.length > 0 && (
-              <Button variant="secondary" aria-expanded={choosing} onClick={() => setChoosing((v) => !v)}>
-                Choose a different one
-              </Button>
-            )}
+            <Button variant="ghost" onClick={() => onOpenChange(false)}>
+              Keep them
+            </Button>
           </div>
-          {choosing && (
-            <form
-              className="space-y-4 rounded-xl border border-line bg-ocean p-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                act("crown", { ideaId: pickId, reason: reason.trim() }).then(() => setChoosing(false)).catch(() => {});
-              }}
-            >
-              <fieldset className="space-y-2">
-                <legend className="font-medium text-foam">Which idea are you taking forward instead?</legend>
-                {others.map((r) => (
-                  <label key={r.idea_id} className="flex min-h-11 cursor-pointer items-center gap-3">
-                    <input type="radio" name="override" className="size-5 accent-cyan" value={r.idea_id} checked={pickId === r.idea_id} onChange={() => setPickId(r.idea_id)} />
-                    <span className="text-foam">{ideaById(session, r.idea_id)?.name}</span>
-                    <span className="dt-num text-sm text-mist">{r.total.toFixed(1)} / {TOTAL_MAX}</span>
-                    {r.idea_id === panel.control_id && <Badge tone="faded">Control</Badge>}
-                  </label>
-                ))}
-              </fieldset>
-              <div className="space-y-2">
-                <Label htmlFor="override-reason">Why are you overruling the panel? (required)</Label>
-                <Textarea id="override-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="One sentence the report can quote." />
-              </div>
-              <Button type="submit" variant="primary" disabled={!pickId || reason.trim().length < 3 || working}>
-                Crown my choice
-              </Button>
-            </form>
-          )}
         </div>
-      )}
-    </Panel>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -164,8 +117,8 @@ export default function SharksScreen() {
   const { session, status, call, busy, refresh } = useTank();
   const [judge, setJudge] = useJudge(session, status);
   const [control, setControl] = useState(true);
-  const [confirmAgain, setConfirmAgain] = useState(false);
-  const [resultsTab, setResultsTab] = useState("ranking");
+  const [againOpen, setAgainOpen] = useState(false);
+  const [improveId, setImproveId] = useState<string | null>(null);
   // Panels stored before the move to three lenses are ranked again on the three (panel.ts).
   const panel = readPanel(session);
   const progress = panelProgress(session);
@@ -182,7 +135,7 @@ export default function SharksScreen() {
   }, [judging, refresh]);
 
   const run = (force: boolean) => {
-    setConfirmAgain(false);
+    setAgainOpen(false);
     call("panel", { action: "run", control, force, judge }, { key: RUN_KEY }).catch(() => {});
   };
 
@@ -227,33 +180,31 @@ export default function SharksScreen() {
         <>
           <div className="flex flex-wrap items-center gap-3 text-sm text-mist">
             {panel.demo || !panel.provider ? <Badge tone="outline">Sample verdicts: scripted, not written by a model</Badge> : (<><span>Judged by</span><ModelChip provider={panel.provider} model={panel.model} /><span className="dt-num">{panel.model}</span></>)}
-            <span>Blind: the Sharks saw each idea&apos;s content only, never which model or which set it came from.</span>
+            <span>Blind: the Sharks saw only each idea&apos;s content.</span>
             {!!panel.sample_sharks?.length && (
               <span className="text-coral">
                 {panel.sample_sharks.map((id) => tankShark(id).name).join(", ")}: sample verdict{panel.sample_sharks.length > 1 ? "s" : ""}, because the model&apos;s reply failed the checks or ran out of time.
               </span>
             )}
             {panel.sample_recommendation && !panel.demo && <span className="text-coral">The recommendation was written from the scores, because the model ran out of time.</span>}
+            {/* When ideas were reworked since judging, the banner below carries Judge again instead. */}
+            {staleAfterPanel(session).length === 0 && (
+              <Button variant="ghost" className="sm:ml-auto" onClick={() => setAgainOpen(true)}>
+                <RotateCcw aria-hidden /> Judge again
+              </Button>
+            )}
           </div>
-          <StaleBanner
-            session={session}
-            onJudgeAgain={() => {
-              setResultsTab("again");
-              setConfirmAgain(true);
-            }}
-          />
-          <Pick session={session} panel={panel} />
-          {/* The rest of the results in tabs, so the page stays about one screen long. */}
-          <Tabs value={resultsTab} onValueChange={setResultsTab}>
-            <TabsList aria-label="The panel's results">
+          <StaleBanner session={session} onJudgeAgain={() => setAgainOpen(true)} />
+          <Decision session={session} panel={panel} onImprove={setImproveId} />
+          {/* The evidence behind the decision, in one set of tabs, so the page stays about one screen long. */}
+          <Tabs defaultValue="ranking" className="min-w-0">
+            <TabsList aria-label="The evidence behind the pick" className="max-w-full">
               <TabsTrigger value="ranking">Ranking</TabsTrigger>
               <TabsTrigger value="verdicts">Verdicts by idea</TabsTrigger>
               <TabsTrigger value="disagree">Where they disagree</TabsTrigger>
-              <TabsTrigger value="rework">Rework with feedback</TabsTrigger>
-              <TabsTrigger value="again">Judge again</TabsTrigger>
             </TabsList>
             <TabsContent value="ranking" className="space-y-8">
-              <RankedList session={session} panel={panel} />
+              <RankedList session={session} panel={panel} onImprove={setImproveId} />
               <Callouts session={session} />
             </TabsContent>
             <TabsContent value="verdicts">
@@ -262,35 +213,10 @@ export default function SharksScreen() {
             <TabsContent value="disagree">
               <Disagreements session={session} panel={panel} />
             </TabsContent>
-            <TabsContent value="rework">
-              <SharkRework session={session} panel={panel} />
-            </TabsContent>
-            <TabsContent value="again" className="space-y-6">
-              <section className="space-y-4 rounded-xl border border-line bg-navy p-6">
-                <h2 className="text-2xl">Judge again</h2>
-                <p className="text-sm text-mist">
-                  Running the panel again replaces the current verdicts{session.winner ? " and clears the idea you crowned" : ""}. Use it after you rework an idea or change which ideas you kept.
-                </p>
-                <ControlSwitch on={control} onChange={setControl} opts={opts} />
-                <JudgePicker value={judge} onChange={setJudge} status={status} session={session} />
-                {confirmAgain ? (
-                  <div className="flex flex-wrap gap-3">
-                    <Button variant="danger" onClick={() => run(true)}>
-                      Replace the verdicts
-                    </Button>
-                    <Button variant="ghost" onClick={() => setConfirmAgain(false)}>
-                      Keep them
-                    </Button>
-                  </div>
-                ) : (
-                  <Button variant="secondary" onClick={() => setConfirmAgain(true)}>
-                    <RotateCcw aria-hidden /> Judge again
-                  </Button>
-                )}
-              </section>
-              <PanelRecord />
-            </TabsContent>
           </Tabs>
+          <PanelRecord />
+          <ImproveDialog session={session} panel={panel} ideaId={improveId} onClose={() => setImproveId(null)} />
+          <JudgeAgainDialog open={againOpen} onOpenChange={setAgainOpen} session={session} status={status} opts={opts} control={control} setControl={setControl} judge={judge} setJudge={setJudge} onRun={() => run(true)} />
         </>
       )}
 

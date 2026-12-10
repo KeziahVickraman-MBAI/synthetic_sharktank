@@ -80,15 +80,12 @@ export default function WildCard() {
   );
 
   return (
-    <section aria-labelledby="wild-title" className="space-y-6">
+    <section aria-labelledby="wild-title" className="space-y-4">
       <div className="dt-prose">
-        <p className="dt-label">The wild card · optional</p>
-        <h2 id="wild-title" className="mt-3 text-xl">
-          Hand your brief to a stranger.
+        <h2 id="wild-title" className="text-xl">
+          The wild card: hand your brief to a stranger
         </h2>
-        <p className="mt-3 text-mist-hi">
-          Turn over the wild card and three unlikely characters each look at your brief their own way. Pick one and the models will design as that character would. You can skip this.
-        </p>
+        <p className="mt-1 text-mist-hi">Three unlikely characters each look at your brief their own way. Pick one and the models design as that character would.</p>
       </div>
 
       {latest.length === 0 ? (
@@ -118,7 +115,7 @@ export default function WildCard() {
               No persona
             </Button>
             <p className="text-sm text-mist" aria-live="polite">
-              {chosen ? `Saved in your brief: ${chosen.name}.` : "No persona chosen. That is fine: this step is optional."}
+              {chosen ? `Saved in your brief: ${chosen.name}.` : "No persona chosen."}
               {noneLeft && " You have met everyone in the deck."}
             </p>
           </div>

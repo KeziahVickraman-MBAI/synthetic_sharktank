@@ -58,11 +58,11 @@ export default function QuestionWalk({
   };
 
   return (
-    <section aria-label="Questionnaire" className="dt-prose space-y-8">
+    <section aria-label="Questionnaire" className="dt-prose space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div className="flex items-center gap-4">
           <p className="dt-num text-sm text-mist-hi" aria-live="polite">
-            {step + 1} of {total}
+            Question {step + 1} of {total}
           </p>
           <ol className="flex gap-1.5">
             {BRIEF_QUESTIONS.map((x, i) => (
@@ -104,7 +104,7 @@ export default function QuestionWalk({
         </p>
       )}
 
-      <motion.div key={q.id} variants={rise} initial="hidden" animate="show" className="space-y-5">
+      <motion.div key={q.id} variants={rise} initial="hidden" animate="show" className="space-y-4">
         <label htmlFor="brief-answer" className="block text-3xl leading-tight font-semibold tracking-tight text-foam sm:text-4xl">
           {q.label}
         </label>

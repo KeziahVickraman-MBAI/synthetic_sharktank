@@ -7,11 +7,13 @@ import { Check, Lock, X } from "lucide-react";
 import { STAGES, isStageId, lockReason, stagePath, stageStates } from "@/lib/tank/flow";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { Ping } from "@/components/ui/sonar";
 import { FinMark } from "./Fin";
 import { useTank } from "./TankProvider";
 
 export default function StageRail() {
-  const { session, status, error, clearError } = useTank();
+  const { session, status, error, clearError, busyKeys } = useTank();
+  const working = busyKeys.length > 0;
   const segment = usePathname().split("/")[3] ?? "";
   const current = isStageId(segment) ? segment : null;
   const states = stageStates(session);
@@ -31,6 +33,18 @@ export default function StageRail() {
           <span className="text-[17px] font-semibold tracking-tight">Synthetic Shark Tank</span>
         </Link>
         <div className="flex items-center gap-3">
+          {/* Save status: every change is saved by the server as it happens. */}
+          <span role="status" aria-live="polite" className="inline-flex items-center gap-1.5 text-xs text-mist">
+            {working ? (
+              <>
+                <Ping /> Working…
+              </>
+            ) : (
+              <>
+                <Check className="size-3.5" aria-hidden /> Saved
+              </>
+            )}
+          </span>
           {session.mode === "demo" ? (
             <Badge tone="outline" title="Scripted sample output. No model is being called.">
               Sample run
@@ -54,7 +68,8 @@ export default function StageRail() {
             const inner = (
               <>
                 <span className={cn("dt-num text-xs", active ? "text-foam" : state === "locked" ? "text-faded" : "text-mist")}>{st.n}</span>
-                <span className={cn("text-sm font-medium", active ? "text-foam" : state === "locked" ? "text-faded" : "text-mist-hi", !active && "hidden md:inline")}>{st.title}</span>
+                {/* On a phone only the current stage's name shows; the others keep theirs for screen readers and as a tooltip. */}
+                <span className={cn("text-sm font-medium", active ? "text-foam" : state === "locked" ? "text-faded" : "text-mist-hi", !active && "sr-only md:not-sr-only")}>{st.title}</span>
                 {state === "done" && !active && <Check className="size-3.5 text-mist" aria-hidden />}
                 {state === "locked" && <Lock className="size-3 text-faded" aria-hidden />}
                 <span className="sr-only">{state === "done" ? " (done)" : state === "locked" ? " (locked)" : active ? " (current)" : ""}</span>
@@ -62,7 +77,7 @@ export default function StageRail() {
             );
             const cls = cn("flex min-h-11 items-center gap-2 border-b-2 px-3 transition-colors duration-200", active ? "border-foam" : "border-transparent");
             return (
-              <li key={st.id} ref={active ? activeRef : undefined}>
+              <li key={st.id} ref={active ? activeRef : undefined} title={`Step ${st.n}: ${st.title}`}>
                 {state === "locked" ? (
                   <span className={cn(cls, "cursor-not-allowed")} aria-disabled title={lockReason(st.id, session) ?? undefined}>
                     {inner}

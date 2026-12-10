@@ -60,7 +60,7 @@ export default function EnterButtons({ showHint = true }: { showHint?: boolean }
       {showHint && status && (
         <p className="text-sm text-mist">
           {live === 0
-            ? "No model is connected yet, so your run will use scripted sample ideas. Connect a model to go live (see the bottom of this page)."
+            ? "No model is connected yet, so your run will use scripted sample ideas. Connect a model to go live (see “The models” below)."
             : `${live} of 3 models connected (${status.providers.filter((p) => p.live).map((p) => `${p.label}: ${p.model}`).join(", ")}). Your run will be live.`}
         </p>
       )}

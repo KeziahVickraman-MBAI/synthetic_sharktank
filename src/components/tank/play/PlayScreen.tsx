@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { MotionConfig, motion } from "motion/react";
-import { Layers, Lock } from "lucide-react";
+import { ChevronRight, Layers, Lock } from "lucide-react";
 import { demoDealsLeft, hands, playLocked } from "@/lib/tank/playDeck";
 import type { Provocation } from "@/lib/tank/types";
 import { StageHeader, StageNext } from "@/components/tank/StageHeader";
@@ -17,7 +17,6 @@ import OwnRule from "./OwnRule";
 import RuleCard, { StaticRuleCard } from "./RuleCard";
 import WildCard, { StaticPersonaCard } from "./WildCard";
 
-
 export default function PlayScreen() {
   const { session, call, act, busy } = useTank();
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +24,7 @@ export default function PlayScreen() {
 
   if (!brief)
     return (
-      <div className="space-y-12">
+      <div className="space-y-8">
         <StageHeader stage="play" />
         <Panel className="dt-prose">
           <p>There is no brief to explore yet.</p>
@@ -40,7 +39,7 @@ export default function PlayScreen() {
 
   if (playLocked(session))
     return (
-      <div className="space-y-12">
+      <div className="space-y-8">
         <StageHeader stage="play" />
         <p className="flex items-start gap-2 text-[15px] text-mist-hi">
           <Lock className="mt-1 size-4 shrink-0" aria-hidden />
@@ -81,16 +80,16 @@ export default function PlayScreen() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="space-y-12">
+      <div className="space-y-8">
         <StageHeader stage="play" />
 
         <section aria-labelledby="hand-title" className="space-y-6">
           {hand.length === 0 ? (
-            <div className="dt-prose space-y-6">
-              <h2 id="hand-title" className="text-3xl">
-                Four what-if cards, written for your brief.
+            <div className="dt-prose space-y-4">
+              <h2 id="hand-title" className="sr-only">
+                What-if cards
               </h2>
-              <p className="text-mist-hi">Pick the one that makes you slightly uncomfortable.</p>
+              <p className="text-mist-hi">Deal four what-if cards written for your brief, then pick the one that makes you slightly uncomfortable.</p>
               {dealing ? (
                 <Sonar label="Dealing your cards" detail={waitLine} className="items-start text-left" />
               ) : (
@@ -103,8 +102,8 @@ export default function PlayScreen() {
           ) : (
             <>
               <div className="flex flex-wrap items-end justify-between gap-4">
-                <h2 id="hand-title" className="text-3xl">
-                  {chosen ? "That is your what-if." : "Which what-if will you explore?"}
+                <h2 id="hand-title" className="text-xl">
+                  {chosen ? "Your what-if is chosen" : "Pick one card"}
                 </h2>
                 <Button variant="ghost" disabled={dealing || deckEmpty} onClick={deal} title={deckEmpty ? "That was the whole deck." : undefined}>
                   {dealing ? <Ping /> : <Layers aria-hidden />}
@@ -118,8 +117,8 @@ export default function PlayScreen() {
                   </motion.li>
                 ))}
               </motion.ul>
-              <p className="text-[15px] text-mist-hi" aria-live="polite">
-                {chosen ? `Your what-if: “${chosen.title}”. Pick another card at any time to change it.` : "Pick one card to continue."}
+              <p className="min-h-6 text-[15px] text-mist-hi" aria-live="polite">
+                {chosen ? `Your what-if: “${chosen.title}”. Pick another card at any time to change it.` : ""}
               </p>
             </>
           )}
@@ -130,9 +129,12 @@ export default function PlayScreen() {
           )}
         </section>
 
-        <details className="border-t border-line pt-6">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center text-[15px] font-medium text-mist-hi hover:text-foam">More options</summary>
-          <div className="mt-6 space-y-12">
+        <details className="group border-t border-line pt-4">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] font-medium text-mist-hi hover:text-foam [&::-webkit-details-marker]:hidden">
+            <ChevronRight className="size-4 shrink-0 transition-transform duration-200 ease-out group-open:rotate-90 motion-reduce:transition-none" aria-hidden />
+            More options (optional): write your own what-if, or play the wild card
+          </summary>
+          <div className="mt-4 space-y-8">
             <div className="max-w-xl">
               <OwnRule chosen={chosen} dimmed={!!chosen && chosen.source !== "user"} />
             </div>

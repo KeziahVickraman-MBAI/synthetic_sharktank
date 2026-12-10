@@ -99,7 +99,7 @@ export default function BriefScreen() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="space-y-12">
+      <div className="space-y-8">
         <StageHeader stage="brief" />
         {shown === "questions" && (
           <QuestionWalk

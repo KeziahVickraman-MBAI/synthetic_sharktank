@@ -2,13 +2,17 @@
 // Stage 3: Ideas. Four industries around the brief, three ideas and one obvious answer in each.
 // Actions: Use your own industries, Add industry (plus), Remove industry (minus, after asking), Shuffle industries, Shuffle ideas (per industry), Augment with AI and
 // Keep (per idea, in the side panel). Every action is written to the session log by the server.
-import { useState } from "react";
+// "Industries shown" filters the map in this browser only (presentation state); it never removes an
+// industry, changes the shortlist or sends anything to the server.
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Lightbulb, Plus, Shuffle, Star } from "lucide-react";
+import { EyeOff, Lightbulb, Plus, Settings2, Shuffle, Star } from "lucide-react";
 import { INDUSTRIES_MAX, type Industry } from "../../../../config/tank/industries";
+import { openModelInfo, openModelOf } from "../../../../config/tank/openModels";
 import { MAX_SHORTLIST } from "@/lib/tank/actions";
 import { lockReason } from "@/lib/tank/flow";
 import { removalEffect, shownIndustries, spreadLine } from "@/lib/tank/ideaBoard";
+import { clearAll, hiddenKey, normaliseHidden, parseHidden, selectAll, selectedKey, serialiseHidden, toggleIndustry, validSelectedId, visibleIndustries } from "@/lib/tank/industryFilter";
 import { shortlist, type Idea } from "@/lib/tank/types";
 import { StageHeader, StageNext } from "@/components/tank/StageHeader";
 import { useTank } from "@/components/tank/TankProvider";
@@ -20,18 +24,38 @@ import EarlierIdeas from "./EarlierIdeas";
 import OpenModelPicker, { OpenComparePanel } from "@/components/tank/OpenModelPicker";
 import IdeaGraph from "./IdeaGraph";
 import IdeaPanel from "./IdeaPanel";
+import IndustryFilter from "./IndustryFilter";
 import { AddIndustryDialog, RemoveIndustryDialog } from "./IndustryDialogs";
-
+import { useStored } from "./useStored";
 
 export default function IdeasScreen() {
   const { session, call, act, busy, busyKeys } = useTank();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The idea open in the side panel survives a trip to another stage and back (sessionStorage).
+  const [storedSelected, setSelectedId] = useStored("session", selectedKey(session.id));
+  // The industries hidden from the map (localStorage). Hidden, not shown, so a new industry starts shown.
+  const [storedHidden, setStoredHidden] = useStored("local", hiddenKey(session.id));
+  const [showModels, setShowModels] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [panelError, setPanelError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<Industry | null>(null);
   const [showCompare, setShowCompare] = useState(false);
   const [compareError, setCompareError] = useState<string | null>(null);
+
+  const industries = shownIndustries(session);
+  const hidden = normaliseHidden(parseHidden(storedHidden), industries.map((x) => x.id));
+  // An industry that left the board (removed or shuffled away) drops out of the stored filter too.
+  const cleanHidden = serialiseHidden(hidden);
+  useEffect(() => {
+    if (storedHidden !== null && storedHidden !== cleanHidden) setStoredHidden(cleanHidden);
+  }, [storedHidden, cleanHidden, setStoredHidden]);
+  const [mapSection, setMapSection] = useState<HTMLElement | null>(null);
+  const setHidden = (next: string[]) => {
+    setStoredHidden(serialiseHidden(next));
+    // When the filter bar is stuck under the stage bar, the map above it changes height: keep the
+    // bar where it is rather than leaving the reader further down the page. Instant, no animation.
+    if (mapSection && mapSection.getBoundingClientRect().top < 0) requestAnimationFrame(() => mapSection.scrollIntoView({ block: "start" }));
+  };
 
   const locked = lockReason("generate", session);
   if (locked)
@@ -47,10 +71,12 @@ export default function IdeasScreen() {
       </div>
     );
 
-  const industries = shownIndustries(session);
+  const visible = visibleIndustries(industries, hidden);
+  const ids = industries.map((x) => x.id);
   // Sessions from before the industry board hold ideas with no industry: list them rather than hide them.
   const earlier = session.ideas.filter((i) => !i.industry);
   const kept = shortlist(session);
+  const selectedId = validSelectedId(storedSelected, session.ideas);
   const selected = session.ideas.find((i) => i.id === selectedId) ?? null;
   const live = session.mode === "live";
   const working = busyKeys.some((k) => k.startsWith("ideas:"));
@@ -77,11 +103,24 @@ export default function IdeasScreen() {
     setShowCompare(true);
     return run("ideas:compare", { action: "compare_open" }, setCompareError);
   };
-  const openWeight = (
-    <div className="space-y-4">
+  // The open-weight model picker and its comparison, behind "Model settings" so the map comes first.
+  const modelLine = (
+    <p className="text-sm text-mist">
+      Open-weight model: <span className="font-medium text-mist-hi">{openModelInfo(openModelOf(session)).label}</span>. {live ? "Live run: ideas come from the connected models." : "Sample run: scripted answers, no model is called."}
+      {showModels ? "" : busy("ideas:compare") ? " Comparing both open-weight models; the result will be in Model settings." : session.open_compare ? " A comparison of both open-weight models is in Model settings." : ""}
+    </p>
+  );
+  const modelsButton = (
+    <Button variant="ghost" aria-expanded={showModels} aria-controls="model-settings" onClick={() => setShowModels((v) => !v)}>
+      <Settings2 aria-hidden />
+      {showModels ? "Hide model settings" : "Model settings"}
+    </Button>
+  );
+  const modelSettings = showModels && (
+    <section id="model-settings" aria-label="Model settings" className="space-y-4 rounded-xl border border-line bg-navy p-5">
       <OpenModelPicker allowCompare onCompare={compare} comparing={busy("ideas:compare")} />
       {(showCompare || session.open_compare) && <OpenComparePanel result={session.open_compare ?? null} onRun={compare} running={busy("ideas:compare")} error={compareError} />}
-    </div>
+    </section>
   );
   const shuffleIdeas = (industry: Industry) => run(`ideas:shuffle:${industry.id}`, { action: "shuffle_ideas", industry: industry.id }, setError);
   const augment = (idea: Idea, instruction: string) => run(`ideas:augment:${idea.id}`, { action: "augment", ideaId: idea.id, instruction }, setPanelError);
@@ -119,7 +158,13 @@ export default function IdeasScreen() {
         <div className="dt-prose space-y-6">
           <h2 className="text-3xl">Four industries, three ideas in each.</h2>
           <p className="text-mist-hi">The industries are picked to fit your brief. Every idea is pushed through your what-if{session.brief?.provocation ? `, “${session.brief.provocation.title}”,` : ""} and a distant analogy.</p>
-          {openWeight}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {modelLine}
+              {modelsButton}
+            </div>
+            {modelSettings}
+          </div>
           {busy("ideas:start") || busy("ideas:custom") ? (
             <Sonar label="Making your ideas" detail={live ? "The connected models are writing ideas for four industries. This can take a minute or two." : "Laying out four industries and their ideas."} className="items-start text-left" />
           ) : (
@@ -144,17 +189,19 @@ export default function IdeasScreen() {
       <StageHeader stage="generate">
         {industries.length > 0 && (
           <>
-        <Button variant="secondary" disabled={working || industries.length >= INDUSTRIES_MAX} onClick={() => setAdding(true)} title={industries.length >= INDUSTRIES_MAX ? `Up to ${INDUSTRIES_MAX} industries: remove one first` : undefined}>
-          <Plus aria-hidden />
-          Add industry
-        </Button>
-        <Button variant="secondary" disabled={working} onClick={shuffleIndustries}>
-          {shufflingAll ? <Ping /> : <Shuffle aria-hidden />}
-          {shufflingAll ? "Shuffling" : "Shuffle industries"}
-        </Button>
+            <Button variant="secondary" disabled={working || industries.length >= INDUSTRIES_MAX} onClick={() => setAdding(true)} title={industries.length >= INDUSTRIES_MAX ? `Up to ${INDUSTRIES_MAX} industries: remove one first` : undefined}>
+              <Plus aria-hidden />
+              Add industry
+            </Button>
+            <Button variant="secondary" disabled={working} onClick={shuffleIndustries}>
+              {shufflingAll ? <Ping /> : <Shuffle aria-hidden />}
+              {shufflingAll ? "Shuffling" : "Shuffle industries"}
+            </Button>
           </>
         )}
+        {modelsButton}
       </StageHeader>
+      {modelSettings}
 
       <div className="space-y-3">
         <p className="text-[15px] text-mist-hi" aria-live="polite">
@@ -169,22 +216,37 @@ export default function IdeasScreen() {
             : (spreadLine(session) ?? "Measuring how far your ideas are from the obvious answers.")}{" "}
           <span className="text-mist">Each number is an idea&rsquo;s novelty out of 100.</span>
         </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="dt-label mr-1">
-            Kept <span className="dt-num">{kept.length}</span> of {MAX_SHORTLIST}
-          </p>
-          {kept.length === 0 && <span className="text-sm text-mist">Nothing kept yet. Kept ideas go on to Prototype and the Sharks.</span>}
-          {kept.map((idea) => (
-            <button
-              key={idea.id}
-              type="button"
-              onClick={() => select(idea)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong bg-navy px-3 text-sm font-medium text-foam transition-colors duration-200 hover:border-foam"
-            >
-              <Star className="size-3.5 fill-current" aria-hidden />
-              {idea.name}
-            </button>
-          ))}
+        {modelLine}
+        {/* The shortlist: every kept idea, whatever the map is showing. */}
+        <div role="group" aria-labelledby="ideas-kept" className="flex flex-wrap items-center gap-2">
+          <h2 id="ideas-kept" className="mr-1 text-[15px] font-semibold text-foam">
+            Ideas kept{" "}
+            <span className="font-normal text-mist">
+              <span className="dt-num">{kept.length}</span> of <span className="dt-num">{MAX_SHORTLIST}</span>
+            </span>
+          </h2>
+          {kept.length === 0 && <span className="text-sm text-mist">Nothing kept yet. Star an idea to keep it; kept ideas go on to Prototype and the Sharks.</span>}
+          {kept.map((idea) => {
+            const off = !!idea.industry && hidden.includes(idea.industry);
+            return (
+              <button
+                key={idea.id}
+                type="button"
+                onClick={() => select(idea)}
+                title={off ? "Its industry is hidden from the map. Open the idea" : "Open the idea"}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong bg-navy px-3 text-sm font-medium text-foam transition-colors duration-200 hover:border-foam"
+              >
+                <Star className="size-3.5 fill-current" aria-hidden />
+                {idea.name}
+                {off && (
+                  <span className="inline-flex items-center gap-1 font-normal text-mist">
+                    <EyeOff className="size-3.5" aria-hidden />
+                    (hidden)
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
         {error && (
           <p role="alert" className="text-sm text-coral">
@@ -193,12 +255,31 @@ export default function IdeasScreen() {
         )}
       </div>
 
-      {openWeight}
-
       {industries.length > 0 && (
-        <div className={shufflingAll ? "pointer-events-none opacity-50" : undefined} aria-busy={shufflingAll}>
-          <IdeaGraph session={session} industries={industries} selectedId={selectedId} onSelect={select} onShuffleIdeas={shuffleIdeas} onRemove={setRemoving} canRemove={industries.length > 1} shuffling={shufflingOne} working={working} {...cardActions} />
-        </div>
+        <section ref={setMapSection} aria-label="Idea map" className="scroll-mt-[101px] space-y-4">
+          {/* Stays under the stage bar (about 100px tall) while the map scrolls; in the page flow on phones. */}
+          <IndustryFilter
+            industries={industries}
+            hidden={hidden}
+            onToggle={(id) => setHidden(toggleIndustry(hidden, id, ids))}
+            onSelectAll={() => setHidden(selectAll())}
+            onClearAll={() => setHidden(clearAll(ids))}
+            className="-mx-6 border-b border-line bg-abyss px-6 py-3 md:sticky md:top-[101px] md:z-20 lg:-mx-8 lg:px-8"
+          />
+          {visible.length > 0 ? (
+            <div className={shufflingAll ? "pointer-events-none opacity-50" : undefined} aria-busy={shufflingAll}>
+              <IdeaGraph session={session} industries={visible} selectedId={selectedId} onSelect={select} onShuffleIdeas={shuffleIdeas} onRemove={setRemoving} canRemove={industries.length > 1} shuffling={shufflingOne} working={working} {...cardActions} />
+            </div>
+          ) : (
+            <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-line-strong px-6 py-10">
+              <p className="text-[15px] text-foam">Select an industry to see its ideas.</p>
+              <p className="text-sm text-mist">Hiding industries only changes this map. Nothing is removed, and kept ideas stay kept.</p>
+              <Button variant="secondary" onClick={() => setHidden(selectAll())}>
+                Select all
+              </Button>
+            </div>
+          )}
+        </section>
       )}
       {earlier.length > 0 && <EarlierIdeas session={session} ideas={earlier} selectedId={selectedId} onSelect={select} {...cardActions} />}
       {industries.length === 0 && (

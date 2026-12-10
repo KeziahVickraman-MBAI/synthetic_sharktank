@@ -164,3 +164,12 @@ export function headline(from: ReworkFrom, sc: ScoreSnapshot): { label: string; 
   if (from === "prototype") return HEADLINE_KEYS.map((k) => ({ label: DESIGN_DIMENSIONS.find((d) => d.key === k)!.label, value: sc[k], max: 10 })).filter((x) => typeof x.value === "number");
   return [];
 }
+
+/** The version number of an idea as it was at a moment (1 = first): the version the Sharks judged, for a panel's created_at. */
+export function versionAt(idea: Idea, iso: string | null | undefined): number {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(t)) return (idea.earlier?.length ?? 0) + 1;
+  return (idea.earlier ?? []).filter((v) => Date.parse(v.replaced_at) <= t).length + 1;
+}
+/** The idea's current version number (1 = first). */
+export const versionOf = (idea: Idea): number => (idea.earlier?.length ?? 0) + 1;

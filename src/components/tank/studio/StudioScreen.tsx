@@ -3,14 +3,18 @@
 // read the printability report, download STL and OpenSCAD, and export the matched pair.
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, TriangleAlert } from "lucide-react";
 import { api } from "@/lib/client";
 import { MAX_SHORTLIST, typicalBaseline } from "@/lib/tank/actions";
 import { demoProgram } from "@/lib/tank/demo/shapes";
+import { reworkStage } from "@/lib/tank/prototypeSummary";
+import { versionOf } from "@/lib/tank/rework";
 import { clampValues } from "@/lib/tank/shape";
 import { baselineIdeas, ideaById, platformIdeas, shortlist, treeIdeas, type CadBuild, type Idea, type TankSession, type TankStatus } from "@/lib/tank/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/input";
 import { NoveltyBadge } from "@/components/ui/novelty";
 import { Panel, PanelLabel } from "@/components/ui/panel";
 import { Ping, Sonar } from "@/components/ui/sonar";
@@ -18,12 +22,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import IdeaThumb from "../IdeaThumb";
 import { StageHeader, StageNext } from "../StageHeader";
 import { useTank } from "../TankProvider";
+import { VersionTrail } from "../rework/Rework";
 import { decodeBase64 } from "../three/meshes";
 import Viewer, { type ViewerLook } from "../three/Viewer";
 import DesignScores from "./DesignScores";
 import { sizeText } from "./files";
 import MatchedPair from "./MatchedPair";
 import PartsList from "./PartsList";
+import { ReadinessSummary, ReworkStatus } from "./Readiness";
 import { PartCard, useParts, ViewToolbar } from "./ViewControls";
 import Workbench, { type WorkbenchTab } from "./Workbench";
 
@@ -99,6 +105,39 @@ function ModelState({ idea, working }: { idea: Idea; working: boolean }) {
   return <span className={cn("text-xs", m?.error ? "text-coral" : "text-mist")}>{m?.error ? "Not built" : "No model yet"}</span>;
 }
 
+/** The model's state in a few words, for the compact picker. */
+function stateWords(idea: Idea, working: boolean): string {
+  const m = idea.model3d;
+  if (m?.report) return m.report.printable ? "printable" : "needs work";
+  if (working) return "forming";
+  return m?.error ? "not built" : "no model yet";
+}
+
+/** On narrow screens: one native select instead of the tall list, so the viewer starts near the top. */
+function ModelPicker({ groups, selectedId, onSelect }: { groups: { title: string; ideas: Idea[] }[]; selectedId: string | null; onSelect: (id: string) => void }) {
+  const { busy } = useTank();
+  const shown = groups.filter((g) => g.ideas.length);
+  if (!shown.length) return null;
+  return (
+    <div className="lg:hidden">
+      <Label htmlFor="prototype-model" className="text-sm">
+        Model to inspect
+      </Label>
+      <select id="prototype-model" className="mt-2 min-h-11 w-full rounded-xl border border-line bg-navy px-3 text-base text-foam hover:border-line-strong" value={selectedId ?? ""} onChange={(e) => onSelect(e.target.value)}>
+        {shown.map((g) => (
+          <optgroup key={g.title} label={g.title}>
+            {g.ideas.map((i) => (
+              <option key={i.id} value={i.id}>
+                {`${i.name} · v${versionOf(i)} · ${stateWords(i, busy(`cad:${i.id}`))}`}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 function IdeaGroup({ title, count, hint, ideas, selectedId, onSelect }: { title: string; count?: string; hint?: string; ideas: Idea[]; selectedId: string | null; onSelect: (id: string) => void }) {
   const { session, busy } = useTank();
   if (!ideas.length && !hint) return null;
@@ -107,19 +146,19 @@ function IdeaGroup({ title, count, hint, ideas, selectedId, onSelect }: { title:
       <PanelLabel>{title}</PanelLabel>
       {count && <p className="mt-0.5 text-xs text-mist">{count}</p>}
       {ideas.length === 0 && <p className="mt-2 text-sm text-mist">{hint}</p>}
-      <ul className="mt-3 flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+      <ul className="mt-2 flex flex-col gap-1.5">
         {ideas.map((idea) => {
           const on = idea.id === selectedId;
           return (
-            <li key={idea.id} className="w-60 shrink-0 lg:w-auto">
-              <button type="button" aria-pressed={on} onClick={() => onSelect(idea.id)} className={cn("flex min-h-11 w-full items-center gap-3 rounded-xl border p-2 text-left transition-colors duration-200", on ? "border-cyan bg-cyan-soft" : "border-line bg-navy hover:border-line-strong")}>
-                <IdeaThumb idea={idea} size={52} />
+            <li key={idea.id}>
+              <button type="button" aria-pressed={on} onClick={() => onSelect(idea.id)} className={cn("flex min-h-11 w-full items-center gap-2.5 rounded-lg border p-1.5 text-left transition-colors duration-200", on ? "border-cyan bg-cyan-soft" : "border-line bg-navy hover:border-line-strong")}>
+                <IdeaThumb idea={idea} size={40} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline gap-1.5">
-                    <span className="truncate text-[15px] font-medium text-foam">{idea.name}</span>
+                    <span className="truncate text-sm font-medium text-foam">{idea.name}</span>
                     {!!idea.earlier?.length && <span className="dt-num shrink-0 text-xs text-cyan" title="Reworked: this is a later version">v{idea.earlier.length + 1}</span>}
                   </span>
-                  <span className="mt-0.5 flex items-center gap-3">
+                  <span className="flex items-center gap-2.5">
                     <NoveltyBadge index={session.novelty?.points[idea.id]?.index} />
                     <ModelState idea={idea} working={busy(`cad:${idea.id}`)} />
                   </span>
@@ -150,6 +189,10 @@ export default function StudioScreen() {
   const [tab, setTab] = useState<WorkbenchTab>("scores");
   const [dimsOpen, setDimsOpen] = useState(false);
   const [dimsHost, setDimsHost] = useState<HTMLDivElement | null>(null);
+  const [dirty, setDirty] = useState(false); // the sliders hold unsaved changes
+  const [justReworked, setJustReworked] = useState<string | null>(null);
+  // Arriving from another stage with ?idea=<id> selects that idea; a later pick here wins.
+  const wanted = useSearchParams().get("idea");
 
   const defaults = pairDefaults(session);
   const platform = ideaById(session, pick.platform) ?? defaults.platform;
@@ -158,9 +201,12 @@ export default function StudioScreen() {
   const others = treeIdeas(session).filter((i) => !i.shortlisted && !i.pruned);
   const beside = baseline && !short.includes(baseline) && !others.includes(baseline) ? [baseline] : [];
   const listed = [...short, ...others, ...beside];
-  const selected = listed.find((i) => i.id === chosen) ?? listed[0] ?? null;
+  const selected = listed.find((i) => i.id === (chosen ?? wanted)) ?? listed[0] ?? null;
   const model = selected?.model3d ?? null;
   const working = !!selected && busy(`cad:${selected.id}`);
+  const scoring = !!selected && busy(`cad:review:${selected.id}`);
+  const lastRework = selected?.earlier?.at(-1)?.reworked_from;
+  const showRework = !!selected && !!lastRework && (justReworked === selected.id || ((lastRework === "prototype" || lastRework === "sharks") && reworkStage(selected, { building: working, scoring }) !== "ready"));
 
   const offered = new Set<string>();
   const platformOptions = [platform, ...short, ...others, ...platformIdeas(session)].filter((i): i is Idea => !!i && i.set === "platform" && !offered.has(i.id) && !!offered.add(i.id));
@@ -233,16 +279,28 @@ export default function StudioScreen() {
       )}
 
         <TabsContent value="model" className="pt-0">
-      <div className="grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)_340px] lg:items-start">
-        {/* ---------- left: what can be prototyped ---------- */}
-        <nav aria-label="Ideas to prototype" className="min-w-0 space-y-6 lg:row-span-2">
+      <div className="grid gap-4 lg:grid-cols-[200px_minmax(0,1fr)_340px] lg:items-start lg:gap-6">
+        {/* ---------- left: what can be prototyped (a select on narrow screens) ---------- */}
+        <nav aria-label="Ideas to prototype" className="min-w-0 space-y-3 lg:row-span-2 lg:space-y-5">
           <Link href={`/tank/${session.id}/generate`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-medium text-mist transition-colors hover:text-foam">
             <ArrowLeft className="size-4" aria-hidden />
             Back to the ideas
           </Link>
-          <IdeaGroup title="See your shortlisted designs come to life" count={`${short.length} of ${MAX_SHORTLIST} kept`} hint="Nothing is kept yet. Keep an idea on the Ideas screen." ideas={short} selectedId={selected?.id ?? null} onSelect={setChosen} />
-          <IdeaGroup title="Other ideas" ideas={others} selectedId={selected?.id ?? null} onSelect={setChosen} />
-          <IdeaGroup title="The obvious answer to print next to it" ideas={beside} selectedId={selected?.id ?? null} onSelect={setChosen} />
+          <ModelPicker
+            groups={[
+              { title: `Kept (${short.length} of ${MAX_SHORTLIST})`, ideas: short },
+              { title: "Other ideas", ideas: others },
+              { title: "The obvious answer", ideas: beside },
+            ]}
+            selectedId={selected?.id ?? null}
+            onSelect={setChosen}
+          />
+          {short.length === 0 && <p className="text-sm text-mist lg:hidden">Nothing is kept yet. Keep an idea on the Ideas screen.</p>}
+          <div className="hidden space-y-5 lg:block">
+            <IdeaGroup title="Your kept designs" count={`${short.length} of ${MAX_SHORTLIST} kept`} hint="Nothing is kept yet. Keep an idea on the Ideas screen." ideas={short} selectedId={selected?.id ?? null} onSelect={setChosen} />
+            <IdeaGroup title="Other ideas" ideas={others} selectedId={selected?.id ?? null} onSelect={setChosen} />
+            <IdeaGroup title="The obvious answer to print next to it" ideas={beside} selectedId={selected?.id ?? null} onSelect={setChosen} />
+          </div>
         </nav>
 
         {/* ---------- centre: the viewer ---------- */}
@@ -251,12 +309,11 @@ export default function StudioScreen() {
             <>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="text-xl text-foam">{selected.name}</h2>
+                  <h2 className="text-xl text-foam">
+                    {selected.name} <span className="dt-num text-mist">· v{versionOf(selected)}</span>
+                  </h2>
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mist">
                     <span>{selected.set === "baseline" ? "What any AI suggests" : "Your idea"}</span>
-                    <span>
-                      Novelty <NoveltyBadge index={session.novelty?.points[selected.id]?.index} />
-                    </span>
                     {shown && <span className="dt-num">{sizeText(shown)}</span>}
                   </p>
                 </div>
@@ -267,6 +324,8 @@ export default function StudioScreen() {
               <p className="mt-1 line-clamp-2 text-sm text-mist" title={selected.pitch}>
                 {selected.pitch}
               </p>
+              <ReadinessSummary idea={selected} session={session} report={shown} building={working} scoring={scoring} dirty={dirty && !!model} />
+              {showRework && <ReworkStatus idea={selected} session={session} building={working} scoring={scoring} onScore={() => showScores(selected.id)} onDismiss={justReworked === selected.id ? () => setJustReworked(null) : undefined} />}
               {model?.hash || liveBytes ? (
                 <>
                   <Viewer
@@ -325,6 +384,7 @@ export default function StudioScreen() {
                   )}
                 </Panel>
               )}
+              <VersionTrail session={session} idea={selected} focus="prototype" className="mt-4" />
             </>
           ) : (
             <Panel tone="inset">
@@ -349,7 +409,8 @@ export default function StudioScreen() {
             dimsHost={dimsHost}
             dimsOpen={dimsOpen}
             onDimsOpen={setDimsOpen}
-            scores={<DesignScores idea={selected} previewing={!!live} revealed={scoresFor === selected.id} onReveal={() => showScores(selected.id)} replay={replay} />}
+            onDirty={setDirty}
+            scores={<DesignScores idea={selected} previewing={!!live} revealed={scoresFor === selected.id} onReveal={() => showScores(selected.id)} replay={replay} onReworked={setJustReworked} />}
             parts={<PartsList program={model.program} values={values} report={shown} active={activePart} onActive={(index) => setLit(index === null ? null : { key: modelKey, index })} />}
           />
         )}

@@ -4,12 +4,13 @@ import { baselineIdeas, grownIdeas, platformIdeas, shortlist, type TankSession }
 
 /**
  * The six stages of the journey, in order. The route segment is the stage id. Each stage's header
- * (StageHeader) shows `task` (one instruction sentence) and `concept` (one line: the course idea
- * the stage makes visible); "Why this stage" opens `about` and `principle`, the fuller explanation.
+ * (StageHeader) shows `task` (one instruction sentence) and `label` (the course concept, a few
+ * words); "Why this step?" opens `concept`, `about` and `principle`, the fuller explanation.
  */
 export const STAGES = [
   {
     id: "brief",
+    label: "Problem framing",
     n: "1",
     title: "Brief",
     verb: "Frame the problem",
@@ -20,6 +21,7 @@ export const STAGES = [
   },
   {
     id: "play",
+    label: "Provocation",
     n: "2",
     title: "Explore",
     verb: "Explore a what-if",
@@ -30,6 +32,7 @@ export const STAGES = [
   },
   {
     id: "generate",
+    label: "Regression to the mean",
     n: "3",
     title: "Ideas",
     verb: "See the ideas",
@@ -40,6 +43,7 @@ export const STAGES = [
   },
   {
     id: "studio",
+    label: "Prototyping and iteration",
     n: "4",
     title: "Prototype",
     verb: "Make it printable",
@@ -50,6 +54,7 @@ export const STAGES = [
   },
   {
     id: "sharks",
+    label: "Evaluation frameworks",
     n: "5",
     title: "Sharks",
     verb: "Face the panel",
@@ -60,6 +65,7 @@ export const STAGES = [
   },
   {
     id: "report",
+    label: "Convergence",
     n: "6",
     title: "Plan",
     verb: "Take the plan",
@@ -72,8 +78,8 @@ export const STAGES = [
 
 /** Screens from the earlier, longer journey. Their routes still open, but nothing links to them. */
 export const RETIRED_STAGES = [
-  { id: "tree", n: "–", title: "Idea Tree", verb: "Grow, branch and merge", task: "", concept: "", about: "", principle: "Human and AI take turns, and every branch shows who drove it." },
-  { id: "map", n: "–", title: "Divergence", verb: "Measure the distance", task: "", concept: "", about: "", principle: "Novelty is measured, not claimed: how far each idea sits from the centre of the obvious answers." },
+  { id: "tree", label: "Iteration", n: "–", title: "Idea Tree", verb: "Grow, branch and merge", task: "", concept: "", about: "", principle: "Human and AI take turns, and every branch shows who drove it." },
+  { id: "map", label: "Divergence", n: "–", title: "Divergence", verb: "Measure the distance", task: "", concept: "", about: "", principle: "Novelty is measured, not claimed: how far each idea sits from the centre of the obvious answers." },
 ] as const;
 
 export type StageId = (typeof STAGES)[number]["id"] | (typeof RETIRED_STAGES)[number]["id"];
@@ -141,3 +147,5 @@ export function nextStage(s: TankSession): StageId {
 /** The stage after `id` in the journey, or null at the end (and for a retired screen). */
 export const stageAfter = (id: StageId): StageId | null => (STAGE_IDS.includes(id) ? (STAGE_IDS[STAGE_IDS.indexOf(id) + 1] ?? null) : null);
 export const stagePath = (sessionId: string, id: StageId) => `/tank/${sessionId}/${id}`;
+/** A stage with one idea already selected (Prototype reads `?idea=`), so a user does not have to find it again. */
+export const ideaPath = (sessionId: string, id: StageId, ideaId: string) => `${stagePath(sessionId, id)}?idea=${encodeURIComponent(ideaId)}`;

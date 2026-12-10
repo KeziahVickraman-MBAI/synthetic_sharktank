@@ -27,15 +27,14 @@ export default function AnswersReview({
 }) {
   const missing = BRIEF_QUESTIONS.filter((q) => !answered(draft[q.id])).length;
   return (
-    <section aria-labelledby="review-title" className="dt-prose space-y-5">
+    <section aria-labelledby="review-title" className="dt-prose space-y-4">
       {/* The action comes first, so it is in view without scrolling past the five answers. */}
-      <div className="space-y-4">
+      <div className="space-y-3">
         <div>
-          <p className="dt-label">Your five answers</p>
-          <h2 id="review-title" className="mt-1 text-2xl">
-            Read them back.
+          <h2 id="review-title" className="text-2xl">
+            Read your answers back
           </h2>
-          <p className="mt-1 text-mist-hi">If they say what you mean, build the brief. It becomes one structured record (JSON) that every model receives.</p>
+          <p className="mt-1 text-mist-hi">If they say what you mean, build the brief.</p>
         </div>
         {rebuilding && <p className="text-sm text-mist">Building again rewrites the brief from these answers, including any edits you made to it. Your what-if card and persona are kept.</p>}
         <div className="flex flex-wrap items-center gap-3">

@@ -1,12 +1,14 @@
 "use client";
-// Stage 7: the report. One column that reads like a printed page: the winning concept (or the
-// panel's pick until one is crowned), its scores, the novelty evidence, the matched pair and the
-// downloads. Everything shown comes from reportModel() in src/lib/tank/exports.ts, the same model
-// the Markdown report is written from.
+// Stage 6: the plan. One row of tabs: the Plan (the chosen idea and its version, the first task,
+// the milestones, the key risks and links to the full-page diagrams), the Supporting evidence (the
+// full report: concept, scores, novelty evidence, matched pair, journey) and the Downloads.
+// Everything in the report comes from reportModel() in src/lib/tank/exports.ts, the same model the
+// Markdown report is written from.
 import { useState } from "react";
 import Link from "next/link";
 import { Download, Printer } from "lucide-react";
 import { stagePath } from "@/lib/tank/flow";
+import { versionOf } from "@/lib/tank/rework";
 import { dimsText } from "@/lib/tank/ideas";
 import { providerLabel, reportModel, splitLine, stepLine, type PairSide, type ReportModel } from "@/lib/tank/exports";
 import type { NoveltyDetail } from "@/lib/tank/novelty";
@@ -14,7 +16,9 @@ import { LENSES, LENS_MAX, TOTAL_MAX, ideaById, type SetStats, type TankSession 
 import IdeaThumb from "@/components/tank/IdeaThumb";
 import { SharkBadge } from "@/components/tank/SharkPortrait";
 import { StageHeader, StageNext } from "@/components/tank/StageHeader";
-import PlanBoard from "./PlanBoard";
+import { planSrc } from "./PlanBoard";
+import PlanSummary from "./PlanSummary";
+import { PLAN_VIEWS } from "@/lib/tank/planViews";
 import { useTank } from "@/components/tank/TankProvider";
 import DivergenceMap from "@/components/tank/map/DivergenceMap";
 import { Badge } from "@/components/ui/badge";
@@ -31,11 +35,11 @@ function Num({ children }: { children: React.ReactNode }) {
   return <span className="dt-num font-semibold text-foam">{children}</span>;
 }
 
-function Section({ id, n, title, children }: { id: string; n: number; title: string; children: React.ReactNode }) {
+function Section({ id, n, title, children }: { id: string; n?: number; title: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={id} className="space-y-5 border-t border-line pt-10">
+    <section aria-labelledby={id} className="space-y-5 border-t border-line pt-8 first:border-t-0 first:pt-0">
       <h2 id={id} className="text-2xl">
-        <span className="dt-num mr-3 text-mist">{n}</span>
+        {n !== undefined && <span className="dt-num mr-3 text-mist">{n}</span>}
         {title}
       </h2>
       {children}
@@ -120,6 +124,8 @@ function Concept({ m, challenge }: { m: ReportModel; challenge: string | null })
       )}
       <p>{i.description}</p>
       <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
+        <dt className="text-mist">Version</dt>
+        <dd className="dt-num">{versionOf(i)}</dd>
         <dt className="text-mist">Materials</dt>
         <dd>{i.materials.join(", ") || "Not given"}</dd>
         <dt className="text-mist">Rough size</dt>
@@ -435,9 +441,9 @@ const DOWNLOADS = [
   { kind: "calls", title: "Every model call (JSON)", text: "Each prompt, model and output, oldest first, to compare the three models." },
 ] as const;
 
-function Downloads({ session }: { session: TankSession }) {
+function Downloads({ session, crowned }: { session: TankSession; crowned: boolean }) {
   return (
-    <Section id="report-downloads" n={6} title="Take it with you">
+    <Section id="report-downloads" title="Take it with you">
       <ul className="divide-y divide-line border-y border-line print:hidden">
         {DOWNLOADS.map((d) => (
           <li key={d.kind} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -445,10 +451,30 @@ function Downloads({ session }: { session: TankSession }) {
               <p className="font-medium text-foam">{d.title}</p>
               <p className="text-sm text-mist">{d.text}</p>
             </div>
-            <Button asChild variant={d.kind === "skill" ? "primary" : "secondary"}>
+            {/* One primary button per view: while a winner is still to be crowned, crowning is the main action. */}
+            <Button asChild variant={crowned && d.kind === "report" ? "primary" : "secondary"}>
               <a href={`/api/tank/export?id=${encodeURIComponent(session.id)}&kind=${d.kind}`} download>
                 <Download aria-hidden />
                 Download
+                <span className="sr-only">: {d.title}</span>
+              </a>
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <h3 className="text-lg print:hidden">The plan diagrams</h3>
+      <ul className="divide-y divide-line border-y border-line print:hidden">
+        {PLAN_VIEWS.map((p) => (
+          <li key={p.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="font-medium text-foam">{p.label} (HTML)</p>
+              <p className="text-sm text-mist">{p.hint.split(". ")[0]}. One file that works offline.</p>
+            </div>
+            <Button asChild variant="secondary">
+              <a href={planSrc(session.id, p.id, true)} download>
+                <Download aria-hidden />
+                Download
+                <span className="sr-only">: {p.label}</span>
               </a>
             </Button>
           </li>
@@ -493,30 +519,37 @@ export default function ReportScreen() {
         </Panel>
       ) : (
         <>
-          <div className="mx-auto max-w-[820px]">{!m.crowned && <Decide session={session} m={m} />}</div>
-          {/* Three tabs rather than one long page. All three stay mounted, and all three print. */}
+          {!m.crowned && (
+            <div className="max-w-[820px]">
+              <Decide session={session} m={m} />
+            </div>
+          )}
+          {/* One row of tabs, no tabs inside them. All three stay mounted, and all three print. */}
           <Tabs defaultValue="plan">
-            <TabsList aria-label="The plan and the report" className="print:hidden">
-              <TabsTrigger value="plan">Launch plan</TabsTrigger>
-              <TabsTrigger value="report">Full report</TabsTrigger>
+            <TabsList aria-label="The plan, its evidence and the files" className="print:hidden">
+              <TabsTrigger value="plan">Plan</TabsTrigger>
+              <TabsTrigger value="report">
+                <span className="sm:hidden">Evidence</span>
+                <span className="hidden sm:inline">Supporting evidence</span>
+              </TabsTrigger>
               <TabsTrigger value="files">Downloads</TabsTrigger>
             </TabsList>
             <TabsContent value="plan" forceMount className={TAB}>
-              <PlanBoard session={session} />
+              <PlanSummary session={session} m={m} />
             </TabsContent>
-            <TabsContent value="report" forceMount className={`${TAB} mx-auto max-w-[820px] space-y-10`}>
+            <TabsContent value="report" forceMount className={`${TAB} max-w-[820px] space-y-8`}>
               <Concept m={m} challenge={session.brief?.challenge ?? null} />
               <Scores m={m} />
               <Evidence session={session} m={m} />
               <Pair session={session} m={m} />
               <Journey session={session} m={m} />
             </TabsContent>
-            <TabsContent value="files" forceMount className={`${TAB} mx-auto max-w-[820px]`}>
-              <Downloads session={session} />
+            <TabsContent value="files" forceMount className={`${TAB} max-w-[820px]`}>
+              <Downloads session={session} crowned={m.crowned} />
             </TabsContent>
           </Tabs>
           {m.crowned && (
-            <p className="print:hidden">
+            <p className="max-w-[820px] print:hidden">
               <Button variant="ghost" size="sm" disabled={busy("uncrown")} onClick={() => act("uncrown").catch(() => {})}>
                 Change the winner
               </Button>

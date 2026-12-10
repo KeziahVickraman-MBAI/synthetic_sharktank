@@ -6,7 +6,7 @@
 // The review is asked for the first time the scores are shown for a build of the model.
 import { useEffect, useRef, useState } from "react";
 import { animate, motion, useReducedMotion } from "motion/react";
-import { MousePointerClick, RefreshCw } from "lucide-react";
+import { MousePointerClick, RefreshCw, Repeat2 } from "lucide-react";
 import { DESIGN_DIMENSIONS, DESIGN_MAX, HEADLINE_KEYS, reviewIsCurrent, type DesignReview } from "@/lib/tank/designReview";
 import { providerInfo, type Idea } from "@/lib/tank/types";
 import { cn } from "@/lib/utils";
@@ -15,8 +15,8 @@ import { EASE } from "@/components/ui/motion";
 import { Panel, PanelLabel } from "@/components/ui/panel";
 import { Ping } from "@/components/ui/sonar";
 import { useTank } from "../TankProvider";
-import { designFeedback } from "@/lib/tank/rework";
-import { ReworkBox, VersionTrail } from "../rework/Rework";
+import { designFeedback, versionOf } from "@/lib/tank/rework";
+import { ReworkBox } from "../rework/Rework";
 
 type Tone = "cyan" | "coral" | "foam";
 const tone = (n: number): Tone => (n >= 7 ? "cyan" : n <= 4 ? "coral" : "foam");
@@ -64,8 +64,8 @@ function Headline({ label, score, k, still }: { label: string; score: number; k:
   );
 }
 
-export default function DesignScores({ idea, previewing, revealed, onReveal, replay }: { idea: Idea; previewing: boolean; revealed: boolean; onReveal: () => void; replay: number }) {
-  const { session, call, busy } = useTank();
+export default function DesignScores({ idea, previewing, revealed, onReveal, replay, onReworked }: { idea: Idea; previewing: boolean; revealed: boolean; onReveal: () => void; replay: number; onReworked?: (ideaId: string) => void }) {
+  const { call, busy } = useTank();
   const still = !!useReducedMotion();
   const m = idea.model3d;
   const key = `cad:review:${idea.id}`;
@@ -74,6 +74,7 @@ export default function DesignScores({ idea, previewing, revealed, onReveal, rep
   const review = m?.review ?? null;
   const asked = useRef<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [improving, setImproving] = useState(false);
 
   const ask = (force = false) => {
     setFailed(null);
@@ -183,9 +184,32 @@ export default function DesignScores({ idea, previewing, revealed, onReveal, rep
                 </Button>
               </div>
               {idea.set === "platform" && current && (
-                <ReworkBox idea={idea} from="prototype" feedback={designFeedback(idea)} intro="Turn these scores into the idea's next version. Its 3D model is rebuilt and scored again, so you can see whether the rework paid off." />
+                <div className="space-y-3 border-t border-line pt-3">
+                  {!improving ? (
+                    <>
+                      <p className="text-sm text-mist">
+                        Happy with version {versionOf(idea)}? Carry on to the Sharks. Or turn these scores into a new version first; this is optional.
+                      </p>
+                      <Button variant="secondary" aria-expanded={false} onClick={() => setImproving(true)}>
+                        <Repeat2 aria-hidden />
+                        Improve this version
+                      </Button>
+                    </>
+                  ) : (
+                    <ReworkBox
+                      idea={idea}
+                      from="prototype"
+                      feedback={designFeedback(idea)}
+                      intro="The new version gets a new 3D model, which is built and scored again. Compare the scores once they are in."
+                      onCancel={() => setImproving(false)}
+                      onDone={() => {
+                        setImproving(false);
+                        onReworked?.(idea.id);
+                      }}
+                    />
+                  )}
+                </div>
               )}
-              <VersionTrail session={session} idea={idea} focus="prototype" />
             </motion.div>
           </div>
         )}

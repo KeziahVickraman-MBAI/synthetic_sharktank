@@ -1,5 +1,6 @@
 // The landing page. The visual standard every other screen matches (DESIGN.md section 12).
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { TANK_SHARKS } from "../../../config/tank/sharks";
 import { STAGES } from "@/lib/tank/flow";
 import { FinMark } from "@/components/tank/Fin";
@@ -12,24 +13,51 @@ import ModelLanes from "@/components/tank/landing/ModelLanes";
 const TAKEAWAYS = [
   {
     title: "A winning concept",
-    text: "Scored by four Sharks on desirability, feasibility, viability, market need and novelty, with their reasons and where they disagree.",
+    text: "Scored by four Sharks on desirability, viability and feasibility, with their reasons and where they disagree.",
   },
   {
     title: "Proof of distance",
-    text: "A novelty number for every idea: how far it sits from the average answer, measured against what any AI suggests.",
+    text: "A novelty number for every idea: how far it sits from the average answer any AI suggests.",
   },
   {
     title: "A matched pair to print",
-    text: "Two STL files: the best plain-prompt design and the best design from the process, ready to print side by side.",
+    text: "Two STL files, the obvious design and yours, ready to print side by side.",
+  },
+  {
+    title: "A launch plan",
+    text: "Eight weeks in four phases with a pass or fail gate after each, and a one-page Business Model Canvas.",
   },
   {
     title: "A skill to repeat it",
-    text: "The procedure, prompts and frameworks as one markdown file, so another agent can run the same process.",
+    text: "The procedure, prompts and frameworks as one file, so another agent can run the same process.",
   },
 ];
 
+/** The Double Diamond (Design Council), as the six stages walk it. */
+const DIAMOND = [
+  { phase: "Discover and define", stages: "Brief", text: "Open up the problem, then narrow it to one structured brief every model answers." },
+  { phase: "Develop", stages: "Explore, Ideas", text: "Open up again on purpose: a playful what-if pushes the ideas away from the average." },
+  { phase: "Deliver", stages: "Prototype, Sharks, Plan", text: "Narrow down: build, judge, rework and crown one idea, then plan its launch." },
+];
+
 const WRAP = "mx-auto w-full max-w-[1120px] px-6 lg:px-8";
-const H2 = "max-w-[620px] text-3xl sm:text-4xl";
+const H2 = "text-2xl sm:text-3xl";
+
+/** A section that opens on demand (DESIGN.md section 10: supporting explanation behind a labelled disclosure). */
+function More({ id, title, note, children }: { id?: string; title: string; note: string; children: React.ReactNode }) {
+  return (
+    <details id={id} className="group scroll-mt-8 border-b border-line">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="size-5 shrink-0 text-mist transition-transform duration-200 ease-out group-open:rotate-90 motion-reduce:transition-none" aria-hidden />
+        <span className="min-w-0">
+          <span className="block text-lg font-semibold text-foam">{title}</span>
+          <span className="block text-[15px] text-mist">{note}</span>
+        </span>
+      </summary>
+      <div className="pt-2 pb-8 pl-8">{children}</div>
+    </details>
+  );
+}
 
 export default function Landing() {
   const pictured = TANK_SHARKS.filter((s) => s.image);
@@ -44,25 +72,22 @@ export default function Landing() {
           <a href="#how" className="hidden min-h-11 items-center transition-colors hover:text-foam sm:flex">
             How it works
           </a>
-          <a href="#sharks" className="hidden min-h-11 items-center transition-colors hover:text-foam sm:flex">
-            The Sharks
-          </a>
-          <a href="#models" className="flex min-h-11 items-center transition-colors hover:text-foam">
-            Models
+          <a href="#more" className="flex min-h-11 items-center transition-colors hover:text-foam">
+            The Sharks and models
           </a>
         </nav>
       </header>
 
       <main id="main-content">
         {/* ---------- Hero ---------- */}
-        <section className={`${WRAP} grid items-center gap-12 pt-12 pb-20 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:pt-24 lg:pb-28`}>
+        <section className={`${WRAP} grid items-center gap-10 pt-10 pb-14 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:pt-20 lg:pb-20`}>
           <div>
             <p className="dt-label">For business owners: AI-enabled hardware products</p>
             <h1 className="mt-4 text-[2.5rem] leading-[1.05] sm:text-6xl">Get past the obvious idea.</h1>
             <p className="mt-6 max-w-[34rem] text-lg text-mist-hi">
-              Ask any AI for a AI-enabled hardware product idea and you get the average of everything it has read. Synthetic Shark Tank pushes your ideas away from that average, then measures how far they got.
-              </p>
-            <div className="mt-9">
+              Ask any AI for an AI-enabled hardware product idea and you get the average of everything it has read. Synthetic Shark Tank pushes your ideas away from that average, then measures how far they got.
+            </p>
+            <div className="mt-8">
               <EnterButtons />
             </div>
           </div>
@@ -73,91 +98,112 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* ---------- The problem ---------- */}
-        <section className="border-y border-line bg-navy">
-          <div className={`${WRAP} grid items-center gap-12 py-20 lg:grid-cols-2`}>
+        {/* ---------- The journey and what you take away ---------- */}
+        <section id="how" className="scroll-mt-8 border-y border-line bg-navy">
+          <div className={`${WRAP} grid gap-12 py-14 lg:grid-cols-2 lg:py-16`}>
             <div>
-              <p className="dt-label">The problem</p>
-              <h2 className={`mt-3 ${H2}`}>Every model gives the same answer.</h2>
-              <p className="mt-5 text-lg text-mist-hi">
-                A language model answers with what is most likely. Ask three different models for an AI device that remembers what the family said and you get three voice recorders. A better prompt
-                does not fix this. What does is a process that makes the model, and you, explore a playful what-if on purpose, and then checks whether it worked.
+              <h2 className={H2}>The journey in six steps</h2>
+              <ol className="mt-6 divide-y divide-line border-y border-line">
+                {STAGES.map((st) => (
+                  <li key={st.id} className="flex items-baseline gap-4 py-3">
+                    <span className="dt-num w-5 shrink-0 text-sm text-mist">{st.n}</span>
+                    <span className="min-w-0">
+                      <span className="font-semibold text-foam">{st.title}</span>
+                      <span className="text-mist-hi">: {st.verb.charAt(0).toLowerCase() + st.verb.slice(1)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-4 text-[15px] text-mist-hi">
+                After the Sharks you can loop back to the Prototype to improve an idea and have it judged again. The loop is optional: there are no extra stages you must do.
               </p>
             </div>
-            <AverageFigure />
-          </div>
-        </section>
-
-        {/* ---------- How it works ---------- */}
-        <section id="how" className={`${WRAP} scroll-mt-8 py-20 lg:py-24`}>
-          <p className="dt-label">How it works</p>
-          <h2 className={`mt-3 ${H2}`}>Six stages, each built on one idea about creativity.</h2>
-          <ol className="mt-12 grid gap-x-12 sm:grid-cols-2">
-            {STAGES.map((st) => (
-              <li key={st.id} className="flex gap-5 border-t border-line py-6">
-                <span className="dt-num w-7 shrink-0 pt-0.5 text-sm text-mist">{st.n}</span>
-                <span>
-                  <span className="block text-lg font-semibold text-foam">{st.title}</span>
-                  <span className="mt-0.5 block text-[15px] text-mist-hi">{st.verb}</span>
-                  <span className="mt-2 block text-[15px] text-mist">{st.principle}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        {/* ---------- The panel ---------- */}
-        <section id="sharks" className="scroll-mt-8 border-y border-line bg-navy">
-          <div className={`${WRAP} py-20 lg:py-24`}>
-            <p className="dt-label">The panel</p>
-            <h2 className={`mt-3 ${H2}`}>Four Sharks. One is there to be unimpressed.</h2>
-            <p className="mt-5 max-w-[620px] text-mist-hi">
-              The Sharks are simulated judges. Each has its own expertise, investment style, past deals and pet hates, and each scores every idea against named
-              frameworks.
-            </p>
-            <div className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-              {TANK_SHARKS.map((sh) => (
-                <div key={sh.id} className="dt-shark-host">
-                  <SharkPortrait id={sh.id} size={96} />
-                  <p className="mt-4 text-lg font-semibold text-foam">{sh.name}</p>
-                  <p className={`text-sm font-medium ${sh.contrarian ? "text-coral" : "text-mist-hi"}`}>{sh.role}</p>
-                  <p className="mt-2 text-[15px] text-mist">{sh.focus}</p>
-                </div>
-              ))}
+            <div>
+              <h2 className={H2}>What you take away</h2>
+              <ul className="mt-6 divide-y divide-line border-y border-line">
+                {TAKEAWAYS.map((t) => (
+                  <li key={t.title} className="py-3">
+                    <span className="font-semibold text-foam">{t.title}. </span>
+                    <span className="text-mist-hi">{t.text}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </section>
 
-        {/* ---------- What you leave with ---------- */}
-        <section className={`${WRAP} py-20 lg:py-24`}>
-          <p className="dt-label">What you leave with</p>
-          <h2 className={`mt-3 ${H2}`}>An idea you can hold, and evidence that it is not the average.</h2>
-          <div className="mt-12 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-            {TAKEAWAYS.map((t, i) => (
-              <div key={t.title} className="border-t border-line-strong pt-4">
-                <span className="dt-num text-sm text-mist">{i + 1}</span>
-                <h3 className="mt-2 text-lg">{t.title}</h3>
-                <p className="mt-2 text-[15px] text-mist">{t.text}</p>
+        {/* ---------- More, on demand ---------- */}
+        <section id="more" className={`${WRAP} scroll-mt-8 py-14 lg:py-16`}>
+          <h2 className={H2}>More about the method</h2>
+          <div className="mt-6 border-t border-line">
+            <More id="sharks" title="Meet the Sharks" note="Four simulated judges. One is there to be unimpressed.">
+              <p className="max-w-[620px] text-mist-hi">
+                The Sharks are simulated judges. Each has its own expertise, investment style, past deals and pet hates, and each scores every idea against named frameworks.
+              </p>
+              <div className="mt-8 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+                {TANK_SHARKS.map((sh) => (
+                  <div key={sh.id} className="dt-shark-host">
+                    <SharkPortrait id={sh.id} size={96} />
+                    <p className="mt-4 text-lg font-semibold text-foam">{sh.name}</p>
+                    <p className={`text-sm font-medium ${sh.contrarian ? "text-coral" : "text-mist-hi"}`}>{sh.role}</p>
+                    <p className="mt-2 text-[15px] text-mist">{sh.focus}</p>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </section>
+            </More>
 
-        {/* ---------- Models and the way in ---------- */}
-        <section id="models" className="scroll-mt-8 border-t border-line bg-navy">
-          <div className={`${WRAP} py-20 lg:py-24`}>
-            <p className="dt-label">Models</p>
-            <h2 className={`mt-3 ${H2}`}>Three rival models, so you can see where they agree.</h2>
-            <p className="mt-5 max-w-[620px] text-mist-hi">
-              Where all three land on the same idea, that idea is the average. Keys are read by the server from <code className="dt-num text-sm text-foam">.env.local</code>{" "}
-              and never reach the browser. Without keys the whole journey still runs on scripted sample ideas.
-            </p>
-            <div className="mt-10">
-              <ModelLanes />
-            </div>
-            <div className="mt-12">
-              <EnterButtons showHint={false} />
-            </div>
+            <More title="Why every model gives the same answer" note="The problem this course project tackles.">
+              <div className="grid items-center gap-10 lg:grid-cols-2">
+                <p className="text-mist-hi">
+                  A language model answers with what is most likely. Ask three different models for an AI device that remembers what the family said and you get three voice recorders. A better prompt
+                  does not fix this. What does is a process that makes the model, and you, explore a playful what-if on purpose, and then checks whether it worked.
+                </p>
+                <AverageFigure />
+              </div>
+            </More>
+
+            <More title="The course ideas behind each step" note="Each step makes one idea about creativity visible.">
+              <ol className="grid gap-x-12 sm:grid-cols-2">
+                {STAGES.map((st) => (
+                  <li key={st.id} className="flex gap-4 border-t border-line py-4">
+                    <span className="dt-num w-5 shrink-0 pt-0.5 text-sm text-mist">{st.n}</span>
+                    <span>
+                      <span className="block font-semibold text-foam">
+                        {st.title}: {st.label.toLowerCase()}
+                      </span>
+                      <span className="mt-1 block text-[15px] text-mist-hi">{st.principle}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </More>
+
+            <More title="How it follows the Double Diamond" note="Open up, narrow down, twice.">
+              <p className="max-w-[620px] text-mist-hi">
+                The Design Council&apos;s Double Diamond has two rounds of opening up and narrowing down: first on the problem, then on the answer. The six steps walk it in order.
+              </p>
+              <ul className="mt-6 divide-y divide-line border-y border-line">
+                {DIAMOND.map((d) => (
+                  <li key={d.phase} className="grid gap-1 py-3 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-6">
+                    <span>
+                      <span className="block font-semibold text-foam">{d.phase}</span>
+                      <span className="block text-sm text-mist">{d.stages}</span>
+                    </span>
+                    <span className="text-[15px] text-mist-hi">{d.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </More>
+
+            <More id="models" title="The models" note="Three rival models, so you can see where they agree.">
+              <p className="max-w-[620px] text-mist-hi">
+                Where all three land on the same idea, that idea is the average. Keys are read by the server from <code className="dt-num text-sm text-foam">.env.local</code> and never reach the browser.
+                Without keys the whole journey still runs on scripted sample ideas.
+              </p>
+              <div className="mt-8">
+                <ModelLanes />
+              </div>
+            </More>
           </div>
         </section>
       </main>

@@ -1,11 +1,14 @@
 "use client";
 // The rework loop on screen (src/lib/tank/rework.ts):
-// - ReworkBox: what the feedback says, an optional note, and "Rework into version n".
-// - VersionTrail: every version of an idea, with the scores each had when it was reworked and
-//   the current version's, so you can see whether each round paid off.
+// - ReworkBox: the most useful feedback first (the rest behind "Show all feedback"), an optional
+//   note, a plain sentence on what happens, and "Rework into version n".
+// - VersionTrail: every version of an idea under a "Version history" disclosure, with the design
+//   scores and the Sharks' scores each is known to have had. A change between two versions is shown
+//   only when both have the same kind of result (src/lib/tank/prototypeSummary.ts).
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Minus, RefreshCcw, Repeat2 } from "lucide-react";
-import { currentScores, headline, REWORK_LABEL, versionTrail, type Feedback, type ReworkFrom } from "@/lib/tank/rework";
+import { ArrowDown, ArrowUp, ChevronDown, Minus, RefreshCcw, Repeat2 } from "lucide-react";
+import { designScores, measureWords, sharksStatus, trailRows, type Measure } from "@/lib/tank/prototypeSummary";
+import { REWORK_LABEL, versionOf, type Feedback, type ReworkFrom } from "@/lib/tank/rework";
 import type { Idea, TankSession } from "@/lib/tank/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -15,14 +18,54 @@ import { useTank } from "../TankProvider";
 
 export const reworkKey = (ideaId: string) => `rework:${ideaId}`;
 
-export function ReworkBox({ idea, feedback, from, intro, onDone, className }: { idea: Idea; feedback: Feedback | null; from: Exclude<ReworkFrom, "ideas">; intro: string; onDone?: () => void; className?: string }) {
+/** The points to lead with: the first point and, when there is one, the suggested change. */
+function leadPoints(points: string[]): { lead: string[]; rest: string[] } {
+  const suggested = points.findIndex((p, k) => k > 0 && /^Suggested change:/.test(p));
+  const lead = [points[0], ...(suggested > 0 ? [points[suggested]] : [])].filter(Boolean);
+  return { lead, rest: points.filter((p) => !lead.includes(p)) };
+}
+
+function Points({ points }: { points: string[] }) {
+  return (
+    <ul className="space-y-1.5 text-sm text-mist-hi">
+      {points.map((p) => (
+        <li key={p} className="flex gap-2">
+          <span className="mt-2 size-1.5 shrink-0 rounded-full bg-cyan" aria-hidden />
+          <span>{p}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function ReworkBox({
+  idea,
+  feedback,
+  from,
+  intro,
+  onDone,
+  onCancel,
+  className,
+}: {
+  idea: Idea;
+  feedback: Feedback | null;
+  from: Exclude<ReworkFrom, "ideas">;
+  intro: string;
+  onDone?: () => void;
+  /** When given, a "Cancel" button closes the form. */
+  onCancel?: () => void;
+  className?: string;
+}) {
   const { call, busy, busyKeys } = useTank();
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
   const working = busy(reworkKey(idea.id));
   const other = busyKeys.some((k) => k.startsWith("rework:") && k !== reworkKey(idea.id));
-  const next = (idea.earlier?.length ?? 0) + 2;
+  const now = versionOf(idea);
+  const next = now + 1;
   const id = `rework-${from}-${idea.id}`;
+  const { lead, rest } = feedback ? leadPoints(feedback.points) : { lead: [], rest: [] };
 
   const go = async () => {
     setError(null);
@@ -39,29 +82,46 @@ export function ReworkBox({ idea, feedback, from, intro, onDone, className }: { 
     <section aria-labelledby={`${id}-title`} className={cn("rounded-xl border border-cyan/40 bg-cyan-soft/40 p-4", className)}>
       <p id={`${id}-title`} className="flex items-center gap-2 font-medium text-foam">
         <Repeat2 className="size-4 text-cyan" aria-hidden />
-        Rework it into version {next}
+        Rework version {now} into version {next}
       </p>
       <p className="mt-1 text-sm text-mist">{intro}</p>
       {feedback ? (
         <>
-          <ul className="mt-3 space-y-1.5 text-sm text-mist-hi">
-            {feedback.points.map((p) => (
-              <li key={p} className="flex gap-2">
-                <span className="mt-2 size-1.5 shrink-0 rounded-full bg-cyan" aria-hidden />
-                <span>{p}</span>
-              </li>
-            ))}
-          </ul>
+          <p className="mt-3 text-sm font-medium text-foam">What to fix first</p>
+          <div className="mt-1.5">
+            <Points points={lead} />
+          </div>
+          {rest.length > 0 && (
+            <>
+              <button type="button" aria-expanded={all} aria-controls={`${id}-all`} onClick={() => setAll((v) => !v)} className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-lg text-sm font-medium text-cyan hover:underline">
+                <ChevronDown className={cn("size-4 transition-transform duration-200 motion-reduce:transition-none", all && "rotate-180")} aria-hidden />
+                {all ? "Hide the rest of the feedback" : `Show all feedback (${rest.length} more)`}
+              </button>
+              {all && (
+                <div id={`${id}-all`}>
+                  <Points points={rest} />
+                </div>
+              )}
+            </>
+          )}
           <Label htmlFor={id} className="mt-4 block text-sm">
             Your own direction <span className="font-normal text-mist">(optional)</span>
           </Label>
           <Textarea id={id} rows={2} className="mt-2" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="For example: keep it card-sized, but make the button easier to find" disabled={working} />
+          <p className="mt-3 text-sm text-mist-hi">
+            Version {next} will replace this version. This version stays in Version history.
+          </p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <Button variant="primary" onClick={go} disabled={working || other}>
               {working ? <Ping /> : <RefreshCcw aria-hidden />}
               {working ? "Reworking…" : `Rework into version ${next}`}
             </Button>
-            <span className="text-xs text-mist">The new version takes this one&rsquo;s place and stays kept. This version is saved in the trail.</span>
+            {onCancel && (
+              <Button variant="ghost" onClick={onCancel} disabled={working}>
+                Cancel
+              </Button>
+            )}
+            {other && !working && <span className="text-sm text-mist">Another idea is being reworked. Wait for it to finish.</span>}
           </div>
           {error && (
             <p role="alert" className="mt-2 text-sm text-coral">
@@ -76,68 +136,73 @@ export function ReworkBox({ idea, feedback, from, intro, onDone, className }: { 
   );
 }
 
-function Delta({ before, after }: { before: number; after: number }) {
-  const d = Math.round((after - before) * 10) / 10;
+function Delta({ d, against }: { d: number; against: number }) {
   if (d === 0)
     return (
-      <span className="inline-flex items-center text-xs text-mist">
-        <Minus className="size-3" aria-hidden />
-        <span className="sr-only">no change</span>
+      <span className="inline-flex items-center text-sm text-mist">
+        <Minus className="size-3.5" aria-hidden />
+        <span className="sr-only">no change from version {against}</span>
       </span>
     );
   const up = d > 0;
   return (
-    <span className={cn("inline-flex items-center text-xs font-medium", up ? "text-cyan" : "text-coral")}>
-      {up ? <ArrowUp className="size-3" aria-hidden /> : <ArrowDown className="size-3" aria-hidden />}
+    <span className={cn("inline-flex items-center text-sm font-medium", up ? "text-cyan" : "text-coral")}>
+      {up ? <ArrowUp className="size-3.5" aria-hidden /> : <ArrowDown className="size-3.5" aria-hidden />}
+      <span className="sr-only">{up ? "up" : "down"} </span>
       {Math.abs(d)}
+      <span className="sr-only"> from version {against}</span>
     </span>
   );
 }
 
-/** Every version of the idea, first to current. Nothing when there has been no rework yet. */
-export function VersionTrail({ session, idea, focus, className }: { session: TankSession; idea: Idea; focus?: ReworkFrom; className?: string }) {
-  const steps = versionTrail(idea);
-  if (steps.length < 2) return null;
+function MeasureLine({ kind, m, version }: { kind: "design" | "sharks"; m: Measure; version: number }) {
+  if (m.state !== "scored") return <p className={cn("text-sm", m.state === "none" ? "text-faded" : "text-mist")}>{measureWords(kind, m)}</p>;
   return (
-    <section aria-label={`Versions of ${idea.name}`} className={cn("space-y-2", className)}>
-      <p className="text-sm font-medium text-foam">The rework trail</p>
-      <ol className="space-y-2">
-        {steps.map((st, k) => {
-          const from = st.reworked?.from ?? focus ?? steps[k - 1]?.reworked?.from ?? "ideas";
-          const then = st.reworked?.scores ?? null;
-          // The scores to compare with: the next snapshot of the same kind, or the current version's.
-          const laterSnap = steps.slice(k + 1).find((x) => x.reworked?.from === from && x.reworked.scores)?.reworked?.scores ?? currentScores(session, idea, from);
-          const nums = then ? headline(from, then) : st.current ? (() => {
-            const now = currentScores(session, idea, from);
-            return now ? headline(from, now) : [];
-          })() : [];
-          const after = laterSnap ? headline(from, laterSnap) : [];
-          return (
-            <li key={st.version} className={cn("rounded-lg border px-3 py-2", st.current ? "border-cyan bg-navy" : "border-line bg-ocean")}>
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mist">
+      <span>{kind === "design" ? "Design scores" : "Sharks"}:</span>
+      {m.values.map((v) => (
+        <span key={v.label} className="inline-flex items-center gap-1">
+          {kind === "design" && v.label.toLowerCase()} <span className="dt-num text-foam">{v.value}</span>/{v.max}
+          {v.delta !== null && <Delta d={v.delta} against={version - 1} />}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** Every version of the idea, first to current, in a closed "Version history". Nothing when there has been no rework yet. */
+export function VersionTrail({ session, idea, focus, open, className }: { session: TankSession; idea: Idea; focus?: ReworkFrom; open?: boolean; className?: string }) {
+  const rows = trailRows(idea, { design: designScores(idea), sharks: sharksStatus(session, idea) });
+  if (rows.length < 2) return null;
+  const kinds: ("design" | "sharks")[] = focus === "sharks" ? ["sharks", "design"] : ["design", "sharks"];
+  return (
+    <details open={open} className={cn("group rounded-lg border border-line", className)}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium text-foam [&::-webkit-details-marker]:hidden">
+        <ChevronDown className="size-4 text-mist transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+        Version history
+        <span className="font-normal text-mist">({rows.length} versions, now v{rows.length})</span>
+      </summary>
+      <div className="space-y-2 px-3 pb-3">
+        <p className="text-sm text-mist">Earlier versions are kept for reference. Opening this does not restore them: the current version is the one that moves on. A change is shown only where two versions have the same kind of result.</p>
+        <ol aria-label={`Versions of ${idea.name}`} className="space-y-2">
+          {rows.map((r) => (
+            <li key={r.version} className={cn("rounded-lg border px-3 py-2", r.current ? "border-cyan bg-navy" : "border-line bg-ocean")}>
               <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                <span className="dt-num text-xs text-mist">v{st.version}</span>
-                <span className="font-medium text-foam">{st.name}</span>
-                {st.current && <span className="text-xs text-cyan">current</span>}
+                <span className="dt-num text-mist">v{r.version}</span>
+                <span className="font-medium text-foam">{r.name}</span>
+                {r.current && <span className="text-cyan">current</span>}
               </p>
-              {nums.length > 0 && (
-                <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-mist">
-                  {nums.map((n) => {
-                    const a = st.current ? null : after.find((x) => x.label === n.label);
-                    return (
-                      <span key={n.label} className="inline-flex items-center gap-1">
-                        {n.label} <span className="dt-num text-foam">{n.value}</span>/{n.max}
-                        {a && <Delta before={n.value} after={a.value} />}
-                      </span>
-                    );
-                  })}
-                </p>
-              )}
-              {st.reworked && <p className="mt-1 text-xs text-mist">Reworked from {REWORK_LABEL[st.reworked.from]}.</p>}
-              {st.current && st.change && <p className="mt-1 text-xs text-mist-hi">{st.change}</p>}
+              <div className="mt-1 space-y-0.5">
+                {kinds.map((k) => (
+                  <MeasureLine key={k} kind={k} m={r[k]} version={r.version} />
+                ))}
+              </div>
+              {r.reworkedFrom && <p className="mt-1 text-sm text-mist">Reworked from {REWORK_LABEL[r.reworkedFrom]}.</p>}
+              {r.current && r.change && <p className="mt-1 text-sm text-mist-hi">What changed: {r.change}</p>}
             </li>
-          );
-        })}
-      </ol>
-    </section>
+          ))}
+        </ol>
+      </div>
+    </details>
   );
 }

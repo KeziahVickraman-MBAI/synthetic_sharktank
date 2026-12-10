@@ -155,13 +155,13 @@ export default function StructuredBrief({ brief, locked, onEditAnswers }: { brie
   const { session } = useTank();
   const [showJson, setShowJson] = useState(false);
   return (
-    <section aria-labelledby="brief-title" className="space-y-6">
+    <section aria-labelledby="brief-title" className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="dt-label">Your structured brief</p>
-          <h2 id="brief-title" className="mt-3 text-3xl">
-            One brief, the same for every model.
+          <h2 id="brief-title" className="text-2xl">
+            Your structured brief
           </h2>
+          <p className="mt-1 text-mist-hi">Every model receives this same brief.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" aria-expanded={showJson} aria-controls="brief-json" onClick={() => setShowJson((v) => !v)}>

@@ -80,6 +80,7 @@ export default function Workbench({
   dimsHost,
   dimsOpen,
   onDimsOpen,
+  onDirty,
 }: {
   idea: Idea;
   model: Model3D;
@@ -96,6 +97,8 @@ export default function Workbench({
   dimsHost: HTMLElement | null;
   dimsOpen: boolean;
   onDimsOpen: (open: boolean) => void;
+  /** Told whether the sliders hold unsaved changes, so the summary above the viewer can say so. */
+  onDirty?: (dirty: boolean) => void;
 }) {
   const { call, busy } = useTank();
   const still = !!useReducedMotion();
@@ -114,6 +117,11 @@ export default function Workbench({
   const refining = busy(`cad:refine:${idea.id}`);
   const report = (dirty ? preview?.report : null) ?? model.report;
   const stale = dirty && !preview; // the sliders moved but the preview has not arrived (or failed)
+
+  useEffect(() => {
+    onDirty?.(dirty);
+  }, [dirty, onDirty]);
+  useEffect(() => () => onDirty?.(false), [onDirty]);
 
   useEffect(
     () => () => {

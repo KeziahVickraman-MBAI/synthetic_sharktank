@@ -1,9 +1,9 @@
 "use client";
-// The heading block of a stage, and the "continue" block at its foot. Every stage states the
-// course concept it makes visible in one line, which opens to the fuller explanation (DESIGN.md section 10).
+// The heading block of a stage, and the "continue" block at its foot. Every stage names the course
+// concept it makes visible, with the fuller explanation behind "Why this step?" (DESIGN.md section 10).
 import Link from "next/link";
 import { ArrowRight, ChevronRight, Lock } from "lucide-react";
-import { lockReason, stageAfter, stageInfo, stagePath, type StageId } from "@/lib/tank/flow";
+import { lockReason, STAGE_IDS, stageAfter, stageInfo, stagePath, type StageId } from "@/lib/tank/flow";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useTank } from "./TankProvider";
@@ -11,29 +11,35 @@ import { useTank } from "./TankProvider";
 export function StageHeader({ stage, title, intro, children, className }: { stage: StageId; title?: string; intro?: React.ReactNode; children?: React.ReactNode; className?: string }) {
   const info = stageInfo(stage);
   const task = intro ?? info.task;
+  const step = STAGE_IDS.indexOf(stage);
   return (
-    // Short on purpose: the title, one instruction sentence, and the one-line course concept, which
-    // opens ("Why this stage") to the fuller explanation. The stage's own work starts right after.
-    <div className={cn("flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between", className)}>
+    // The same short block on every stage: where you are, the course concept in a few words, the
+    // title, ONE instruction sentence, and "Why this step?" for the fuller explanation. The stage's
+    // own work (and its one main action) starts right after.
+    <div className={cn("flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between", className)}>
       <div className="max-w-[820px]">
-        <p className="dt-label">
-          Stage {info.n} <span className="mx-1 text-faded">/</span> {info.title}
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="dt-label">{step >= 0 ? `Step ${step + 1} of ${STAGE_IDS.length}` : "Earlier screen"}</span>
+          <span className="inline-flex items-center rounded-full border border-line px-2 py-0.5 text-xs text-mist-hi">
+            <span className="sr-only">Course concept: </span>
+            {info.label}
+          </span>
         </p>
         <h1 className="mt-1 text-2xl sm:text-3xl">{title ?? info.verb}</h1>
         {task && <p className="mt-1 text-[15px] text-mist-hi">{task}</p>}
-        <details className="group mt-1 text-sm">
-          <summary className="flex min-h-6 cursor-pointer list-none items-start gap-1 py-0.5 text-mist transition-colors hover:text-foam [&::-webkit-details-marker]:hidden">
-            <ChevronRight className="mt-0.5 size-4 shrink-0 transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none" aria-hidden />
-            <span>
-              <span className="font-medium text-mist-hi">Why this stage: </span>
-              {info.concept || info.principle}
-            </span>
-          </summary>
-          <div className="mt-2 ml-5 max-w-[720px] space-y-2 rounded-lg border border-line bg-navy px-4 py-3 text-mist-hi">
-            {info.about && <p>{info.about}</p>}
-            <p>{info.principle}</p>
-          </div>
-        </details>
+        {(info.concept || info.about || info.principle) && (
+          <details className="group mt-1 text-sm">
+            <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 text-mist transition-colors hover:text-foam [&::-webkit-details-marker]:hidden">
+              <ChevronRight className="size-4 shrink-0 transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none" aria-hidden />
+              Why this step?
+            </summary>
+            <div className="mt-1 ml-5 max-w-[720px] space-y-2 rounded-lg border border-line bg-navy px-4 py-3 text-mist-hi">
+              {info.concept && <p className="font-medium text-foam">{info.concept}</p>}
+              {info.about && <p>{info.about}</p>}
+              <p>{info.principle}</p>
+            </div>
+          </details>
+        )}
       </div>
       {children && <div className="flex shrink-0 flex-wrap items-center gap-3">{children}</div>}
     </div>
