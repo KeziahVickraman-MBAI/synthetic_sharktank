@@ -2,6 +2,7 @@
 // The ideas as a graph: the brief in the centre, the industries around it (one to six), and each industry's
 // three ideas and its obvious answer branching outward. Below 768px the same nodes are a list
 // grouped by industry. Positions are percentages of the canvas, so the graph scales with the page.
+import { useEffect, useRef, useState } from "react";
 import { Minus, Shuffle, Star } from "lucide-react";
 import type { Industry } from "../../../../config/tank/industries";
 import type { Idea, TankSession } from "@/lib/tank/types";
@@ -13,8 +14,9 @@ import { Button } from "@/components/ui/button";
 import { NoveltyBadge, NoveltyGlow } from "@/components/ui/novelty";
 import { Ping } from "@/components/ui/sonar";
 import { IndustryIcon } from "./icons";
+import { IdeaPeek } from "./IdeaPeek";
 
-export interface GraphProps {
+export interface GraphProps extends NodeActions {
   session: TankSession;
   industries: Industry[];
   selectedId: string | null;
@@ -58,44 +60,111 @@ const ideaY = (k: number, n: number, row: number) => {
 const canvasHeight = (n: number) => Math.max(ROWS * ROW_PX + 60, Math.ceil(n / 2) * ROWS * ROW_PX);
 const curve = (x1: number, y1: number, x2: number, y2: number) => `M ${x1} ${y1} C ${(x1 + x2) / 2} ${y1}, ${(x1 + x2) / 2} ${y2}, ${x2} ${y2}`;
 
-/** One idea as a node: thumbnail, name, novelty number and a small model mark. The obvious answer is grey and dashed. */
-export function IdeaNode({ idea, session, selected, onSelect }: { idea: Idea; session: TankSession; selected: boolean; onSelect: (idea: Idea) => void }) {
+/** What a card can do besides opening the idea: the star (keep it for the Prototype) and the hover preview. */
+export interface NodeActions {
+  /** The star on the card. Absent: no star (the obvious answers never have one). */
+  onKeep?: (idea: Idea) => void;
+  /** The keep or take-out for this idea is in flight. */
+  isKeeping?: (id: string) => boolean;
+  /** Its 3D model is being written or built. */
+  isBuilding?: (id: string) => boolean;
+}
+
+const OPEN_MS = 280; // a pointer passing over a card does not open the preview
+const CLOSE_MS = 160; // time to move from the card onto the preview
+
+/**
+ * One idea as a node: thumbnail, name, novelty number and a small model mark. The obvious answer is
+ * grey and dashed. A star keeps the idea for the Prototype; resting on the card shows the product.
+ */
+export function IdeaNode({ idea, session, selected, onSelect, onKeep, isKeeping, isBuilding }: { idea: Idea; session: TankSession; selected: boolean; onSelect: (idea: Idea) => void } & NodeActions) {
   const obvious = idea.set === "baseline";
   const index = session.novelty?.points[idea.id]?.index;
+  const keeping = isKeeping?.(idea.id) ?? false;
+  const building = isBuilding?.(idea.id) ?? false;
+  const star = !obvious && !!onKeep;
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const timer = useRef<number | null>(null);
+  const [peek, setPeek] = useState(false);
+  const later = (open: boolean, ms: number) => {
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setPeek(open), ms);
+  };
+  const stay = () => timer.current && window.clearTimeout(timer.current);
+  useEffect(() => () => void (timer.current && window.clearTimeout(timer.current)), []);
+  const peekId = `peek-${idea.id}`;
+
   const body = (
-    <button
-      type="button"
-      onClick={() => onSelect(idea)}
-      aria-pressed={selected}
-      className={cn(
-        "flex min-h-16 w-full items-center gap-2.5 rounded-xl border bg-navy p-2 text-left transition-colors duration-200 hover:border-line-strong",
-        obvious ? "border-dashed border-line-strong" : "border-line",
-        selected && "border-solid border-foam ring-1 ring-foam hover:border-foam",
-        // No 3D model is built for an idea until it is kept: its thumbnail stays still.
-        !idea.shortlisted && "[&_.dt-sonar-ring]:hidden",
-      )}
+    <div
+      ref={setHost}
+      className="relative"
+      onPointerEnter={() => later(true, OPEN_MS)}
+      onPointerLeave={() => later(false, CLOSE_MS)}
+      onFocus={() => later(true, OPEN_MS)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) later(false, 0);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && peek) {
+          stay();
+          setPeek(false);
+        }
+      }}
     >
-      <IdeaThumb idea={idea} size={44} className={obvious ? "opacity-70" : undefined} />
-      <span className="min-w-0 flex-1">
-        <span className={cn("line-clamp-2 text-sm leading-tight font-semibold break-words", obvious ? "text-faded" : "text-foam")}>{idea.name}</span>
-        <span className="mt-1 flex items-center gap-2 text-xs text-mist">
-          <NoveltyBadge index={index} />
-          {obvious ? (
-            <span className="truncate text-faded">What any AI suggests</span>
-          ) : (
-            <>
-              <ModelMark provider={idea.provider} size={14} className="text-mist" />
-              {idea.shortlisted && (
-                <span className="inline-flex items-center gap-1 font-medium text-foam">
-                  <Star className="size-3 fill-current" aria-hidden />
-                  Kept
-                </span>
-              )}
-            </>
-          )}
+      <button
+        type="button"
+        onClick={() => onSelect(idea)}
+        aria-pressed={selected}
+        aria-describedby={peek ? peekId : undefined}
+        className={cn(
+          "flex min-h-16 w-full items-center gap-2.5 rounded-xl border bg-navy p-2 text-left transition-colors duration-200 hover:border-line-strong",
+          star && "pr-10",
+          obvious ? "border-dashed border-line-strong" : "border-line",
+          selected && "border-solid border-foam ring-1 ring-foam hover:border-foam",
+          // No 3D model is built for an idea until it is kept: its thumbnail stays still.
+          !idea.shortlisted && "[&_.dt-sonar-ring]:hidden",
+        )}
+      >
+        <IdeaThumb idea={idea} size={44} className={obvious ? "opacity-70" : undefined} />
+        <span className="min-w-0 flex-1">
+          <span className={cn("line-clamp-2 text-sm leading-tight font-semibold break-words", obvious ? "text-faded" : "text-foam")}>{idea.name}</span>
+          <span className="mt-1 flex items-center gap-2 text-xs text-mist">
+            <NoveltyBadge index={index} />
+            {obvious ? (
+              <span className="truncate text-faded">What any AI suggests</span>
+            ) : (
+              <>
+                <ModelMark provider={idea.provider} size={14} className="text-mist" />
+                {building ? (
+                  <span className="inline-flex items-center gap-1 text-mist">
+                    <Ping className="text-cyan" /> 3D
+                  </span>
+                ) : (
+                  idea.shortlisted && <span className="font-medium text-foam">Kept</span>
+                )}
+              </>
+            )}
+          </span>
         </span>
-      </span>
-    </button>
+      </button>
+      {star && (
+        <button
+          type="button"
+          onClick={() => onKeep!(idea)}
+          disabled={keeping}
+          aria-pressed={idea.shortlisted}
+          aria-label={idea.shortlisted ? `${idea.name} is kept for the Prototype. Take it out` : `Keep ${idea.name} for the Prototype`}
+          title={idea.shortlisted ? "Kept for the Prototype. Click to take it out" : "Keep for the Prototype"}
+          className={cn(
+            "absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-lg transition-colors duration-200 disabled:opacity-50",
+            idea.shortlisted ? "text-cyan hover:bg-ocean" : "text-mist hover:bg-ocean hover:text-foam",
+          )}
+        >
+          {keeping ? <Ping className="text-cyan" /> : <Star className={cn("size-[18px]", idea.shortlisted && "fill-current")} aria-hidden />}
+        </button>
+      )}
+      {peek && host && <IdeaPeek idea={idea} anchor={host} building={building} id={peekId} onEnter={stay} onLeave={() => later(false, CLOSE_MS)} />}
+    </div>
   );
   return obvious ? body : <NoveltyGlow index={index} className="rounded-xl hover:opacity-100 focus-within:opacity-100">{body}</NoveltyGlow>;
 }
@@ -132,7 +201,8 @@ const nodesOf = (s: TankSession, industry: Industry): Idea[] => {
   return [...industryIdeas(s, industry.id).slice(0, ROWS - 1), ...(obvious ? [obvious] : [])];
 };
 
-export default function IdeaGraph({ session, industries, selectedId, onSelect, onShuffleIdeas, onRemove, canRemove, shuffling, working }: GraphProps) {
+export default function IdeaGraph({ session, industries, selectedId, onSelect, onShuffleIdeas, onRemove, canRemove, shuffling, working, onKeep, isKeeping, isBuilding }: GraphProps) {
+  const actions: NodeActions = { onKeep, isKeeping, isBuilding };
   const challenge = session.brief?.challenge ?? "";
   const n = industries.length;
   return (
@@ -183,7 +253,7 @@ export default function IdeaGraph({ session, industries, selectedId, onSelect, o
               />
               {nodesOf(session, industry).map((idea, row) => (
                 <div key={idea.id} className="absolute w-[20%] -translate-x-1/2 -translate-y-1/2" style={{ left: `${IDEA_X[side]}%`, top: `${ideaY(k, n, row)}%` }}>
-                  <IdeaNode idea={idea} session={session} selected={selectedId === idea.id} onSelect={onSelect} />
+                  <IdeaNode idea={idea} session={session} selected={selectedId === idea.id} onSelect={onSelect} {...actions} />
                 </div>
               ))}
             </div>
@@ -200,7 +270,7 @@ export default function IdeaGraph({ session, industries, selectedId, onSelect, o
             <ul className="space-y-2 border-l border-line-strong pl-3">
               {nodesOf(session, industry).map((idea) => (
                 <li key={idea.id}>
-                  <IdeaNode idea={idea} session={session} selected={selectedId === idea.id} onSelect={onSelect} />
+                  <IdeaNode idea={idea} session={session} selected={selectedId === idea.id} onSelect={onSelect} {...actions} />
                 </li>
               ))}
             </ul>

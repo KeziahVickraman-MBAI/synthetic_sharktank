@@ -85,14 +85,27 @@ export default function IdeasScreen() {
   );
   const shuffleIdeas = (industry: Industry) => run(`ideas:shuffle:${industry.id}`, { action: "shuffle_ideas", industry: industry.id }, setError);
   const augment = (idea: Idea, instruction: string) => run(`ideas:augment:${idea.id}`, { action: "augment", ideaId: idea.id, instruction }, setPanelError);
-  const keep = async (idea: Idea) => {
-    setPanelError(null);
-    try {
-      await act("shortlist", { ideaId: idea.id, on: !idea.shortlisted }, { key: `shortlist:${idea.id}`, quiet: true });
-    } catch (e) {
-      setPanelError((e as Error).message);
-    }
+  // A kept idea's 3D model starts building straight away, so the Prototype has it ready and the
+  // card's preview can show the product. (In a live run this asks a model for the shape program.)
+  const buildModel = (idea: Idea) => {
+    if (!idea.model3d && !busy(`cad:${idea.id}`)) call("cad", { action: "generate", ideaId: idea.id }, { key: `cad:${idea.id}`, quiet: true }).catch(() => {});
   };
+  const toggleKeep = async (idea: Idea, onError: (message: string | null) => void) => {
+    onError(null);
+    const on = !idea.shortlisted;
+    try {
+      await act("shortlist", { ideaId: idea.id, on }, { key: `shortlist:${idea.id}`, quiet: true });
+    } catch (e) {
+      onError((e as Error).message);
+      return;
+    }
+    if (on) buildModel(idea);
+  };
+  /** Keep from the side panel; its errors show there. */
+  const keep = (idea: Idea) => toggleKeep(idea, setPanelError);
+  /** The star on a card; its errors show above the board. */
+  const star = (idea: Idea) => toggleKeep(idea, setError);
+  const cardActions = { onKeep: star, isKeeping: (id: string) => busy(`shortlist:${id}`), isBuilding: (id: string) => busy(`cad:${id}`) };
   const select = (idea: Idea) => {
     setPanelError(null);
     setSelectedId(idea.id);
@@ -184,10 +197,10 @@ export default function IdeasScreen() {
 
       {industries.length > 0 && (
         <div className={shufflingAll ? "pointer-events-none opacity-50" : undefined} aria-busy={shufflingAll}>
-          <IdeaGraph session={session} industries={industries} selectedId={selectedId} onSelect={select} onShuffleIdeas={shuffleIdeas} onRemove={setRemoving} canRemove={industries.length > 1} shuffling={shufflingOne} working={working} />
+          <IdeaGraph session={session} industries={industries} selectedId={selectedId} onSelect={select} onShuffleIdeas={shuffleIdeas} onRemove={setRemoving} canRemove={industries.length > 1} shuffling={shufflingOne} working={working} {...cardActions} />
         </div>
       )}
-      {earlier.length > 0 && <EarlierIdeas session={session} ideas={earlier} selectedId={selectedId} onSelect={select} />}
+      {earlier.length > 0 && <EarlierIdeas session={session} ideas={earlier} selectedId={selectedId} onSelect={select} {...cardActions} />}
       {industries.length === 0 && (
         <div className="space-y-3 border-t border-line pt-6">
           <p className="text-sm text-mist">This session was made before ideas were grouped by industry. You can add four industries with new ideas; the earlier ideas above stay as they are.</p>

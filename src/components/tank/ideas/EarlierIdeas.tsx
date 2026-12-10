@@ -4,9 +4,9 @@
 // the same nodes, so they can still be read, kept, augmented, printed and judged.
 import { useMemo } from "react";
 import type { Idea, TankSession } from "@/lib/tank/types";
-import { IdeaNode } from "./IdeaGraph";
+import { IdeaNode, type NodeActions } from "./IdeaGraph";
 
-export default function EarlierIdeas({ session, ideas, selectedId, onSelect }: { session: TankSession; ideas: Idea[]; selectedId: string | null; onSelect: (idea: Idea) => void }) {
+export default function EarlierIdeas({ session, ideas, selectedId, onSelect, ...actions }: { session: TankSession; ideas: Idea[]; selectedId: string | null; onSelect: (idea: Idea) => void } & NodeActions) {
   const groups = useMemo(() => {
     const novelty = (i: Idea) => session.novelty?.points[i.id]?.index ?? -1;
     const byNovelty = (a: Idea, b: Idea) => Number(b.shortlisted) - Number(a.shortlisted) || novelty(b) - novelty(a);
@@ -32,7 +32,7 @@ export default function EarlierIdeas({ session, ideas, selectedId, onSelect }: {
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {g.ideas.map((idea) => (
               <li key={idea.id}>
-                <IdeaNode idea={idea} session={session} selected={selectedId === idea.id} onSelect={onSelect} />
+                <IdeaNode idea={idea} session={session} selected={selectedId === idea.id} onSelect={onSelect} {...actions} />
               </li>
             ))}
           </ul>
