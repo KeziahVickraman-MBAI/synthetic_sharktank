@@ -4,7 +4,8 @@
 //   Prototype  the design scores: the weakest of usability, practicality
 //              (functionality, form) and aesthetics (feel), and the fix  -> version n+1, rebuilt and scored again
 //   Sharks     the panel's verdicts: the weakest lens, what the harshest
-//              Shark said about it, the Contrarian's penalty, open questions -> version n+1, then judge again
+//              Shark said about it, the Contrarian's penalty, open questions,
+//              and each Shark's suggestion (the person picks which to apply) -> version n+1, then judge again
 // A new version takes the idea's place (same id, so it stays kept); the version it replaces is kept
 // in `idea.earlier` with the scores it had and where the rework came from, so the trail shows
 // whether each round paid off. Pure: safe on the server, in the browser and in tests.
@@ -32,6 +33,19 @@ export interface Feedback {
   /** For sample runs: the one change, short enough to read in the new description. */
   step: string;
   scores: ScoreSnapshot;
+  /** Sharks only: each Shark's suggested change (tank_shark 2.2), and whether this rework applies it. */
+  suggestions?: SharkSuggestion[];
+}
+
+/** One Shark's suggestion for an idea: the change that would raise its lowest score on it. */
+export interface SharkSuggestion {
+  sharkId: string;
+  shark: string;
+  lens: LensId;
+  score: number;
+  text: string;
+  /** In this rework's instruction (every suggestion unless the person left it out). */
+  used: boolean;
 }
 
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -68,8 +82,11 @@ export function designFeedback(idea: Idea): Feedback | null {
 
 // ---------- Sharks: the panel's verdicts ----------
 
-/** The panel's verdicts on this idea, if the Sharks judged this version of it. */
-export function sharkFeedback(s: TankSession, idea: Idea): Feedback | null {
+/**
+ * The panel's verdicts on this idea, if the Sharks judged this version of it. `skip`: the Sharks
+ * whose suggestion the person left out; every other suggestion goes into the instruction.
+ */
+export function sharkFeedback(s: TankSession, idea: Idea, skip: readonly string[] = []): Feedback | null {
   const panel = readPanel(s);
   const rank = panel?.ranking.find((r) => r.idea_id === idea.id);
   if (!panel || !rank || reworkedSince(idea, panel.created_at)) return null;
@@ -81,11 +98,19 @@ export function sharkFeedback(s: TankSession, idea: Idea): Feedback | null {
   const questions = [...new Set(evals.map((e) => trimDot(e.question)).filter(Boolean))].slice(0, 2);
   const outs = evals.filter((e) => e.stance === "out").map((e) => tankShark(e.shark_id).name);
   const lensLine = lenses.map((l) => `${lensLabel(l).toLowerCase()} ${rank.lens[l]}`).join(", ");
+  const suggestions: SharkSuggestion[] = evals
+    .filter((e) => e.suggestion?.trim())
+    .map((e) => {
+      const low = [...lenses].sort((a, b) => e.scores[a] - e.scores[b])[0];
+      return { sharkId: e.shark_id, shark: tankShark(e.shark_id).name, lens: low, score: e.scores[low], text: trimDot(e.suggestion!), used: !skip.includes(e.shark_id) };
+    });
+  const chosen = suggestions.filter((x) => x.used);
 
   const points = [
     `Weakest lens: ${lensLabel(weakest)} ${rank.lens[weakest]}/10.${harshest ? ` ${tankShark(harshest.shark_id).name}: “${trimDot(harshest.why[weakest])}.”` : ""}`,
     ...(contrarian ? [`${tankShark(contrarian.shark_id).name} took ${contrarian.generic_penalty} off for being generic: “${trimDot(contrarian.verdict)}.”`] : []),
-    ...questions.map((q) => `Open question: ${q}?`.replace(/\?\?$/, "?")),
+    // With suggestions, the questions stay in the instruction; the list shows the suggestions instead.
+    ...(suggestions.length ? [] : questions.map((q) => `Open question: ${q}?`.replace(/\?\?$/, "?"))),
     ...(outs.length ? [`Out: ${outs.join(", ")}.`] : []),
   ];
   return {
@@ -96,12 +121,14 @@ export function sharkFeedback(s: TankSession, idea: Idea): Feedback | null {
       harshest ? `Weakest lens: ${lensLabel(weakest).toLowerCase()}. The harshest Shark said: "${trimDot(harshest.why[weakest])}."` : "",
       contrarian ? `The Contrarian said: "${trimDot(contrarian.verdict)}."` : "",
       questions.length ? `Questions they want answered: ${questions.map((q) => `${q}?`.replace(/\?\?$/, "?")).join(" ")}` : "",
+      chosen.length ? `Make these changes the Sharks suggested, each one visible in the product: ${chosen.map((x) => `${x.shark} (${lensLabel(x.lens).toLowerCase()} ${x.score}/10): ${x.text}.`).join(" ")}` : "",
       "Rework the product to answer this feedback, strengthening the weakest lens, without drifting back to the obvious product.",
     ]
       .filter(Boolean)
       .join(" "),
-    step: `answer the Sharks on ${lensLabel(weakest).toLowerCase()}${harshest ? `: ${lower(trimDot(harshest.why[weakest]))}` : ""}`,
+    step: chosen.length ? lower(chosen[0].text) : `answer the Sharks on ${lensLabel(weakest).toLowerCase()}${harshest ? `: ${lower(trimDot(harshest.why[weakest]))}` : ""}`,
     scores: { total: rank.total, ...rank.lens },
+    ...(suggestions.length ? { suggestions } : {}),
   };
 }
 

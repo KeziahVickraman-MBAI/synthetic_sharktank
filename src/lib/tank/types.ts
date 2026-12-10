@@ -435,6 +435,7 @@ export const SharkEvalOutput = z.object({
       stance: z.enum(["in", "out"]),
       verdict: z.string().describe("two sentences in the Shark's own voice"),
       question: z.string().describe("one tough question the seller must answer"),
+      suggestion: z.string().describe("one concrete change to the product that would raise your lowest score by 2 or more, starting with a verb"),
     }),
   ),
 });
@@ -452,6 +453,8 @@ export interface SharkEvaluation {
   stance: "in" | "out";
   verdict: string;
   question: string;
+  /** What would raise this Shark's lowest score: one concrete change (tank_shark 2.2). Missing on older panels. */
+  suggestion?: string;
 }
 export interface PanelRank {
   idea_id: string;

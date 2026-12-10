@@ -202,6 +202,13 @@ function VerdictCard({ e, splits }: { e: SharkEvaluation; splits: PanelSplit[] }
         <span className="block text-xs text-mist-hi">Tough question</span>
         {e.question}
       </p>
+      {e.suggestion && (
+        // What would raise this Shark's lowest score: the rework ("Improve") can apply it.
+        <p className="rounded-xl border border-cyan/40 bg-cyan-soft p-3 text-sm text-foam">
+          <span className="block text-xs text-mist-hi">To raise {lensLabel(LENSES.map((l) => l.id).sort((a, b) => e.scores[a] - e.scores[b])[0]).toLowerCase()}, change this</span>
+          {e.suggestion}
+        </p>
+      )}
       <SharkCaseBook sharkId={e.shark_id} verdict={e.verdict} />
     </article>
   );

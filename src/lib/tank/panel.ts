@@ -52,6 +52,8 @@ export function panelOptions(s: TankSession, withControl = true): PanelOptions {
 
 /** A verdict must say something: at least two sentences and this many words. */
 export const VERDICT_MIN_WORDS = 15;
+/** A suggestion names one concrete change, so it needs a few words ("Drop the monthly fee" is too thin to act on). */
+export const SUGGESTION_MIN_WORDS = 6;
 /** At or below this measured novelty index, the Contrarian may not take nothing off. */
 export const GENERIC_INDEX = 35;
 const sentences = (t: string) => t.split(/(?<=[.?!])\s+(?=\S)/).filter((x) => /\w/.test(x)).length;
@@ -92,6 +94,8 @@ export function checkSharkReply(reply: SharkReply, count: number, contrarian: bo
   for (const e of [...reply.evaluations].sort((a, b) => a.option - b.option)) {
     const verdict = e.verdict.trim();
     if (sentences(verdict) < 2 || words(verdict) < VERDICT_MIN_WORDS) return `Option ${e.option}: the verdict "${verdict.slice(0, 80)}" is too short. Write two full sentences (at least ${VERDICT_MIN_WORDS} words) in your own voice about this idea's own features, and say whether you are in or out.`;
+    const suggestion = (e.suggestion ?? "").trim();
+    if (words(suggestion) < SUGGESTION_MIN_WORDS) return `Option ${e.option}: the suggestion "${suggestion.slice(0, 80)}" is too short. Name one concrete change to the product (a part, a price, a material, a feature to add, cut or swap) that would raise your lowest score by 2 or more, in one sentence starting with a verb.`;
     if (!e.question.trim().endsWith("?")) return `Option ${e.option}: the question "${e.question.trim().slice(0, 80)}" is not a question. Ask one tough question the seller must answer, ending with a question mark.`;
     const index = novelty[e.option - 1];
     if (contrarian && typeof index === "number" && index <= GENERIC_INDEX && e.generic_penalty === 0) return `Option ${e.option} has a measured novelty index of ${Math.round(index)} of 100, inside the baseline cluster (${GENERIC_INDEX} or below), but your generic_penalty is 0. Take points off: about 6 to 10 for an idea this close to the obvious answer, and name the existing product it resembles.`;
@@ -119,6 +123,7 @@ export function toEvaluations(sharkId: string, reply: SharkReply, optionIds: str
       stance: e.stance,
       verdict: said(e.verdict),
       question: said(e.question),
+      ...((e.suggestion ?? "").trim() ? { suggestion: said(e.suggestion!) } : {}),
     }));
 }
 
@@ -244,6 +249,7 @@ export function upgradePanel(panel: PanelState, novelty: MeasuredNovelty): Panel
     stance: e.stance,
     verdict: e.verdict,
     question: e.question,
+    ...(e.suggestion ? { suggestion: e.suggestion } : {}),
   }));
   const ranking = rankPanel(evaluations, panel.option_ids);
   const top = ranking[0]?.idea_id ?? panel.recommendation.idea_id;

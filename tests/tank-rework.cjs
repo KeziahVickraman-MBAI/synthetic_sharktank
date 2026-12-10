@@ -82,3 +82,41 @@ test('notes are trimmed and the source must be known', () => {
   assert.equal(R.cleanNote(42), '');
   assert.ok(R.isReworkFrom('sharks') && !R.isReworkFrom('plan'));
 });
+
+test('each Shark suggests a change; the ticked ones go into the rework and the unticked are left out', () => {
+  const { s, panel, idea } = judged();
+  const mine = panel.evaluations.filter((e) => e.idea_id === idea.id);
+  const stored = s.panel.evaluations.filter((e) => e.idea_id === idea.id);
+  const text = { parks: 'Put the one thing it does on the front of the box', bucks: 'Drop the monthly fee and run the model on the device', sparks: 'Swap the camera for a weight pad so nothing is photographed', snarks: 'Track three named items by weight instead of recognising everything' };
+  for (const e of stored) e.suggestion = text[e.shark_id];
+  const fb = R.sharkFeedback(s, idea);
+  assert.equal(fb.suggestions.length, mine.length);
+  for (const x of fb.suggestions) {
+    const e = mine.find((m) => m.shark_id === x.sharkId);
+    assert.equal(x.score, Math.min(...Object.values(e.scores)), 'each suggestion is for that Shark\'s lowest lens');
+    assert.equal(x.used, true);
+  }
+  assert.ok(fb.instruction.includes(text.bucks) && fb.instruction.includes(text.snarks));
+  assert.ok(!fb.points.some((p) => /^Open question/.test(p)), 'the list shows the suggestions instead of the questions');
+
+  const some = R.sharkFeedback(s, idea, ['bucks']);
+  assert.equal(some.suggestions.find((x) => x.sharkId === 'bucks').used, false);
+  assert.ok(!some.instruction.includes(text.bucks), 'an unticked suggestion is left out');
+  assert.ok(some.instruction.includes(text.snarks));
+});
+
+test('the sample Sharks suggest a concrete change for their lowest lens, and the reply passes the checks', () => {
+  const { demoSharkReply } = require('../src/lib/tank/demo/panel.ts');
+  const { checkSharkReply, panelOptions, SUGGESTION_MIN_WORDS } = require('../src/lib/tank/panel.ts');
+  const s = fixtureSession('test');
+  const { options } = panelOptions(s, true);
+  const byIdea = options.map(() => []);
+  for (const shark of ['parks', 'bucks', 'sparks', 'snarks']) {
+    const reply = demoSharkReply(s, shark, options);
+    reply.evaluations.forEach((e, k) => byIdea[k].push(e.suggestion));
+    for (const e of reply.evaluations) assert.ok(e.suggestion.split(/\s+/).length >= SUGGESTION_MIN_WORDS, `${shark}: ${e.suggestion}`);
+    const novelty = options.map((i) => s.novelty?.points[i.id]?.index ?? null);
+    assert.equal(checkSharkReply(reply, options.length, shark === 'snarks', shark === 'snarks' ? novelty : []), null, shark);
+  }
+  byIdea.forEach((list, k) => assert.equal(new Set(list).size, list.length, `no two Sharks suggest the same change for ${options[k].name}`));
+});

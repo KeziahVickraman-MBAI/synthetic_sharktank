@@ -1,5 +1,5 @@
 // POST /api/tank/rework -> the updated TankSession. The rework loop (src/lib/tank/rework.ts):
-//   { id, ideaId, from: "prototype" | "sharks", note? }
+//   { id, ideaId, from: "prototype" | "sharks", note?, skip? }   skip: Sharks whose suggestion to leave out
 // turns the feedback an idea got at that checkpoint (its design scores, or the Sharks' verdicts)
 // into its next version. The new version takes the idea's place and stays kept; the 3D model is
 // rebuilt and novelty measured again by the page; the old version is kept with its scores.
@@ -26,7 +26,8 @@ export async function POST(req: NextRequest) {
     if (!idea) throw new UserError("That idea could not be found. Reload the page and try again.");
     if (idea.set !== "platform") throw new UserError("The obvious answer is the yardstick, so it stays as it is. Rework one of your ideas.");
 
-    const feedback = body.from === "prototype" ? designFeedback(idea) : sharkFeedback(s, idea);
+    const skip = Array.isArray(body.skip) ? body.skip.filter((x): x is string => typeof x === "string").slice(0, 8) : [];
+    const feedback = body.from === "prototype" ? designFeedback(idea) : sharkFeedback(s, idea, skip);
     if (!feedback) throw new UserError(body.from === "prototype" ? "Score this design first: the rework is built from its design scores." : "The Sharks have not judged this version of the idea. Judge it first.");
     const note = cleanNote(body.note);
     const instruction = note ? `${feedback.instruction} The person adds: "${note}".` : feedback.instruction;
@@ -50,10 +51,12 @@ export async function POST(req: NextRequest) {
       demo: () => sampleAugment(idea, note ? `${feedback.step}, and ${note}` : feedback.step, taken),
       meta: { idea: idea.id, from: feedback.from, scores: feedback.scores },
     });
+    // The suggestions this version applied, so the version history and Your choices show them.
+    const applied = (feedback.suggestions ?? []).filter((x) => x.used).map((x) => `Applied ${x.shark}'s suggestion: ${x.text}.`);
     return mutateTank(id, (now) => {
       const done = applyAugment(now, {
         ideaId: idea.id,
-        instruction: note ? `${feedback.points.join(" ")} You added: ${note}` : feedback.points.join(" "),
+        instruction: [...feedback.points, ...applied, ...(note ? [`You added: ${note}`] : [])].join(" "),
         reply: res.data,
         provider,
         model: res.model,

@@ -358,6 +358,70 @@ export function sampleReading(s: TankSession, options: Idea[]): SampleReading {
 }
 
 /** One Shark's scripted reply for the options, in the shape the model is asked for. */
+// ---------- the suggestion: what would raise a Shark's lowest score ----------
+
+/** The fix for each rule that costs points, in the product's own terms. `k`: the Shark's place in the roster, for rules several Sharks share. */
+const SUGGEST_FIX: Partial<Record<RuleFeature, (r: IdeaReading, label: string, k: number) => string>> = {
+  needs_explaining: (r) => `Cut ${r.name} down to the one thing a shopper can see it do in ten seconds, and put that sentence on the front of the box.`,
+  nice_to_have: (r) => `Tie ${r.name} to one problem the household has every day, and drop every feature that does not serve it.`,
+  replaces_conversation: (r) => `Make ${r.name} start a conversation instead of replacing one, for example a nudge to call rather than a message instead of the call.`,
+  pricey: (r) => `Take out the most expensive part of ${r.name}${r.part ? `, starting with the ${r.part},` : ""} so it can sell at an impulse price.`,
+  installation: (r) => `Make ${r.name} work straight out of the box: freestanding or stick-on, with no wiring, drilling or fitting.`,
+  one_time_purchase: (r) => `Give ${r.name} something the buyer comes back for, such as refills or swappable covers sold on the same shelf.`,
+  subscription: (r) => `Drop the monthly fee for ${r.name}: run the AI on the device, or include the first year in the price.`,
+  cloud_no_fee: (r) => `Run the model on the device so each ${r.name} sold stops costing money once it leaves the store.`,
+  thin_margin: (r) => `Cut the parts list of ${r.name} to the one sensor that matters, so the shelf price is at least four times the parts.`,
+  parts_heavy: (r) => `Strip ${r.name} back to one sensor and one output from off-the-shelf parts, and leave the rest for version two.`,
+  capital_heavy: (r) => `Replace the moving parts in ${r.name} with a fixed design that needs no custom tooling for the first batch.`,
+  safety_claim: (r) => `Drop the safety promise and make ${r.name} a helper that reminds, so it never has to guarantee ${r.claim ?? "the outcome"}.`,
+  prevention_sell: (r) => `Sell ${r.name} on something it gives the household every day, not on the rare thing it prevents.`,
+  trust_ask: (r) => `Keep everything ${r.name} picks up on the device, with a physical switch that visibly turns the sensing off.`,
+  hard_recognition: (r) => `Have ${r.name} recognise one thing well in one place, and say exactly what on the box.`,
+  cloud_camera: (r) => `Swap the camera in ${r.name} for a simpler sensor, such as weight or motion, so no picture ever leaves the home.`,
+  battery_sensing: (r) => `Power ${r.name} from the mains, or make one charge last a year, so a flat battery never ends the demonstration.`,
+  patent_defence: (r) => `Build the defence of ${r.name} around one named buyer and the brand, not a patent.`,
+  generic: (r, label, k) =>
+    [
+      `Give ${r.name} one feature no ${label} has, and make it visible in the shape of the object, not only in an app.`,
+      `Find the one part of ${r.name} that a ${label} maker would pay to license, and build the product around it.`,
+      `Give ${r.name} a reason to exist that a buyer can say in one sentence, which no ${label} on the shelf can claim.`,
+      `Throw out the ${label} and keep only the one thing ${r.name} does that nobody else does.`,
+    ][k % 4],
+  familiar_twist: (r, label) => `Make the ${r.part} the whole of ${r.name} instead of an extra on one more ${label}.`,
+};
+/** When no rule explains the low lens, the lens's own fix: one wording per Shark (roster order), so no two repeat each other. */
+const LENS_FIX: Record<LensId, ((r: IdeaReading) => string)[]> = {
+  desirability: [
+    (r) => `Show ${r.name} doing its one job on the shelf, lit up or moving, so a shopper gets it without reading the box.`,
+    (r) => `Name the one household ${r.name} is for and cut every feature that household would not pay for.`,
+    (r) => `Give ${r.name} one moment a buyer would tell a friend about, and design the object around that moment.`,
+    (r) => `Make ${r.name} solve a problem the buyer has every day instead of one they might have someday.`,
+  ],
+  viability: [
+    (r) => `Fit ${r.name} in a small box that a store can stack and show working, with nothing to install.`,
+    (r) => `Find a second sale in ${r.name}: a refill, an accessory, or a licence to a maker that already sells this kind of product.`,
+    (r) => `Price ${r.name} for one named buyer and drop the parts that buyer would not pay for.`,
+    (r) => `Cut ${r.name} to the parts that earn their cost, so the shelf price is at least four times the parts.`,
+  ],
+  feasibility: [
+    (r) => `Build the first ${r.name} from parts a shopper already recognises, so the demonstration cannot fail.`,
+    (r) => `Build the first ${r.name} from off-the-shelf parts only, so a factory can quote it this month.`,
+    (r) => `Drop the hardest feature of ${r.name} until a prototype in a real home has proved it.`,
+    (r) => `Have ${r.name} do one thing it can prove in a week of real use, and leave the rest for version two.`,
+  ],
+};
+
+/** One Shark's suggestion for one idea: the fix for the rule that cost its lowest lens the most. */
+export function suggestionFor(sharkId: string, j: Pick<SharkJudgement, "scores" | "fired">, r: IdeaReading, label: string): string {
+  const k = Math.max(0, SHARK_ORDER.indexOf(sharkId));
+  const order = [...LENS_IDS].sort((a, b) => j.scores[a] - j.scores[b]);
+  for (const lens of order.filter((l) => j.scores[l] === j.scores[order[0]])) {
+    const worst = j.fired.filter((x) => x.lens === lens && x.effect < 0 && SUGGEST_FIX[x.feature]).sort((a, b) => a.effect - b.effect)[0];
+    if (worst) return SUGGEST_FIX[worst.feature]!(r, label, k);
+  }
+  return LENS_FIX[order[0]][k % LENS_FIX[order[0]].length](r);
+}
+
 export function demoSharkReply(s: TankSession, sharkId: string, options: Idea[]): SharkReply {
   const { readings, judged, cites, label: clusterName } = sampleReading(s, options);
   const id = SHARK_ORDER.includes(sharkId) ? sharkId : "parks";
@@ -390,6 +454,7 @@ export function demoSharkReply(s: TankSession, sharkId: string, options: Idea[])
         stance,
         verdict: verdictOf(id, { r, label, j, cite, penalty, pick }, stance),
         question: questionFor(id, j, cite, `${id}:${r.name}`),
+        suggestion: suggestionFor(id, j, r, label),
       };
       return { option: k + 1, ...e };
     }),

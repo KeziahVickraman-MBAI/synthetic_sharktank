@@ -2,8 +2,14 @@
 
 Four cartoon Sharks judge the ideas the owner kept: Parks (e-commerce and retail), Bucks (money),
 Sparks (marketing, brand and people) and Snarks (the Contrarian). Each scores every idea 1 to 10 on
-desirability, viability and feasibility (30 in all), says in or out, writes a verdict and asks one
-tough question. Snarks also takes up to 10 points off anything close to the obvious answer.
+desirability, viability and feasibility (30 in all), says in or out, writes a verdict, asks one
+tough question and suggests the one change that would raise its lowest score. Snarks also takes up
+to 10 points off anything close to the obvious answer.
+
+The scale is strict on purpose: each lens starts at 5 or 6 and each Shark's home lens is pushed to 4
+or below, or 8 or above, so an ordinary idea lands near 18 of 30. Ideas climb by being reworked:
+"Improve" on the Sharks screen turns the verdicts and the suggestions the person ticks into the next
+version (`src/lib/tank/rework.ts`), which gets a new 3D model on Prototype and is judged again.
 
 Each Shark's judging style is modelled on the public investing record of a real investor:
 
@@ -68,7 +74,8 @@ On a live run (`src/lib/tank/panelServer.ts`), each Shark's prompt gets a **"You
   up to 3 for shared words; summed over the ideas;
 - its usual tough questions.
 
-The prompt is `prompts/tank_shark.v2.1.md` (2.0 is kept unchanged). It puts the record directly
+The prompt is `prompts/tank_shark.v2.2.md` (2.0 and 2.1 are kept unchanged; 2.2 adds the suggestion
+and changes nothing about the scores). It puts the record directly
 before the judging steps: apply the rules, be decisive on the home lens, cite at most one case per
 verdict and only when it truly applies, write two sentences of at least 15 words, end the question
 with a question mark, and speak only as the cartoon. It ends with one worked example per Shark on a
@@ -81,6 +88,8 @@ fictional product ("Fridge Whisper"), marked as an example.
 - an option is missing, repeated or out of range, or a score is not a whole number from 1 to 10;
 - a verdict is under two sentences or 15 words ("accept" is rejected);
 - a question does not end with a question mark;
+- a suggestion is under 6 words (it must name one concrete change: a part, price, material or
+  feature to add, cut or swap);
 - the Contrarian gives a penalty of 0 to an option whose measured novelty index is 35 or below (the
   feedback tells it the index).
 
@@ -102,6 +111,9 @@ sample panel shows how the real one is meant to behave.
    to an existing maker, and Doc Slip has that too."). For one idea, no two Sharks cite the same
    product.
 6. The tough question is the Shark's question pattern closest to the rules that fired.
+7. The suggestion fixes the rule that cost the Shark's lowest lens the most (`suggestionFor`: a
+   monthly fee becomes "drop the monthly fee", a camera with a cloud becomes a simpler sensor); with
+   no such rule, the lens's own fix.
 
 On the fixture session (`POST /api/tank/session {"fixture": true}` then
 `POST /api/tank/panel {"id": …, "action": "run", "force": true, "judge": "sample"}`), the panel ranks

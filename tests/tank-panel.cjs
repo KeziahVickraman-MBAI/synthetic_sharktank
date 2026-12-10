@@ -553,13 +553,16 @@ test('the sample Sharks differ for their own reasons, cite their own cases, and 
 });
 
 test('a lazy reply goes back once: short verdicts, questions without a question mark, and no penalty on a generic option', () => {
-  const good = { option: 1, desirability: 7, desirability_why: 'd', viability: 6, viability_why: 'v', feasibility: 5, feasibility_why: 'f', generic_penalty: 0, stance: 'in', verdict: 'It shows what it does in seconds on a counter. I would put money behind a first batch, so I am in.', question: 'What does one unit cost to land?' };
+  const good = { option: 1, desirability: 7, desirability_why: 'd', viability: 6, viability_why: 'v', feasibility: 5, feasibility_why: 'f', generic_penalty: 0, stance: 'in', verdict: 'It shows what it does in seconds on a counter. I would put money behind a first batch, so I am in.', question: 'What does one unit cost to land?', suggestion: 'Drop the monthly fee and run the model on the device instead.' };
   const reply = (patch) => ({ evaluations: [{ ...good, ...patch }] });
   assert.equal(checkSharkReply(reply({}), 1, false), null);
   assert.match(checkSharkReply(reply({ verdict: 'accept' }), 1, false), /too short.*two full sentences/);
   assert.match(checkSharkReply(reply({ verdict: 'Offers a robust and reliable solution for every household in the target market today.' }), 1, false), /too short/, 'one sentence is not enough');
   assert.match(checkSharkReply(reply({ verdict: 'Good idea. I am in.' }), 1, false), new RegExp(`at least ${VERDICT_MIN_WORDS} words`));
   assert.match(checkSharkReply(reply({ question: 'is this a practical and scalable solution' }), 1, false), /question mark/);
+  // A suggestion names one concrete change, so "Do research" is sent back.
+  assert.match(checkSharkReply(reply({ suggestion: 'Do more research.' }), 1, false), /suggestion .* too short.*concrete change/);
+  assert.match(checkSharkReply(reply({ suggestion: '' }), 1, false), /suggestion/);
   // The Contrarian may not take nothing off an option inside the baseline cluster; the feedback gives the index.
   assert.match(checkSharkReply(reply({}), 1, true, [20]), /novelty index of 20 of 100/);
   assert.equal(checkSharkReply(reply({ generic_penalty: 8 }), 1, true, [20]), null);
@@ -568,12 +571,12 @@ test('a lazy reply goes back once: short verdicts, questions without a question 
   assert.equal(checkSharkReply(reply({}), 1, false, [20]), null, 'only the Contrarian');
 });
 
-test('the live prompt v2.1 carries the record next to the judging steps and worked examples', () => {
+test('the live prompt v2.2 carries the record next to the judging steps, worked examples and the suggestion', () => {
   // The loader picks the highest version unless prompts/active.json pins one (src/lib/prompts.ts).
   const versions = fs.readdirSync('prompts').map((f) => f.match(/^tank_shark\.v(\d+\.\d+)\.md$/)?.[1]).filter(Boolean).sort((x, y) => Number(x.split('.')[0]) - Number(y.split('.')[0]) || Number(x.split('.')[1]) - Number(y.split('.')[1]));
-  assert.equal(versions[versions.length - 1], '2.1');
+  assert.equal(versions[versions.length - 1], '2.2');
   assert.ok(!JSON.parse(fs.readFileSync('prompts/active.json', 'utf8')).tank_shark, 'not pinned to an older version');
-  const raw = fs.readFileSync('prompts/tank_shark.v2.1.md', 'utf8');
+  const raw = fs.readFileSync('prompts/tank_shark.v2.2.md', 'utf8');
   const p = { system: raw.split('=== USER ===')[0] };
   const render = (t, vars) => t.replace(/\{\{(\w+)\}\}/g, (_, k) => {
     assert.ok(k in vars, `{{${k}}} is provided by panelServer`);
@@ -584,6 +587,10 @@ test('the live prompt v2.1 carries the record next to the judging steps and work
   assert.match(p.system, /at most one case per verdict/);
   assert.match(p.system, /WORKED EXAMPLES/);
   for (const n of ['Parks', 'Bucks', 'Sparks', 'Snarks']) assert.ok(p.system.includes(`- ${n} (example`), n);
+  // 2.2: each Shark suggests the one change that would raise its lowest score, and each example shows one.
+  assert.match(p.system, /8\. Suggestion: the one change to THIS product that would raise your lowest score/);
+  assert.equal((p.system.match(/Suggestion: "/g) ?? []).length, 4);
+  assert.ok(fs.readFileSync('prompts/tank_shark.v2.1.md', 'utf8').includes('version: 2.1'), '2.1 is kept');
   const vars = { shark_name: 'Snarks', shark_role: 'Contrarian Shark', modelled_on: 'Mark Cuban', persona: personaText('snarks'), record: recordText('snarks', []), home_lenses: 'Feasibility', penalty_rule: 'x', frameworks: frameworksText(), brief: 'b', options: 'o', count: '1', evidence: '' };
   assert.ok(render(p.system, vars).includes('YOUR RECORD'));
   assert.ok(fs.readFileSync('prompts/tank_shark.v2.0.md', 'utf8').includes('version: 2.0'), 'the old version is kept');

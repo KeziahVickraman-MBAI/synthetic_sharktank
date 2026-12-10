@@ -1,14 +1,16 @@
 "use client";
 // The rework loop on screen (src/lib/tank/rework.ts):
-// - ReworkBox: the most useful feedback first (the rest behind "Show all feedback"), an optional
-//   note, a plain sentence on what happens, and "Rework into version n".
+// - ReworkBox: the most useful feedback first (the rest behind "Show all feedback"), the Sharks'
+//   suggestions to tick (all ticked to start; the unticked ones are left out), an optional note, a
+//   plain sentence on what happens, and "Rework into version n".
 // - VersionTrail: every version of an idea under a "Version history" disclosure, with the design
 //   scores and the Sharks' scores each is known to have had. A change between two versions is shown
 //   only when both have the same kind of result (src/lib/tank/prototypeSummary.ts).
 import { useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, Minus, RefreshCcw, Repeat2 } from "lucide-react";
 import { designScores, measureWords, sharksStatus, trailRows, type Measure } from "@/lib/tank/prototypeSummary";
-import { REWORK_LABEL, versionOf, type Feedback, type ReworkFrom } from "@/lib/tank/rework";
+import { lensLabel } from "@/lib/tank/panel";
+import { REWORK_LABEL, versionOf, type Feedback, type ReworkFrom, type SharkSuggestion } from "@/lib/tank/rework";
 import type { Idea, TankSession } from "@/lib/tank/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -23,6 +25,40 @@ function leadPoints(points: string[]): { lead: string[]; rest: string[] } {
   const suggested = points.findIndex((p, k) => k > 0 && /^Suggested change:/.test(p));
   const lead = [points[0], ...(suggested > 0 ? [points[suggested]] : [])].filter(Boolean);
   return { lead, rest: points.filter((p) => !lead.includes(p)) };
+}
+
+/** Each Shark's suggested change, ticked to go into the next version. */
+function Suggestions({ id, items, skip, onToggle, disabled }: { id: string; items: SharkSuggestion[]; skip: string[]; onToggle: (sharkId: string) => void; disabled: boolean }) {
+  const used = items.filter((x) => !skip.includes(x.sharkId)).length;
+  return (
+    <fieldset className="mt-4">
+      <legend className="text-sm font-medium text-foam">
+        What the Sharks suggest changing{" "}
+        <span className="font-normal text-mist">
+          ({used} of {items.length} will go into the next version)
+        </span>
+      </legend>
+      <ul className="mt-2 space-y-2">
+        {items.map((x) => {
+          const box = `${id}-s-${x.sharkId}`;
+          return (
+            <li key={x.sharkId}>
+              <label htmlFor={box} className="flex cursor-pointer gap-3 rounded-lg bg-navy/70 p-3 text-sm">
+                <input id={box} type="checkbox" className="mt-0.5 size-4 shrink-0 accent-cyan" checked={!skip.includes(x.sharkId)} onChange={() => onToggle(x.sharkId)} disabled={disabled} />
+                <span className="min-w-0">
+                  <span className="font-medium text-foam">{x.shark}</span>{" "}
+                  <span className="text-mist">
+                    to raise {lensLabel(x.lens).toLowerCase()} (<span className="dt-num">{x.score}</span>/10)
+                  </span>
+                  <span className="mt-0.5 block text-mist-hi">{x.text}.</span>
+                </span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    </fieldset>
+  );
 }
 
 function Points({ points }: { points: string[] }) {
@@ -60,6 +96,9 @@ export function ReworkBox({
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [all, setAll] = useState(false);
+  // The Sharks whose suggestion the person unticked.
+  const [skip, setSkip] = useState<string[]>([]);
+  const toggle = (sharkId: string) => setSkip((v) => (v.includes(sharkId) ? v.filter((x) => x !== sharkId) : [...v, sharkId]));
   const working = busy(reworkKey(idea.id));
   const other = busyKeys.some((k) => k.startsWith("rework:") && k !== reworkKey(idea.id));
   const now = versionOf(idea);
@@ -70,7 +109,7 @@ export function ReworkBox({
   const go = async () => {
     setError(null);
     try {
-      await call("rework", { ideaId: idea.id, from, note }, { key: reworkKey(idea.id), quiet: true });
+      await call("rework", { ideaId: idea.id, from, note, skip }, { key: reworkKey(idea.id), quiet: true });
       setNote("");
       onDone?.();
     } catch (e) {
@@ -104,6 +143,7 @@ export function ReworkBox({
               )}
             </>
           )}
+          {feedback.suggestions?.length ? <Suggestions id={id} items={feedback.suggestions} skip={skip} onToggle={toggle} disabled={working} /> : null}
           <Label htmlFor={id} className="mt-4 block text-sm">
             Your own direction <span className="font-normal text-mist">(optional)</span>
           </Label>
