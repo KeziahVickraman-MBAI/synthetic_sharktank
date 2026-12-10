@@ -259,7 +259,8 @@ export default function Workbench({
 
   return (
     // One column beside the viewer, in tabs, so everything about the model is in reach without scrolling.
-    <div className="min-w-0 lg:col-start-3 lg:row-start-1">
+    // Under the viewer on a laptop; beside it from 1440px.
+    <div id="model-tools" className="min-w-0 scroll-mt-28 lg:col-start-2 lg:row-start-2 min-[90rem]:col-start-3 min-[90rem]:row-start-1">
       {dims}
       <Tabs value={tab} onValueChange={(v) => onTab(v as WorkbenchTab)}>
         <TabsList aria-label="About this model" className="gap-0">

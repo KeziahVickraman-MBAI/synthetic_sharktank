@@ -243,6 +243,9 @@ export default function StudioScreen() {
     setScoresFor(id);
     setTab("scores");
     setReplay((n) => n + 1);
+    // Below 1440px the tools sit under the viewer: bring the scores into view.
+    const tools = document.getElementById("model-tools");
+    if (tools && tools.getBoundingClientRect().top > window.innerHeight * 0.6) tools.scrollIntoView({ block: "start" });
   };
   const build = (idea: Idea) => call("cad", { action: "generate", ideaId: idea.id }, { key: `cad:${idea.id}` }).catch(() => {});
 
@@ -266,7 +269,8 @@ export default function StudioScreen() {
         </Panel>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[200px_minmax(0,1fr)_340px] lg:items-start lg:gap-6">
+      {/* Two columns on a laptop (the tools go under the viewer), three from 1440px, roomier on a big screen or projector. */}
+      <div className="grid gap-4 lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-x-8 lg:gap-y-6 xl:grid-cols-[220px_minmax(0,1fr)] min-[90rem]:grid-cols-[220px_minmax(0,1fr)_360px] 2xl:grid-cols-[240px_minmax(0,1fr)_400px] 2xl:gap-x-10">
         {/* ---------- left: what can be prototyped (a select on narrow screens) ---------- */}
         <nav aria-label="Ideas to prototype" className="min-w-0 space-y-3 lg:row-span-2 lg:space-y-5">
           <Link href={`/tank/${session.id}/generate`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-medium text-mist transition-colors hover:text-foam">
@@ -294,21 +298,19 @@ export default function StudioScreen() {
         <div className="min-w-0 lg:col-start-2 lg:row-start-1">
           {selected ? (
             <>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
                   <h2 className="text-xl text-foam">
                     {selected.name} <span className="dt-num text-mist">· v{versionOf(selected)}</span>
                   </h2>
-                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mist">
-                    <span>{selected.set === "baseline" ? "What any AI suggests" : "Your idea"}</span>
-                    {shown && <span className="dt-num">{sizeText(shown)}</span>}
-                  </p>
+                  <span className="text-sm text-mist">{selected.set === "baseline" ? "What any AI suggests" : "Your idea"}</span>
+                  {shown && <span className="dt-num text-sm text-mist">{sizeText(shown)}</span>}
                 </div>
                 <Button size="sm" onClick={() => act("shortlist", { ideaId: selected.id, on: !selected.shortlisted }).catch(() => {})} disabled={busy("shortlist") || (!selected.shortlisted && full)} title={!selected.shortlisted && full ? `You can keep ${MAX_SHORTLIST} ideas. Take one out first.` : undefined}>
                   {selected.shortlisted ? "Kept" : "Keep"}
                 </Button>
               </div>
-              <p className="mt-1 line-clamp-2 text-sm text-mist" title={selected.pitch}>
+              <p className="mt-1 line-clamp-2 max-w-[72ch] text-sm text-mist-hi" title={selected.pitch}>
                 {selected.pitch}
               </p>
               <ReadinessSummary idea={selected} session={session} report={shown} building={working} scoring={scoring} dirty={dirty && !!model} />
@@ -316,7 +318,7 @@ export default function StudioScreen() {
               {model?.hash || liveBytes ? (
                 <>
                   <Viewer
-                    className="mt-3 h-[420px] sm:h-[500px] lg:h-[calc(100vh-445px)] lg:max-h-[680px] lg:min-h-[380px]"
+                    className="mt-4 h-[420px] sm:h-[500px] lg:h-[clamp(440px,calc(100dvh-230px),820px)]"
                     fitKey={selected.id}
                     highlight={highlight}
                     look={showing}

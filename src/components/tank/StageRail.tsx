@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { stageWidth } from "./stageWidth";
 import { Check, Lock, X } from "lucide-react";
 import { STAGES, isStageId, lockReason, stagePath, stageStates } from "@/lib/tank/flow";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,7 @@ export default function StageRail() {
   const working = busyKeys.length > 0;
   const segment = usePathname().split("/")[3] ?? "";
   const current = isStageId(segment) ? segment : null;
+  const width = stageWidth(segment);
   const states = stageStates(session);
   const live = status?.live_count ?? 0;
 
@@ -27,7 +29,7 @@ export default function StageRail() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-abyss">
-      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-6 pt-3 lg:px-8">
+      <div className={`mx-auto flex ${width} items-center justify-between gap-4 px-6 pt-3 lg:px-8`}>
         <Link href="/" className="flex min-h-11 items-center gap-2.5 text-foam">
           <FinMark className="size-6" />
           <span className="text-[17px] font-semibold tracking-tight">Synthetic Shark Tank</span>
@@ -60,7 +62,7 @@ export default function StageRail() {
         </div>
       </div>
 
-      <nav aria-label="Stages" className="mx-auto max-w-[1200px] overflow-x-auto px-4 lg:px-6">
+      <nav aria-label="Stages" className={`mx-auto ${width} overflow-x-auto px-4 lg:px-6`}>
         <ol className="flex min-w-max gap-1">
           {STAGES.map((st) => {
             const state = states[st.id];
@@ -95,7 +97,7 @@ export default function StageRail() {
 
       {error && (
         <div role="alert" className="border-t border-coral/40 bg-coral-soft">
-          <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-6 py-2 text-sm text-foam lg:px-8">
+          <div className={`mx-auto flex ${width} items-center justify-between gap-4 px-6 py-2 text-sm text-foam lg:px-8`}>
             <span>{error}</span>
             <button onClick={clearError} className="grid size-9 shrink-0 place-items-center rounded-lg text-mist-hi hover:bg-ocean hover:text-foam" aria-label="Dismiss">
               <X className="size-4" aria-hidden />
