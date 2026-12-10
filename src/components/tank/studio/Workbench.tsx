@@ -1,10 +1,14 @@
 "use client";
-// The column beside the viewer for one built model, in tabs: the sliders (with a live preview),
-// the parts, the printability report in words with "refine", and the downloads.
+// The column beside the viewer for one built model, in tabs: the design scores, the parts, the
+// printability report in words with "refine", and the downloads. The sliders (with a live
+// preview) open as a popup over the viewer: "Adjust the design dimensions" (rendered into
+// `dimsHost`, a spot inside the viewer, so the slider state stays here with the rest).
 // The parent gives this component a new `key` whenever the saved model changes, so its state
 // (the slider positions) always starts from what is saved.
 import { useEffect, useRef, useState } from "react";
-import { Check, Download, TriangleAlert, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Check, Download, SlidersHorizontal, TriangleAlert, X } from "lucide-react";
 import { clampValues, defaultValues, fmt } from "@/lib/tank/shape";
 import { providerInfo, type CadBuild, type Idea, type Model3D, type PrintReport, type TankSession } from "@/lib/tank/types";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Label, Textarea } from "@/components/ui/input";
 import { Panel, PanelLabel } from "@/components/ui/panel";
 import { Slider } from "@/components/ui/slider";
+import { EASE } from "@/components/ui/motion";
 import { Ping } from "@/components/ui/sonar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTank } from "../TankProvider";
@@ -58,8 +63,42 @@ export function PrintabilityChecks({ report }: { report: PrintReport }) {
   );
 }
 
-export default function Workbench({ idea, model, session, engine, preview, onPreview, onEngine, parts }: { idea: Idea; model: Model3D; session: TankSession; engine: boolean | null; preview: CadBuild | null; parts?: React.ReactNode; onPreview: (build: CadBuild | null, values?: Record<string, number>) => void; onEngine: (on: boolean) => void }) {
+export type WorkbenchTab = "scores" | "parts" | "print" | "files";
+
+export default function Workbench({
+  idea,
+  model,
+  session,
+  engine,
+  preview,
+  onPreview,
+  onEngine,
+  parts,
+  scores,
+  tab,
+  onTab,
+  dimsHost,
+  dimsOpen,
+  onDimsOpen,
+}: {
+  idea: Idea;
+  model: Model3D;
+  session: TankSession;
+  engine: boolean | null;
+  preview: CadBuild | null;
+  parts?: React.ReactNode;
+  scores?: React.ReactNode;
+  onPreview: (build: CadBuild | null, values?: Record<string, number>) => void;
+  onEngine: (on: boolean) => void;
+  tab: WorkbenchTab;
+  onTab: (tab: WorkbenchTab) => void;
+  /** Where in the viewer the dimensions popup and its button go. */
+  dimsHost: HTMLElement | null;
+  dimsOpen: boolean;
+  onDimsOpen: (open: boolean) => void;
+}) {
   const { call, busy } = useTank();
+  const still = !!useReducedMotion();
   const program = model.program;
   const saved = clampValues(program, model.values);
   const [draft, setDraft] = useState(saved);
@@ -145,13 +184,79 @@ export default function Workbench({ idea, model, session, engine, preview, onPre
   const refineMessage = (lastRefine?.detail as { message?: string } | undefined)?.message;
   const atDefaults = sameValues(draft, defaultValues(program));
 
+
+  const dims = dimsHost
+    ? createPortal(
+        <>
+          <AnimatePresence>
+            {dimsOpen && (
+              <motion.section
+                key="dims"
+                aria-label="Adjust the design dimensions"
+                initial={still ? false : { opacity: 0, y: 16, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={still ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.97 }}
+                transition={{ duration: 0.25, ease: EASE }}
+                style={{ transformOrigin: "bottom left" }}
+                className="absolute bottom-14 left-2 z-20 max-h-[calc(100%-8rem)] w-[min(340px,calc(100%-16px))] overflow-y-auto rounded-xl border border-line bg-navy/95 p-4 shadow-lg backdrop-blur"
+              >
+                <button type="button" onClick={() => onDimsOpen(false)} aria-label="Close the dimensions" className="absolute top-2 right-2 grid size-8 place-items-center rounded-md text-mist hover:bg-ocean hover:text-foam">
+                  <X className="size-4" aria-hidden />
+                </button>
+                <PanelLabel>Dimensions</PanelLabel>
+                <p className="mt-2 text-sm text-mist">Move a slider and the model is rebuilt. Nothing is saved until you say so.</p>
+                <div className="mt-4 space-y-3">
+                  {program.params.map((p) => {
+                    const id = `dim-${idea.id}-${p.key}`;
+                    return (
+                      <div key={p.key} role="group" aria-labelledby={id}>
+                        <div className="flex items-baseline justify-between gap-3">
+                          <Label id={id} className="text-sm">
+                            {p.label}
+                          </Label>
+                          <span className="dt-num shrink-0 text-sm text-foam">
+                            {fmt(draft[p.key])}
+                            {!p.label.includes("%") && <span className="text-mist"> mm</span>}
+                          </span>
+                        </div>
+                        <Slider aria-label={p.label} min={p.min} max={p.max} step={p.step} value={[draft[p.key]]} onValueChange={([v]) => move(p.key, v)} disabled={off} />
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="mt-2 min-h-10 text-sm" role="status" aria-live="polite">
+                  {problem ? <span className="text-coral">{problem}</span> : building ? <span className="text-mist">Rebuilding the preview…</span> : dirty ? <span className="text-mist">This is a preview. It is not saved yet.</span> : <span className="text-mist">These dimensions are saved.</span>}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-3">
+                  <Button variant={dirty ? "primary" : "secondary"} onClick={save} disabled={!dirty || saving || building || !!problem || off}>
+                    {saving ? <Ping /> : null}
+                    Save these dimensions
+                  </Button>
+                  <Button variant="ghost" onClick={reset} disabled={atDefaults || off}>
+                    Reset
+                  </Button>
+                </div>
+              </motion.section>
+            )}
+          </AnimatePresence>
+          <Button size="sm" variant={dimsOpen ? "primary" : "secondary"} aria-expanded={dimsOpen} onClick={() => onDimsOpen(!dimsOpen)} className="absolute bottom-2 left-2">
+            <SlidersHorizontal aria-hidden />
+            {dimsOpen ? "Close dimensions" : "Adjust the design dimensions"}
+            {dirty && !dimsOpen && <span aria-label="unsaved changes" className="size-2 rounded-full bg-coral" />}
+          </Button>
+        </>,
+        dimsHost,
+      )
+    : null;
+
   return (
     // One column beside the viewer, in tabs, so everything about the model is in reach without scrolling.
     <div className="min-w-0 lg:col-start-3 lg:row-start-1">
-      <Tabs defaultValue="size">
+      {dims}
+      <Tabs value={tab} onValueChange={(v) => onTab(v as WorkbenchTab)}>
         <TabsList aria-label="About this model" className="gap-0">
-          <TabsTrigger value="size" className="px-3 text-sm">
-            Size
+          <TabsTrigger value="scores" className="px-3 text-sm">
+            Scores
           </TabsTrigger>
           <TabsTrigger value="parts" className="px-3 text-sm">
             Parts
@@ -164,42 +269,8 @@ export default function Workbench({ idea, model, session, engine, preview, onPre
             Files
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="size" className="pt-4">
-          <Panel tone="solid">
-          <PanelLabel>Dimensions</PanelLabel>
-          <p className="mt-2 text-sm text-mist">Move a slider and the model is rebuilt. Nothing is saved until you say so.</p>
-          <div className="mt-4 space-y-3">
-            {program.params.map((p) => {
-              const id = `dim-${idea.id}-${p.key}`;
-              return (
-                <div key={p.key} role="group" aria-labelledby={id}>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <Label id={id} className="text-sm">
-                      {p.label}
-                    </Label>
-                    <span className="dt-num shrink-0 text-sm text-foam">
-                      {fmt(draft[p.key])}
-                      {!p.label.includes("%") && <span className="text-mist"> mm</span>}
-                    </span>
-                  </div>
-                  <Slider aria-label={p.label} min={p.min} max={p.max} step={p.step} value={[draft[p.key]]} onValueChange={([v]) => move(p.key, v)} disabled={off} />
-                </div>
-              );
-            })}
-          </div>
-          <p className="mt-2 min-h-10 text-sm" role="status" aria-live="polite">
-            {problem ? <span className="text-coral">{problem}</span> : building ? <span className="text-mist">Rebuilding the preview…</span> : dirty ? <span className="text-mist">This is a preview. It is not saved yet.</span> : <span className="text-mist">These dimensions are saved.</span>}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-3">
-            <Button variant={dirty ? "primary" : "secondary"} onClick={save} disabled={!dirty || saving || building || !!problem || off}>
-              {saving ? <Ping /> : null}
-              Save these dimensions
-            </Button>
-            <Button variant="ghost" onClick={reset} disabled={atDefaults || off}>
-              Reset
-            </Button>
-          </div>
-          </Panel>
+        <TabsContent value="scores" className="pt-4">
+          {scores}
         </TabsContent>
         <TabsContent value="parts" className="pt-4">
           {parts}

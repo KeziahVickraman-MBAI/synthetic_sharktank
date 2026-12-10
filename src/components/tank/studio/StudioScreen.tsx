@@ -2,7 +2,8 @@
 // Stage 5, Prototype: pick an idea, see its 3D model, tweak the key dimensions with sliders,
 // read the printability report, download STL and OpenSCAD, and export the matched pair.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Check, TriangleAlert } from "lucide-react";
 import { api } from "@/lib/client";
 import { MAX_SHORTLIST, typicalBaseline } from "@/lib/tank/actions";
 import { demoProgram } from "@/lib/tank/demo/shapes";
@@ -19,12 +20,12 @@ import { StageHeader, StageNext } from "../StageHeader";
 import { useTank } from "../TankProvider";
 import { decodeBase64 } from "../three/meshes";
 import Viewer, { type ViewerLook } from "../three/Viewer";
-import DesignScores, { DesignScoresButton } from "./DesignScores";
+import DesignScores from "./DesignScores";
 import { sizeText } from "./files";
 import MatchedPair from "./MatchedPair";
 import PartsList from "./PartsList";
 import { PartCard, useParts, ViewToolbar } from "./ViewControls";
-import Workbench from "./Workbench";
+import Workbench, { type WorkbenchTab } from "./Workbench";
 
 /**
  * Is the Python engine up? Asks as soon as the page opens (the provider's check may be minutes old),
@@ -98,12 +99,13 @@ function ModelState({ idea, working }: { idea: Idea; working: boolean }) {
   return <span className={cn("text-xs", m?.error ? "text-coral" : "text-mist")}>{m?.error ? "Not built" : "No model yet"}</span>;
 }
 
-function IdeaGroup({ title, hint, ideas, selectedId, onSelect }: { title: string; hint?: string; ideas: Idea[]; selectedId: string | null; onSelect: (id: string) => void }) {
+function IdeaGroup({ title, count, hint, ideas, selectedId, onSelect }: { title: string; count?: string; hint?: string; ideas: Idea[]; selectedId: string | null; onSelect: (id: string) => void }) {
   const { session, busy } = useTank();
   if (!ideas.length && !hint) return null;
   return (
     <section>
       <PanelLabel>{title}</PanelLabel>
+      {count && <p className="mt-0.5 text-xs text-mist">{count}</p>}
       {ideas.length === 0 && <p className="mt-2 text-sm text-mist">{hint}</p>}
       <ul className="mt-3 flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
         {ideas.map((idea) => {
@@ -140,7 +142,11 @@ export default function StudioScreen() {
   const [spread, setSpread] = useState(0.7);
   const [regroup, setRegroup] = useState(0);
   const [picked, setPicked] = useState<{ key: string; index: number } | null>(null);
-  const [scoresFor, setScoresFor] = useState<string | null>(null); // the idea whose design scores are showing
+  const [scoresFor, setScoresFor] = useState<string | null>(null); // the idea whose design scores have been shown
+  const [replay, setReplay] = useState(0); // each click on the model plays the scores' animation again
+  const [tab, setTab] = useState<WorkbenchTab>("scores");
+  const [dimsOpen, setDimsOpen] = useState(false);
+  const [dimsHost, setDimsHost] = useState<HTMLDivElement | null>(null);
 
   const defaults = pairDefaults(session);
   const platform = ideaById(session, pick.platform) ?? defaults.platform;
@@ -194,6 +200,11 @@ export default function StudioScreen() {
   const activePart = lit && lit.key === modelKey ? lit.index : pickedPart;
   const highlight = model && activePart !== null ? { program: model.program, values: shownValues ?? values, index: activePart } : null;
   const showing = breakdown ? "product" : look;
+  const showScores = (id: string) => {
+    setScoresFor(id);
+    setTab("scores");
+    setReplay((n) => n + 1);
+  };
   const build = (idea: Idea) => call("cad", { action: "generate", ideaId: idea.id }, { key: `cad:${idea.id}` }).catch(() => {});
 
   return (
@@ -222,7 +233,11 @@ export default function StudioScreen() {
       <div className="grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)_340px] lg:items-start">
         {/* ---------- left: what can be prototyped ---------- */}
         <nav aria-label="Ideas to prototype" className="min-w-0 space-y-6 lg:row-span-2">
-          <IdeaGroup title={`Kept (${short.length} of ${MAX_SHORTLIST})`} hint="Nothing is kept yet. Keep an idea on the Ideas screen." ideas={short} selectedId={selected?.id ?? null} onSelect={setChosen} />
+          <Link href={`/tank/${session.id}/generate`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-medium text-mist transition-colors hover:text-foam">
+            <ArrowLeft className="size-4" aria-hidden />
+            Back to the ideas
+          </Link>
+          <IdeaGroup title="See your shortlisted designs come to life" count={`${short.length} of ${MAX_SHORTLIST} kept`} hint="Nothing is kept yet. Keep an idea on the Ideas screen." ideas={short} selectedId={selected?.id ?? null} onSelect={setChosen} />
           <IdeaGroup title="Other ideas" ideas={others} selectedId={selected?.id ?? null} onSelect={setChosen} />
           <IdeaGroup title="The obvious answer to print next to it" ideas={beside} selectedId={selected?.id ?? null} onSelect={setChosen} />
         </nav>
@@ -261,7 +276,7 @@ export default function StudioScreen() {
                     spread={spread}
                     regroup={regroup}
                     onPick={(index) => setPicked(index === null ? null : { key: modelKey, index })}
-                    onModelClick={model?.report ? () => setScoresFor(selected.id) : undefined}
+                    onModelClick={model?.report ? () => showScores(selected.id) : undefined}
                     models={[{ id: selected.id, hash: model?.hash, stl: liveBytes, tone: selected.set === "baseline" ? "baseline" : "platform" }]}
                     description={description}
                   >
@@ -284,10 +299,11 @@ export default function StudioScreen() {
                     problem={partsProblem ?? (parts && parts.pieces.length <= 1 ? "This model is one solid with no separate parts, so there is nothing to take apart." : null)}
                   />
                     {model && pickedPart !== null && <PartCard program={model.program} values={shownValues ?? values} part={pickedPart} onClose={() => setPicked(null)} />}
-                    {model?.report && (scoresFor === selected.id ? <DesignScores idea={selected} previewing={!!live} onClose={() => setScoresFor(null)} /> : <DesignScoresButton onClick={() => setScoresFor(selected.id)} />)}
+                    {/* the dimensions popup and its button are drawn here by the Workbench */}
+                    <div ref={setDimsHost} />
                   </Viewer>
                   <p className="mt-2 text-xs text-mist">
-                    Click the model for its usability, practicality and aesthetics scores. Drag to turn, scroll to zoom, right-drag to pan (arrow keys and + / - with the view in focus).{" "}
+                    Click the model for its usability, practicality and aesthetics scores; adjust its size with the button in the corner. Drag to turn, scroll to zoom, right-drag to pan (arrow keys and + / - with the view in focus).{" "}
                     {showing === "print" ? "The grid is a 220 mm print bed; the file prints as this one piece." : "Shown as the finished product; the file you download prints as one piece."}
                   </p>
                 </>
@@ -325,6 +341,12 @@ export default function StudioScreen() {
             preview={live}
             onPreview={(b, v) => setPreview(b ? { key: modelKey, build: b, values: v } : null)}
             onEngine={setEngine}
+            tab={tab}
+            onTab={setTab}
+            dimsHost={dimsHost}
+            dimsOpen={dimsOpen}
+            onDimsOpen={setDimsOpen}
+            scores={<DesignScores idea={selected} previewing={!!live} revealed={scoresFor === selected.id} onReveal={() => showScores(selected.id)} replay={replay} />}
             parts={<PartsList program={model.program} values={values} report={shown} active={activePart} onActive={(index) => setLit(index === null ? null : { key: modelKey, index })} />}
           />
         )}
