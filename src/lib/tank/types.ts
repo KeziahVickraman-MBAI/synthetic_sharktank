@@ -5,6 +5,7 @@
 import { z } from "zod";
 import type { Industry } from "../../../config/tank/industries";
 import type { OpenModelId } from "../../../config/tank/openModels";
+import type { DesignReview } from "./designReview";
 
 export const TANK_VERSION = 1 as const;
 
@@ -313,6 +314,8 @@ export interface Model3D {
   attempts: number; // model attempts used
   error: string | null; // why it could not be built (backend offline, invalid program)
   updated_at: string;
+  /** Usability, practicality and aesthetics scores (src/lib/tank/designReview.ts). Out of date when its hash differs. */
+  review?: DesignReview | null;
 }
 
 /** POST /api/tank/cad/build response. */

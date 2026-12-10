@@ -19,6 +19,7 @@ import { StageHeader, StageNext } from "../StageHeader";
 import { useTank } from "../TankProvider";
 import { decodeBase64 } from "../three/meshes";
 import Viewer, { type ViewerLook } from "../three/Viewer";
+import DesignScores, { DesignScoresButton } from "./DesignScores";
 import { sizeText } from "./files";
 import MatchedPair from "./MatchedPair";
 import PartsList from "./PartsList";
@@ -139,6 +140,7 @@ export default function StudioScreen() {
   const [spread, setSpread] = useState(0.7);
   const [regroup, setRegroup] = useState(0);
   const [picked, setPicked] = useState<{ key: string; index: number } | null>(null);
+  const [scoresFor, setScoresFor] = useState<string | null>(null); // the idea whose design scores are showing
 
   const defaults = pairDefaults(session);
   const platform = ideaById(session, pick.platform) ?? defaults.platform;
@@ -259,6 +261,7 @@ export default function StudioScreen() {
                     spread={spread}
                     regroup={regroup}
                     onPick={(index) => setPicked(index === null ? null : { key: modelKey, index })}
+                    onModelClick={model?.report ? () => setScoresFor(selected.id) : undefined}
                     models={[{ id: selected.id, hash: model?.hash, stl: liveBytes, tone: selected.set === "baseline" ? "baseline" : "platform" }]}
                     description={description}
                   >
@@ -281,9 +284,10 @@ export default function StudioScreen() {
                     problem={partsProblem ?? (parts && parts.pieces.length <= 1 ? "This model is one solid with no separate parts, so there is nothing to take apart." : null)}
                   />
                     {model && pickedPart !== null && <PartCard program={model.program} values={shownValues ?? values} part={pickedPart} onClose={() => setPicked(null)} />}
+                    {model?.report && (scoresFor === selected.id ? <DesignScores idea={selected} previewing={!!live} onClose={() => setScoresFor(null)} /> : <DesignScoresButton onClick={() => setScoresFor(selected.id)} />)}
                   </Viewer>
                   <p className="mt-2 text-xs text-mist">
-                    Drag to turn, scroll to zoom, right-drag to pan (arrow keys and + / - with the view in focus).{" "}
+                    Click the model for its usability, practicality and aesthetics scores. Drag to turn, scroll to zoom, right-drag to pan (arrow keys and + / - with the view in focus).{" "}
                     {showing === "print" ? "The grid is a 220 mm print bed; the file prints as this one piece." : "Shown as the finished product; the file you download prints as one piece."}
                   </p>
                 </>

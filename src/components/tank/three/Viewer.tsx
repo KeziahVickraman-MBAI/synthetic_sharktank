@@ -89,6 +89,7 @@ export default function Viewer({
   spread = 0.7,
   regroup = 0,
   onPick,
+  onModelClick,
   className,
   children,
 }: {
@@ -102,6 +103,8 @@ export default function Viewer({
   spread?: number;
   regroup?: number;
   onPick?: (part: number | null) => void;
+  /** A click (not a drag) that lands on the model itself, whole or taken apart. */
+  onModelClick?: () => void;
   className?: string;
   children?: ReactNode;
 }) {
@@ -110,11 +113,13 @@ export default function Viewer({
   const lastFit = useRef<string | null>(null);
   const labels = useRef(new Map<number, HTMLElement>());
   const pickRef = useRef(onPick);
+  const modelClickRef = useRef(onModelClick);
   const [problem, setProblem] = useState<string | null>(null);
   const tone: Tone = models[0]?.tone ?? "platform";
 
   useEffect(() => {
     pickRef.current = onPick;
+    modelClickRef.current = onModelClick;
   });
 
   useEffect(() => {
@@ -482,7 +487,12 @@ export default function Viewer({
       }
       const still = press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 4;
       press = null;
-      if (wasDrag?.moved || !still || !pickRef.current || !usingPieces()) return;
+      if (wasDrag?.moved || !still) return;
+      if (modelClickRef.current) {
+        aim(e);
+        if (ray.intersectObjects(usingPieces() ? pieces.children : meshes.children, true).length) modelClickRef.current();
+      }
+      if (!pickRef.current || !usingPieces()) return;
       const mesh = wasDrag?.mesh ?? pieceAt(e);
       pickRef.current(mesh ? (mesh.userData as PieceData).part : null);
     };

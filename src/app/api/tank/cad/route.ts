@@ -2,9 +2,10 @@
 //   { id, action: "generate", ideaId, force? }   write and build the idea's shape program
 //   { id, action: "refine", ideaId, note? }      improve it from the printability report
 //   { id, action: "set_values", ideaId, values } save slider values and rebuild
+//   { id, action: "review", ideaId, force? }     score the built model on usability, practicality and aesthetics
 import type { NextRequest } from "next/server";
 import { tankHandle, UserError } from "@/lib/tank/api";
-import { generateCad, refineCad, setCadValues } from "@/lib/tank/cad";
+import { generateCad, refineCad, reviewDesign, setCadValues } from "@/lib/tank/cad";
 
 export async function POST(req: NextRequest) {
   return tankHandle(async () => {
@@ -18,6 +19,8 @@ export async function POST(req: NextRequest) {
         return refineCad(body.id, body.ideaId, body.note);
       case "set_values":
         return setCadValues(body.id, body.ideaId, body.values);
+      case "review":
+        return reviewDesign(body.id, body.ideaId, body.force === true);
       default:
         throw new UserError(`Unknown action: ${String(body.action)}`);
     }

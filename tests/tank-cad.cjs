@@ -284,3 +284,44 @@ test('every generic device housing shows that it listens: a light, microphones a
   assert.ok(names.includes('microphone holes'));
   assert.ok(names.some((n) => /press button$/.test(n)) || names.includes('screen'));
 });
+
+// ---------- the design scores (usability, practicality, aesthetics) ----------
+const DR = require('../src/lib/tank/designReview.ts');
+const report = (over = {}) => ({ printable: true, watertight: true, components: 1, fits_bed: true, bbox_mm: [86, 54, 9], volume_cm3: 30, footprint_mm2: 4000, overhang_pct: 4, triangles: 1200, est_grams: 40, warnings: [], ...over });
+const reviewIdea = () => ({ ...EXAMPLE_PLATFORM.claude[0], id: 'i1', set: 'platform' });
+
+test('the design dimensions follow the criteria slide: three headline scores, two of them split', () => {
+  assert.deepEqual(DR.HEADLINE_KEYS, ['usability', 'practicality', 'aesthetics']);
+  assert.deepEqual(DR.DESIGN_DIMENSIONS.filter((d) => d.parent === 'practicality').map((d) => d.key), ['functionality', 'form']);
+  assert.deepEqual(DR.DESIGN_DIMENSIONS.filter((d) => d.parent === 'aesthetics').map((d) => d.key), ['feel']);
+});
+
+test('the scripted design estimate is valid, repeatable and follows the measured model', () => {
+  const idea = reviewIdea();
+  const program = { ...good(), parts: [part({ name: 'graphite card shell', shape: 'box', size: ['80', '50', '8'], round: '4' }), part({ name: 'record button', op: 'cut', size: ['8', '8', '2'] }), part({ name: 'mic holes', op: 'cut', size: ['1', '1', '3'], repeat: 6 })] };
+  const a = DR.estimateReview(idea, program, report());
+  assert.ok(DR.DesignReviewOutput.safeParse(a).success);
+  assert.deepEqual(DR.estimateReview(idea, program, report()), a);
+  for (const k of DR.DESIGN_KEYS) assert.ok(a[k].score >= 1 && a[k].score <= 10 && a[k].reason.length > 10, k);
+  assert.match(a.functionality.reason, /record button|mic holes/);
+  // A bare, unprintable block scores lower on form and functionality.
+  const bare = DR.estimateReview(idea, { ...good(), parts: [part({ shape: 'box', size: ['200', '200', '3'] })] }, report({ printable: false, watertight: false, components: 2, overhang_pct: 40, bbox_mm: [230, 200, 3], fits_bed: false, est_grams: 600 }));
+  assert.ok(bare.form.score < a.form.score && bare.functionality.score < a.functionality.score && bare.usability.score < a.usability.score);
+});
+
+test('a review is tied to the build it scored', () => {
+  const r = DR.toReview(DR.estimateReview(reviewIdea(), good(), report()), { hash: 'h1', values: { d: 60 } }, { provider: null, model: 'demo', demo: true, prompt_version: '1.0' });
+  assert.equal(DR.reviewIsCurrent({ hash: 'h1', review: r }), true);
+  assert.equal(DR.reviewIsCurrent({ hash: 'h2', review: r }), false);
+  assert.equal(DR.reviewIsCurrent({ hash: 'h1', review: null }), false);
+  const facts = DR.designFacts(good(), { d: 60, h: 50, wall: 2 }, report());
+  assert.match(facts, /86 mm x 54 mm x 9 mm/);
+  assert.match(facts, /Diameter \(d\): 60/);
+});
+
+test('the design review prompt asks for every dimension and fills both variables', () => {
+  const file = fs.readdirSync(path.join(__dirname, '../prompts')).filter((f) => /^tank_design_review\.v\d+\.\d+\.md$/.test(f)).pop();
+  const text = fs.readFileSync(path.join(__dirname, '../prompts', file), 'utf8');
+  for (const k of DR.DESIGN_KEYS) assert.match(text, new RegExp(`\\b${k}\\b`));
+  for (const v of ['idea', 'model']) assert.match(text, new RegExp(`{{${v}}}`));
+});

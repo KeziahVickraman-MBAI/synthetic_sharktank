@@ -1,5 +1,5 @@
 "use client";
-// Stage 5 while the Sharks are judging: the four Sharks swim in a tank, and a running feed says
+// Stage 5 while the Sharks are judging: the four Sharks race in lanes to the finish (a Shark touches the wall when its verdict is in), and a running feed says
 // what each one is checking on the ideas in front of it. The feed is built from each Shark's
 // judging focus (config/tank/sharks.ts) and the option names, not from the model's reply, and it
 // says so; the real moments (a Shark handing in its verdict, the recommendation being written) come
@@ -55,47 +55,77 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-/** One Shark swimming its lane: across the tank and back, turning at each end, bobbing as it goes. */
-function Swimmer({ id, lane, done, still }: { id: TankSharkId; lane: number; done: boolean; still: boolean }) {
+const LANE_H = 50;
+const SHARK = 42;
+const PLACES = ["1st", "2nd", "3rd", "4th"];
+
+/**
+ * How far along its lane a Shark still judging is (0 to 0.88): it closes in on the finish but only
+ * touches the wall when its verdict is actually in. Each lane has its own pace and surges, so the
+ * lead changes hands. `live` runs are slower, so the curve is stretched to match.
+ */
+function raceProgress(lane: number, elapsedMs: number, live: boolean) {
+  const t = elapsedMs / 1000;
+  const pace = (live ? [70, 58, 80, 64] : [16, 13, 19, 14.5])[lane];
+  const base = 0.86 * (1 - Math.exp(-t / pace));
+  const surge = 0.035 * Math.sin(t / (1.7 + lane * 0.45) + lane * 1.3) * Math.min(1, t / 4);
+  return Math.max(0, Math.min(0.88, base + surge));
+}
+
+/** One Shark racing its lane toward the finish line, bobbing and wiggling as it swims. */
+function Racer({ id, lane, progress, place, still }: { id: TankSharkId; lane: number; progress: number; place: number | null; still: boolean }) {
   const sh = tankShark(id);
-  const size = 52;
-  const duration = [11, 13.5, 12.2, 9.6][lane];
-  const delay = [-1.5, -6, -3.4, -8][lane];
+  const done = place !== null;
   const body = sh.image ? (
-    <Image src={sh.image} alt="" width={size} height={size} sizes={`${size}px`} className="size-full object-contain" draggable={false} />
+    <Image src={sh.image} alt="" width={SHARK} height={SHARK} sizes={`${SHARK}px`} className="size-full object-contain" draggable={false} />
   ) : (
     <FinMark className={cn("size-full", sh.contrarian ? "text-coral" : "text-mist")} />
   );
+  const swim = (lane % 2 ? 0.55 : 0.48) + lane * 0.04;
   return (
-    <motion.div
-      className="absolute"
-      style={{ top: 10 + lane * 30, width: size, height: size }}
-      initial={false}
-      animate={still ? { left: `${12 + lane * 22}%` } : { left: ["3%", "86%", "3%"] }}
-      transition={still ? { duration: 0 } : { duration, delay, ease: "easeInOut", repeat: Infinity }}
-    >
-      <motion.div
-        className="relative size-full"
-        initial={false}
-        animate={still ? {} : { scaleX: [-1, -1, 1, 1, -1], y: [0, -5, 0, 4, 0], rotate: [0, -4, 0, 4, 0] }}
-        transition={
-          still
-            ? { duration: 0 }
-            : {
-                scaleX: { duration, delay, times: [0, 0.48, 0.5, 0.98, 1], repeat: Infinity, ease: "linear" },
-                y: { duration: 2.4 + lane * 0.3, repeat: Infinity, ease: "easeInOut" },
-                rotate: { duration: 2.4 + lane * 0.3, repeat: Infinity, ease: "easeInOut" },
-              }
-        }
-      >
-        {body}
-      </motion.div>
-      {done && (
-        <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-cyan text-navy shadow-sm" title={`${sh.name} has handed in a verdict`}>
-          <Check className="size-3.5" aria-hidden />
-        </span>
-      )}
-    </motion.div>
+    <div className="absolute inset-x-0" style={{ top: lane * LANE_H, height: LANE_H }}>
+      {/* the lane's name at the start wall */}
+      <span className={cn("absolute top-1 left-2 text-[10px] font-semibold tracking-wide uppercase", sh.contrarian ? "text-coral/70" : "text-mist/80")}>{sh.name}</span>
+      {/* the track the Shark moves along: from just after the start wall to the finish line */}
+      <div className="absolute inset-y-0 right-9 left-14">
+        <motion.div
+          className="absolute"
+          style={{ top: (LANE_H - SHARK) / 2, width: SHARK, height: SHARK }}
+          initial={false}
+          animate={{ left: `${progress * 100}%`, x: -progress * SHARK }}
+          transition={still ? { duration: 0 } : done ? { type: "spring", stiffness: 70, damping: 14 } : { duration: 1.1, ease: "linear" }}
+        >
+          {/* the wake behind a Shark still swimming */}
+          {!still && !done && (
+            <motion.span
+              aria-hidden
+              className="absolute top-1/2 right-full h-0.5 -translate-y-1/2 rounded-full bg-cyan/40"
+              animate={{ width: [10, 22, 10], opacity: [0.3, 0.7, 0.3] }}
+              transition={{ duration: swim * 2, repeat: Infinity, ease: "easeInOut" }}
+            />
+          )}
+          <motion.div
+            className="relative size-full"
+            style={{ scaleX: -1 }} // the pictures face left; the race goes right
+            initial={false}
+            animate={still || done ? { y: 0, rotate: 0 } : { y: [0, -4, 0, 3, 0], rotate: [0, -6, 0, 6, 0] }}
+            transition={still || done ? { duration: 0.3 } : { duration: swim * 2, repeat: Infinity, ease: "easeInOut" }}
+          >
+            {body}
+          </motion.div>
+          {done && (
+            <motion.span
+              initial={still ? false : { scale: 0 }}
+              animate={{ scale: 1 }}
+              className={cn("absolute -top-1 -right-2 rounded-full px-1.5 py-px text-[10px] font-bold shadow-sm", place === 0 ? "bg-cyan text-navy" : "bg-foam text-navy")}
+              title={`${sh.name} has handed in a verdict`}
+            >
+              {PLACES[place]}
+            </motion.span>
+          )}
+        </motion.div>
+      </div>
+    </div>
   );
 }
 
@@ -141,6 +171,13 @@ export default function Judging({
   const [feed, setFeed] = useState<Line[]>([]);
   const step = useRef(0);
   const seen = useRef<{ done: Set<string>; recommending: boolean }>({ done: new Set(done), recommending });
+  // The race clock: a steadier tick than the chatter, so the Sharks move every second.
+  const [raceNow, setRaceNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (recommending || done.length >= TANK_SHARKS.length) return;
+    const t = setInterval(() => setRaceNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [recommending, done.length]);
 
   // The chatter: every few seconds the next Shark still judging says what it is checking now.
   useEffect(() => {
@@ -194,11 +231,22 @@ export default function Judging({
         </p>
       </div>
 
-      <div className="relative h-37.5 overflow-hidden rounded-xl border border-line bg-linear-to-b from-cyan/5 to-cyan/15" aria-hidden>
+      <div className="relative overflow-hidden rounded-xl border border-line bg-linear-to-b from-cyan/5 to-cyan/15" style={{ height: LANE_H * TANK_SHARKS.length }} aria-hidden>
         <Bubbles still={still} />
-        {TANK_SHARKS.map((sh, lane) => (
-          <Swimmer key={sh.id} id={sh.id} lane={lane} done={done.includes(sh.id)} still={still} />
+        {/* lane ropes */}
+        {TANK_SHARKS.slice(1).map((sh, k) => (
+          <span key={sh.id} className="absolute inset-x-0 border-t-2 border-dashed border-cyan/25" style={{ top: (k + 1) * LANE_H - 1 }} />
         ))}
+        {/* start wall and chequered finish line */}
+        <span className="absolute inset-y-0 left-14 border-l border-cyan/30" />
+        <span
+          className="absolute inset-y-0 right-6 w-3 opacity-60"
+          style={{ backgroundImage: "repeating-conic-gradient(var(--color-foam, #fff) 0 25%, var(--color-navy, #111) 0 50%)", backgroundSize: "6px 6px" }}
+        />
+        {TANK_SHARKS.map((sh, lane) => {
+          const at = done.indexOf(sh.id);
+          return <Racer key={sh.id} id={sh.id} lane={lane} place={at >= 0 ? at : null} progress={at >= 0 ? 1 : raceProgress(lane, raceNow - start, live)} still={still} />;
+        })}
       </div>
 
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

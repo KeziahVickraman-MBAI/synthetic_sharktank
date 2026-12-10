@@ -8,6 +8,7 @@
 import "server-only";
 import { backendHealth, BackendOfflineError, buildCad, CadProgramError } from "./backend";
 import { demoProgram } from "./demo/shapes";
+import { designFacts, DesignReviewOutput, estimateReview, HEADLINE_KEYS, reviewIsCurrent, toReview } from "./designReview";
 import { UserError } from "./errors";
 import { ideaPromptText } from "./ideas";
 import { callModel, pickProvider, TankLLMError } from "./llm";
@@ -17,6 +18,7 @@ import { ShapeProgramOutput, type CadBuild, type Idea, type Model3D, type PrintR
 
 export const ENGINE_OFF = "The 3D engine is not running. Start it with npm run dev:all.";
 const PROMPT = "tank_cad";
+const REVIEW_PROMPT = "tank_design_review";
 
 const TASK_WRITE = "Write the shape program for this product. Use its rough size and its form description, and model the one printed piece that best shows the idea.";
 const TASK_REPAIR = "Your earlier shape program for this product did not work. Fix every problem listed below and answer with the complete corrected program.";
@@ -248,6 +250,51 @@ export async function refineCad(id: string, ideaId: string, rawNote: unknown): P
       t.prompt_versions_used[PROMPT] = w.version;
     }
     refineEvent(t, i, !!build, message);
+  });
+}
+
+// ---------- the design criteria review (usability, practicality, aesthetics) ----------
+
+const reviews = ((g as typeof g & { __tankDesignReviews?: Map<string, Promise<TankSession>> }).__tankDesignReviews ??= new Map());
+
+/** Score the saved model on the design dimensions. One review at a time per idea; a current review is reused unless `force`. */
+export function reviewDesign(id: string, ideaId: string, force = false): Promise<TankSession> {
+  const key = `${id}:${ideaId}`;
+  const running = reviews.get(key);
+  if (running) return running;
+  const run = doReview(id, ideaId, force).finally(() => reviews.delete(key));
+  reviews.set(key, run);
+  return run;
+}
+
+async function doReview(id: string, ideaId: string, force: boolean): Promise<TankSession> {
+  const s = await getTank(id);
+  const idea = need(s, ideaId);
+  const m = idea.model3d;
+  if (!m?.report || !m.hash) throw new UserError("Build the 3D model first: the scores are worked out from the built model.");
+  if (!force && reviewIsCurrent(m)) return s;
+  const values = clampValues(m.program, m.values);
+  const report = m.report;
+  const provider = await pickProvider(s.mode);
+  const res = await callModel({
+    sessionId: s.id,
+    mode: s.mode,
+    provider,
+    stage: "cad:review",
+    promptId: REVIEW_PROMPT,
+    vars: { idea: ideaPromptText(idea), model: designFacts(m.program, values, report) },
+    schema: DesignReviewOutput,
+    temperature: 0.3, // judging, like the Sharks
+    demo: () => estimateReview(idea, m.program, report),
+    meta: { idea_id: idea.id, idea: idea.name, hash: m.hash },
+  });
+  const review = toReview(res.data, { hash: m.hash, values }, { provider: res.demo ? null : provider, model: res.model, demo: res.demo, prompt_version: res.prompt_version });
+  return mutateTank(id, (t) => {
+    const i = t.ideas.find((x) => x.id === ideaId);
+    if (!i?.model3d) return;
+    i.model3d.review = review; // if the model changed meanwhile, the hash marks this review as out of date
+    t.prompt_versions_used[REVIEW_PROMPT] = res.prompt_version;
+    logTankEvent(t, "design_reviewed", { idea_id: i.id, idea: i.name, demo: res.demo, ...Object.fromEntries(HEADLINE_KEYS.map((k) => [k, review.scores[k].score])) });
   });
 }
 

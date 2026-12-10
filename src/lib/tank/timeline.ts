@@ -108,6 +108,8 @@ function step(e: TankEvent): Omit<TimelineStep, "at"> | null {
       return { kind: "novelty", title: "Measured novelty", detail: `${plural(Number(d.n) || 0, "idea")} measured against the obvious answers.`, ideaIds: [] };
     case "cad_generated":
       return { kind: "prototype", title: `Built a 3D model of “${str(d.idea)}”`, detail: d.printable === true ? "Printable." : d.printable === false ? "Not printable yet." : str(d.error), ideaIds: [str(d.idea_id)].filter(Boolean) };
+    case "design_reviewed":
+      return { kind: "prototype", title: `Scored the design of “${str(d.idea)}”`, detail: `Usability ${String(d.usability ?? "–")}/10, practicality ${String(d.practicality ?? "–")}/10, aesthetics ${String(d.aesthetics ?? "–")}/10${d.demo ? " (scripted estimate)" : ""}.`, ideaIds: [str(d.idea_id)].filter(Boolean) };
     case "cad_refined":
       return { kind: "prototype", title: `Refined the 3D model of “${str(d.idea)}”`, detail: str(d.message), ideaIds: [str(d.idea_id)].filter(Boolean) };
 
