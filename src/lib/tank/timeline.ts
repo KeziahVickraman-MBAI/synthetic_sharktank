@@ -74,14 +74,14 @@ function step(e: TankEvent): Omit<TimelineStep, "at"> | null {
       return { kind: "shuffle", title: `Shuffled ideas in ${str(obj(d.industry).name)}`, detail: parts.filter(Boolean).join(" "), ideaIds: [...ids(made), ...ids(d.removed)] };
     }
     case "open_model_set":
-      return { kind: "other", title: `Open-weight model set to ${str(d.label)}`, detail: "", ideaIds: [] };
+      return { kind: "other", title: `Chose ${str(d.label)} (in an earlier version, GLM and Kimi shared one lane)`, detail: "", ideaIds: [] };
     case "open_compared": {
       const ms = list(d.models).map((m) => {
         const o = obj(m);
         const div = typeof o.diversity === "number" ? o.diversity.toFixed(3) : "not measured";
         return `${str(o.model_id)}: ${String(o.n ?? 0)} ideas, diversity ${div}`;
       });
-      return { kind: "ideas", title: "Compared both open-weight models on the same brief", detail: ms.join("; "), ideaIds: [] };
+      return { kind: "ideas", title: "Compared GLM and Kimi on the same brief", detail: ms.join("; "), ideaIds: [] };
     }
     case "ideas_failed":
       return { kind: "problem", title: `Some ideas for ${str(obj(d.industry).name)} did not arrive`, detail: str(d.error), ideaIds: [] };

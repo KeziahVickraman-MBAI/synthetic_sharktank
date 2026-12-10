@@ -197,7 +197,7 @@ export default function Landing() {
 
             <More id="models" title="The models" note="Three rival models, so you can see where they agree.">
               <p className="max-w-[620px] text-mist-hi">
-                Where all three land on the same idea, that idea is the average. Keys are read by the server from <code className="dt-num text-sm text-foam">.env.local</code> and never reach the browser.
+                Claude (Anthropic), GLM (Z.ai) and Kimi (Moonshot), each marked by its letter and shape. GLM and Kimi are called through the Hugging Face router with one token. Where all three land on the same idea, that idea is the average. Keys are read by the server from <code className="dt-num text-sm text-foam">.env.local</code> and never reach the browser.
                 Without keys the whole journey still runs on scripted sample ideas.
               </p>
               <div className="mt-8">

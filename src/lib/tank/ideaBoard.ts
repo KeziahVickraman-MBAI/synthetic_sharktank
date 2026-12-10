@@ -4,9 +4,8 @@
 // every step). The route (src/app/api/tank/ideas/route.ts) does the model calls around it.
 // No "server-only" here, so tests can load it.
 import { z } from "zod";
-import type { OpenModelId } from "../../../config/tank/openModels";
 import { ANALOGY_DOMAINS, domainByName, type AnalogyDomain } from "../../../config/tank/analogy-domains";
-import { EXAMPLE_INDUSTRY_IDS, IDEAS_PER_INDUSTRY, INDUSTRIES, INDUSTRIES_SHOWN, industryById, industryIn, type Industry } from "../../../config/tank/industries";
+import { EXAMPLE_INDUSTRY_IDS, IDEAS_PER_INDUSTRY, INDUSTRIES, INDUSTRIES_MAX, INDUSTRIES_SHOWN, industryById, industryIn, type Industry } from "../../../config/tank/industries";
 import { briefText, playText } from "./brief";
 import { EXAMPLE_AUGMENTS, EXAMPLE_BY_INDUSTRY } from "./demo/example";
 import { UserError } from "./errors";
@@ -14,7 +13,7 @@ import { lockReason } from "./flow";
 import { PlatformDraftOutput } from "./generate";
 import { ideaPromptText, makeIdea, type IdeaReply } from "./ideas";
 import { pickDomains, shuffled, type Rng } from "./seeds";
-import { AugmentIdeaOutput, BaselineIdeasOutput, PROVIDER_IDS, industryIdeas, obviousIdea, type Brief, type Idea, type IdeaVersion, type ProviderId, type ProviderStatus, type TankSession } from "./types";
+import { AugmentIdeaOutput, BaselineIdeasOutput, PROVIDER_IDS, industryIdeas, obviousIdea, type ArchivedIdea, type Brief, type Idea, type IdeaVersion, type ProviderId, type ProviderStatus, type TankSession } from "./types";
 
 export const PROMPT_AREA_IDEAS = "tank_area_ideas";
 export const PROMPT_AREA_OBVIOUS = "tank_area_obvious";
@@ -339,8 +338,6 @@ export interface MadeIdeas {
   obvious: boolean;
   domains: string[];
   replies: IdeaReply[];
-  /** The open-weight lane only: GLM or Kimi. */
-  open_model?: OpenModelId | null;
 }
 export interface BoardResult {
   made: MadeIdeas[];
@@ -358,18 +355,26 @@ function addIdeas(s: TankSession, m: MadeIdeas, a: Stamp, at: string): Idea[] {
   const ideas = m.replies.map((reply) => ({
     ...makeIdea(reply, { id: a.newId(), set: m.obvious ? "baseline" : "platform", op: "generate", driver: "model", provider: m.provider, model: m.model, demo: m.demo, created_at: at }),
     industry: m.industry,
-    ...(m.open_model ? { open_model: m.open_model } : {}),
   }));
   s.ideas.push(...ideas);
   s.prompt_versions_used[m.obvious ? PROMPT_AREA_OBVIOUS : PROMPT_AREA_IDEAS] = m.prompt_version;
   return ideas;
 }
 
-/** Take ideas out of the session (and out of the novelty measurement, which is then measured again). */
-function removeIdeas(s: TankSession, gone: readonly Idea[]) {
+/** How many ideas that left the board are kept for "Your choices" to put back (the oldest go first). */
+export const ARCHIVE_MAX = 60;
+
+/**
+ * Take ideas out of the session (and out of the novelty measurement, which is then measured again).
+ * A copy of each is kept in `ideas_archive`, so "Your choices" can put it back; the 3D model is
+ * left out of the copy (it is large, and is made again when the idea is kept).
+ */
+function removeIdeas(s: TankSession, gone: readonly Idea[], why: ArchivedIdea["why"], at: string) {
   if (!gone.length) return;
   s.ideas = s.ideas.filter((x) => !gone.includes(x));
   if (s.novelty) for (const x of gone) delete s.novelty.points[x.id];
+  const copies = gone.map((idea) => ({ idea: { ...idea, model3d: null, shortlisted: false }, removed_at: at, why }));
+  s.ideas_archive = [...(s.ideas_archive ?? []).filter((a) => !gone.some((x) => x.id === a.idea.id)), ...copies].slice(-ARCHIVE_MAX);
 }
 
 function logFailures(s: TankSession, result: BoardResult, at: string) {
@@ -385,8 +390,8 @@ function logMade(s: TankSession, industry: string, made: { m: MadeIdeas; ideas: 
     type: "ideas_made",
     detail: {
       industry: named(s, industry),
-      ideas: mine.filter((x) => !x.m.obvious).flatMap((x) => x.ideas.map((idea) => ({ ...brief(idea), provider: idea.provider, model: idea.model, ...(idea.open_model ? { open_model: idea.open_model } : {}) }))),
-      obvious_model: mine.filter((x) => x.m.obvious).map((x) => ({ provider: x.m.provider, model: x.m.model, ...(x.m.open_model ? { open_model: x.m.open_model } : {}) }))[0] ?? null,
+      ideas: mine.filter((x) => !x.m.obvious).flatMap((x) => x.ideas.map((idea) => ({ ...brief(idea), provider: idea.provider, model: idea.model }))),
+      obvious_model: mine.filter((x) => x.m.obvious).map((x) => ({ provider: x.m.provider, model: x.m.model }))[0] ?? null,
       obvious: mine.filter((x) => x.m.obvious).flatMap((x) => x.ideas.map(brief))[0] ?? null,
       domains: mine.filter((x) => !x.m.obvious).flatMap((x) => x.m.domains),
       demo: mine.every((x) => x.m.demo),
@@ -408,7 +413,7 @@ export function applyIndustries(s: TankSession, a: Stamp & { reason: "start" | "
   const before = s.industries ?? [];
   const board = s.ideas.filter((x) => x.set === "platform" && x.industry);
   const removed = a.reason === "shuffle" ? board.filter((x) => !isHeld(s, x)) : [];
-  removeIdeas(s, removed);
+  removeIdeas(s, removed, "shuffle_industries", at);
   s.industries = [...a.industries];
   s.industries_seen = [...(s.industries_seen ?? []), ...a.industries];
   s.events.push({
@@ -458,7 +463,7 @@ export function applyRemoveIndustry(s: TankSession, a: { industry: string; now?:
   const at = (a.now ?? new Date()).toISOString();
   const gone = industryIdeas(s, a.industry).filter((x) => !isHeld(s, x));
   const kept = industryIdeas(s, a.industry).filter((x) => isHeld(s, x));
-  removeIdeas(s, gone);
+  removeIdeas(s, gone, "remove_industry", at);
   const was = named(s, a.industry);
   s.industries = shown.filter((id) => id !== a.industry);
   s.events.push({
@@ -485,7 +490,7 @@ export function applyShuffleIdeas(s: TankSession, a: Stamp & { industry: string;
     return; // nothing arrived: leave the ideas on screen as they are
   }
   const removed = industryIdeas(s, a.industry).filter((x) => !isHeld(s, x));
-  removeIdeas(s, removed);
+  removeIdeas(s, removed, "shuffle_ideas", at);
   const made = a.result.made.filter((m) => m.industry === a.industry).map((m) => ({ m, ideas: addIdeas(s, m, a, at) }));
   s.events.push({
     at,
@@ -494,7 +499,7 @@ export function applyShuffleIdeas(s: TankSession, a: Stamp & { industry: string;
       industry: named(s, a.industry),
       removed: removed.map(brief),
       kept: industryIdeas(s, a.industry).filter((x) => x.shortlisted).map(brief),
-      ideas: made.filter((x) => !x.m.obvious).flatMap((x) => x.ideas.map((idea) => ({ ...brief(idea), provider: idea.provider, model: idea.model, ...(idea.open_model ? { open_model: idea.open_model } : {}) }))),
+      ideas: made.filter((x) => !x.m.obvious).flatMap((x) => x.ideas.map((idea) => ({ ...brief(idea), provider: idea.provider, model: idea.model }))),
       domains: fresh.flatMap((m) => m.domains),
       demo: fresh.every((m) => m.demo),
     },
@@ -513,7 +518,7 @@ export function shuffleCount(s: TankSession, industry: string): number {
  * if it was kept) and the version it replaces is remembered in `idea.earlier`. The 3D model and the
  * novelty number belong to the old version, so both are cleared and made again.
  */
-export function applyAugment(s: TankSession, a: { ideaId: string; instruction: string | null; reply: AugmentOutput; provider: ProviderId; model: string; demo: boolean; prompt_version: string; open_model?: OpenModelId | null; now?: Date; rework?: { from: "ideas" | "prototype" | "sharks"; scores: Record<string, number> | null } }): Idea | null {
+export function applyAugment(s: TankSession, a: { ideaId: string; instruction: string | null; reply: AugmentOutput; provider: ProviderId; model: string; demo: boolean; prompt_version: string; now?: Date; rework?: { from: "ideas" | "prototype" | "sharks"; scores: Record<string, number> | null } }): Idea | null {
   const idea = s.ideas.find((x) => x.id === a.ideaId);
   if (!idea) return null;
   const at = (a.now ?? new Date()).toISOString();
@@ -532,14 +537,78 @@ export function applyAugment(s: TankSession, a: { ideaId: string; instruction: s
     ...(a.rework ? { reworked_from: a.rework.from, scores: a.rework.scores } : {}),
   };
   const next = makeIdea(a.reply, { id: idea.id, set: idea.set, op: idea.op, driver: a.instruction ? "human" : "model", provider: a.provider, model: a.model, demo: a.demo, instruction: a.instruction, created_at: idea.created_at });
-  Object.assign(idea, next, { industry: idea.industry ?? null, open_model: a.provider === "open" ? (a.open_model ?? null) : null, earlier: [...(idea.earlier ?? []), was], shortlisted: idea.shortlisted, planted: idea.planted, seed: idea.seed, pruned: idea.pruned, parents: idea.parents, card: idea.card, model3d: null });
+  Object.assign(idea, next, { industry: idea.industry ?? null, earlier: [...(idea.earlier ?? []), was], shortlisted: idea.shortlisted, planted: idea.planted, seed: idea.seed, pruned: idea.pruned, parents: idea.parents, card: idea.card, model3d: null });
+  delete idea.open_model; // only sessions saved with the old shared "open" lane had it
   if (s.novelty) delete s.novelty.points[idea.id];
   s.prompt_versions_used[PROMPT_AUGMENT] = a.prompt_version;
   s.events.push({
     at,
     type: "idea_augmented",
-    detail: { id: idea.id, ...(a.rework ? { from: a.rework.from, scores_before: a.rework.scores } : {}), industry: idea.industry ? named(s, idea.industry) : null, instruction: a.instruction, before: was.name, after: idea.name, change: idea.change, version: idea.earlier!.length + 1, provider: a.provider, model: a.model, ...(a.open_model ? { open_model: a.open_model } : {}), demo: a.demo },
+    detail: { id: idea.id, ...(a.rework ? { from: a.rework.from, scores_before: a.rework.scores } : {}), industry: idea.industry ? named(s, idea.industry) : null, instruction: a.instruction, before: was.name, after: idea.name, change: idea.change, version: idea.earlier!.length + 1, provider: a.provider, model: a.model, demo: a.demo },
   });
+  return idea;
+}
+
+/**
+ * "Restore" in Your choices: ideas that left the board come back, as they were. An industry that is
+ * no longer on the board comes back with them (with its obvious answer, which never left). An
+ * industry shows IDEAS_PER_INDUSTRY ideas, so when it is full the ideas it holds that are not kept
+ * make room, lowest novelty first; they are saved in turn, so nothing is ever lost. No model call.
+ */
+export function applyRestoreIdeas(s: TankSession, a: { ids: readonly string[]; now?: Date }): { restored: Idea[]; madeRoom: Idea[]; industriesBack: string[] } {
+  const at = (a.now ?? new Date()).toISOString();
+  const onBoard = new Set(s.ideas.map((x) => x.id));
+  const wanted = a.ids
+    .map((id) => (s.ideas_archive ?? []).find((x) => x.idea.id === id)?.idea)
+    .filter((x): x is Idea => !!x && !onBoard.has(x.id) && !!x.industry);
+  if (!wanted.length) throw new UserError("Those ideas are no longer saved, or are already back on the board. Reload the page to see the latest.");
+  const byIndustry = new Map<string, Idea[]>();
+  for (const idea of wanted) byIndustry.set(idea.industry!, [...(byIndustry.get(idea.industry!) ?? []), idea].slice(0, IDEAS_PER_INDUSTRY));
+  const shown = s.industries ?? [];
+  const back = [...byIndustry.keys()].filter((id) => !shown.includes(id));
+  for (const id of back) if (!industryOf(s, id)) throw new UserError("That idea's industry can no longer be found, so it cannot come back.");
+  if (shown.length + back.length > INDUSTRIES_MAX) throw new UserError(`The board holds up to ${INDUSTRIES_MAX} industries. Remove one first, then bring this back.`);
+  const novelty = (x: Idea) => s.novelty?.points[x.id]?.index ?? 0;
+  const madeRoom: Idea[] = [];
+  for (const [industry, coming] of byIndustry) {
+    const here = industryIdeas(s, industry);
+    const over = here.length + coming.length - IDEAS_PER_INDUSTRY;
+    if (over <= 0) continue;
+    const free = here.filter((x) => !isHeld(s, x)).sort((x, y) => novelty(x) - novelty(y));
+    if (free.length < over) throw new UserError(`Every place in ${industryOf(s, industry)?.name ?? industry} is kept. Take an idea there out of Kept first.`);
+    madeRoom.push(...free.slice(0, over));
+  }
+  removeIdeas(s, madeRoom, "made_room", at);
+  const restored = [...byIndustry.values()].flat().map((x) => ({ ...x }));
+  s.industries = [...shown, ...back];
+  s.ideas.push(...restored);
+  s.ideas_archive = (s.ideas_archive ?? []).filter((x) => !restored.some((r) => r.id === x.idea.id));
+  s.events.push({
+    at,
+    type: "ideas_restored",
+    detail: { ideas: restored.map((x) => ({ ...brief(x), industry: named(s, x.industry!) })), made_room: madeRoom.map((x) => ({ ...brief(x), industry: x.industry })), industries_back: back.map((id) => named(s, id)) },
+  });
+  return { restored, madeRoom, industriesBack: back };
+}
+
+/**
+ * "Go back" in Your choices: an idea returns to one of its earlier versions (the one replaced at
+ * `replacedAt`). The version it leaves is saved as an earlier version in turn, so going back can
+ * itself be undone. Like an augment, the 3D model and novelty number are made again. No model call.
+ */
+export function applyRevertIdea(s: TankSession, a: { ideaId: string; replacedAt: string; now?: Date }): Idea {
+  const idea = s.ideas.find((x) => x.id === a.ideaId);
+  if (!idea) throw new UserError("That idea is no longer on the board. Restore it first.");
+  const earlier = idea.earlier ?? [];
+  const k = earlier.findIndex((v) => v.replaced_at === a.replacedAt);
+  if (k < 0) throw new UserError("That version is no longer saved. Reload the page to see the latest.");
+  const at = (a.now ?? new Date()).toISOString();
+  const v = earlier[k];
+  const leaving: IdeaVersion = { name: idea.name, pitch: idea.pitch, description: idea.description, materials: idea.materials, dimensions: idea.dimensions, form: idea.form, analogy: idea.analogy, provider: idea.provider, model: idea.model, instruction: idea.instruction, replaced_at: at };
+  Object.assign(idea, { name: v.name, pitch: v.pitch, description: v.description, materials: v.materials, dimensions: v.dimensions, form: v.form, analogy: v.analogy, provider: v.provider, model: v.model, instruction: v.instruction, change: null, driver: "human", model3d: null });
+  idea.earlier = [...earlier.filter((_, i) => i !== k), leaving];
+  if (s.novelty) delete s.novelty.points[idea.id];
+  s.events.push({ at, type: "idea_reverted", detail: { id: idea.id, industry: idea.industry ? named(s, idea.industry) : null, from: leaving.name, to: idea.name } });
   return idea;
 }
 

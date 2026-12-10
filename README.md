@@ -46,8 +46,10 @@ Edit `.env.local`, then restart. Keys are read by the server only and never reac
 | Lane | What to put in `.env.local` | Notes |
 |---|---|---|
 | Claude | `ANTHROPIC_API_KEY=…` **or** `CLAUDE_LANE=cli` | The second option uses the Claude sign-in on this machine (run `claude auth login` once in a terminal). Those calls count against that Claude plan. |
-| GPT | `OPENAI_API_KEY=…` | The model is chosen from what the key can use; set `OPENAI_MODEL` to pin one. |
-| Open-weight | `HF_TOKEN=…` (Hugging Face, with "Make calls to Inference Providers") | Two models through the Hugging Face router: GLM (Z.ai, default) and Kimi (Moonshot). Pick one per session in the model picker on the Ideas or Sharks stage, or "Compare both open-weight" to run both on the same brief and see their diversity side by side. Model ids are `HF_MODEL_GLM` and `HF_MODEL_KIMI`. Temperature is about 1.0 for ideas and 0.3 for the Sharks. |
+| GLM (Z.ai) | `HF_TOKEN=…` (Hugging Face, with "Make calls to Inference Providers") | Through the Hugging Face router. Model id `HF_MODEL_GLM` (default `zai-org/GLM-5.3`). |
+| Kimi (Moonshot) | the same `HF_TOKEN` | Through the Hugging Face router. Model id `HF_MODEL_KIMI` (default `moonshotai/Kimi-K3`). |
+
+GLM and Kimi run at temperature about 1.0 for ideas and 0.3 for the Sharks; Claude keeps its defaults. `HF_BASE_URL` points both at another OpenAI-compatible router. On the Ideas stage, "Model settings" → **Compare GLM and Kimi** runs both lanes on the same jobs and shows their diversity side by side.
 
 `MOCK_AI=true` forces scripted sample output on every lane. The landing page shows which lanes are connected.
 

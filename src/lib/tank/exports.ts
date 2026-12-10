@@ -18,6 +18,7 @@ import {
   LENSES,
   LENS_MAX,
   PROVIDERS,
+  providerInfo,
   PersonasOutput,
   PlatformIdeaOutput,
   RecommendationOutput,
@@ -83,7 +84,7 @@ const md = (v: unknown) => clean(v).replace(/([\\`*_[\]<>|])/g, "\\$1");
 const f3 = (v: number | null | undefined) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(3) : "not measured");
 const one = (v: number) => v.toFixed(1);
 const listWords = (items: string[]) => (items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
-export const providerLabel = (id: string) => PROVIDERS.find((p) => p.id === id)?.label ?? id;
+export const providerLabel = (id: string) => providerInfo(id).label;
 const laneText = (i: Idea) => `${providerLabel(i.provider)} (${i.demo ? "scripted demo" : i.model})`;
 
 /** A code fence that is longer than any run of backticks inside the text. */
@@ -153,7 +154,7 @@ export function lineage(s: TankSession, ideaId: string): LineageStep[] {
   });
 }
 
-/** One line for a lineage step: "Augmented · AI model · GPT (demo)". */
+/** One line for a lineage step: "Augmented · AI model · GLM (demo)". */
 export const stepLine = (st: LineageStep) => `${OP_LABEL[st.idea.op]} · ${DRIVER_LABEL[st.idea.driver]} · ${laneText(st.idea)}`;
 
 export interface PrintNote {
@@ -548,7 +549,7 @@ const STEPS: Record<StageId, { inputs: string; steps: string[]; output: string; 
       "Let the owner type up to four industries of their own (they take places on the board and the catalogue fills the rest). Offer these actions: use your own industries, shuffle industries (four new ones; kept ideas stay), shuffle ideas (inside one industry), augment with AI (an improved version replaces the idea and the earlier version is kept) and keep (up to four ideas go forward).",
       "Log every action so the journey can be replayed later.",
       "The detail below describes the model calls behind those actions.",
-      "Send the brief to three models in parallel: two from different makers and one open-weight model.",
+      "Send the brief to three models from three different makers in parallel (here Claude, GLM and Kimi; GLM and Kimi are open-weight).",
       "From each model ask for a BASELINE set of three ideas: the plain brief and a plain request, with no provocation, no persona and no analogy. This is the control. It shows what a model says when it is simply asked.",
       "From each model ask for a PLATFORM set of three ideas: the brief plus the provocation, the persona and one forced distant analogy per idea, taken from a domain that has nothing to do with the product. Record the domains that were forced.",
       "Every idea has a name, a one-line pitch, a description, materials, rough dimensions in millimetres and a parametric 3D description. Platform ideas also say what they borrowed from their analogy.",
@@ -668,7 +669,7 @@ export function skillMarkdown(s: TankSession, input: SkillInputs): string {
 
   p("## What you need");
   p(
-    "- Three different models, one of them open-weight. With fewer, run the same lanes on what you have and say so: agreement between rival models is the evidence of the average.",
+    "- Three models from different makers (here Claude, GLM and Kimi). With fewer, run the same lanes on what you have and say so: agreement between rival models is the evidence of the average.",
     "- An embedding model for sentences. If none is available, use a lexical measure and say that you did.",
     "- A CSG kernel (OpenSCAD, CadQuery or a manifold library) to build solids and check that they print.",
     "- A run log: every prompt, model and output is written down so results can be compared.",

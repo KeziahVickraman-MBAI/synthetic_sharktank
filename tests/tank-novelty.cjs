@@ -99,11 +99,11 @@ test('distance from the baseline centre and the index, worked by hand on four id
   const at = (ratio) => deg(45 + (Math.acos(1 - ratio * radius) * 180) / Math.PI); // a unit vector `ratio` typical distances out
   const { ideas, vectors } = world([
     ['baseline', 'claude', [1, 0]],
-    ['baseline', 'gpt', [0, 1]],
+    ['baseline', 'glm', [0, 1]],
     ['platform', 'claude', [3, 3]], // straight at the centre (length is ignored)
-    ['platform', 'gpt', at(2)],
-    ['platform', 'open', at(2.5)],
-    ['platform', 'open', [-1, -1]], // the opposite direction: dist 2
+    ['platform', 'glm', at(2)],
+    ['platform', 'kimi', at(2.5)],
+    ['platform', 'kimi', [-1, -1]], // the opposite direction: dist 2
   ]);
   const out = computeNovelty(ideas, vectors, 'test');
   const p = ideas.map((i) => out.points[i.id]);
@@ -127,11 +127,11 @@ test('distance from the baseline centre and the index, worked by hand on four id
 test('diversity and uplift: a tight baseline cluster against a spread-out platform set', () => {
   const { ideas, vectors } = world([
     ['baseline', 'claude', [1, 0.1, 0]],
-    ['baseline', 'gpt', [1, 0, 0.1]],
-    ['baseline', 'open', [1, -0.1, 0]],
+    ['baseline', 'glm', [1, 0, 0.1]],
+    ['baseline', 'kimi', [1, -0.1, 0]],
     ['platform', 'claude', [1, 0, 0]],
-    ['platform', 'gpt', [0, 1, 0]],
-    ['platform', 'open', [0, 0, 1]],
+    ['platform', 'glm', [0, 1, 0]],
+    ['platform', 'kimi', [0, 0, 1]],
   ]);
   const out = computeNovelty(ideas, vectors, 'test');
   // Baseline pairs: 1 - 1/1.01, 1 - 0.99/1.01, 1 - 1/1.01. Mean = 0.013201.
@@ -145,13 +145,13 @@ test('diversity and uplift: a tight baseline cluster against a spread-out platfo
 });
 
 test('uplift is not reported when a ratio would mean nothing', () => {
-  const one = world([['baseline', 'claude', [1, 0]], ['platform', 'claude', [0, 1]], ['platform', 'gpt', [1, 1]]]);
+  const one = world([['baseline', 'claude', [1, 0]], ['platform', 'claude', [0, 1]], ['platform', 'glm', [1, 1]]]);
   assert.equal(computeNovelty(one.ideas, one.vectors, 't').uplift, null); // one baseline idea has no spread
-  const same = world([['baseline', 'claude', [1, 0]], ['baseline', 'gpt', [2, 0]], ['platform', 'claude', [0, 1]], ['platform', 'gpt', [1, 1]]]);
+  const same = world([['baseline', 'claude', [1, 0]], ['baseline', 'glm', [2, 0]], ['platform', 'claude', [0, 1]], ['platform', 'glm', [1, 1]]]);
   assert.equal(computeNovelty(same.ideas, same.vectors, 't').uplift, null); // identical baseline ideas: division by zero
-  const lone = world([['baseline', 'claude', [1, 0]], ['baseline', 'gpt', [1, 1]], ['platform', 'claude', [0, 1]]]);
+  const lone = world([['baseline', 'claude', [1, 0]], ['baseline', 'glm', [1, 1]], ['platform', 'claude', [0, 1]]]);
   assert.equal(computeNovelty(lone.ideas, lone.vectors, 't').uplift, null); // one platform idea has no spread
-  const none = world([['baseline', 'claude', [1, 0]], ['baseline', 'gpt', [1, 1]]]);
+  const none = world([['baseline', 'claude', [1, 0]], ['baseline', 'glm', [1, 1]]]);
   const out = computeNovelty(none.ideas, none.vectors, 't');
   assert.equal(out.uplift, null);
   assert.equal(out.sets.platform, null);
@@ -160,12 +160,12 @@ test('uplift is not reported when a ratio would mean nothing', () => {
 test('the three sets: baseline, platform as generated, and ideas grown in the tree', () => {
   const { ideas, vectors } = world([
     ['baseline', 'claude', deg(0)],
-    ['baseline', 'gpt', deg(10)],
+    ['baseline', 'glm', deg(10)],
     ['platform', 'claude', deg(60)],
-    ['platform', 'gpt', deg(90)],
+    ['platform', 'glm', deg(90)],
     ['platform', 'claude', deg(120), 'iterate'],
-    ['platform', 'gpt', deg(150), 'mutate'],
-    ['platform', 'open', deg(180), 'merge'],
+    ['platform', 'glm', deg(150), 'mutate'],
+    ['platform', 'kimi', deg(180), 'merge'],
   ]);
   const out = computeNovelty(ideas, vectors, 't');
   assert.equal(out.sets.baseline.n, 2);
@@ -180,25 +180,25 @@ test('per-model stats and the distance between the models\' centres, per set', (
   const { ideas, vectors } = world([
     ['baseline', 'claude', [1, 0, 0]],
     ['baseline', 'claude', [1, 0.2, 0]],
-    ['baseline', 'gpt', [1, 0.1, 0]], // exactly where Claude's centre points
+    ['baseline', 'glm', [1, 0.1, 0]], // exactly where Claude's centre points
     ['platform', 'claude', [0, 1, 0]],
-    ['platform', 'gpt', [0, 0, 1]],
+    ['platform', 'glm', [0, 0, 1]],
   ]);
   const out = computeNovelty(ideas, vectors, 't');
   const model = Object.fromEntries(out.models.map((m) => [m.provider, m]));
-  assert.deepEqual(out.models.map((m) => m.provider), ['claude', 'gpt', 'open']);
+  assert.deepEqual(out.models.map((m) => m.provider), ['claude', 'glm', 'kimi']);
   assert.equal(model.claude.baseline.n, 2);
-  assert.equal(model.gpt.baseline.n, 1);
-  assert.equal(model.gpt.baseline.diversity, 0); // one idea has no pairs
-  assert.equal(model.open.baseline, null);
-  assert.equal(model.open.platform, null);
+  assert.equal(model.glm.baseline.n, 1);
+  assert.equal(model.glm.baseline.diversity, 0); // one idea has no pairs
+  assert.equal(model.kimi.baseline, null);
+  assert.equal(model.kimi.platform, null);
   assert.equal(model.claude.platform.n, 1);
   const gap = Object.fromEntries(out.disagreement.map((d) => [`${d.a}-${d.b}`, d]));
-  assert.deepEqual(Object.keys(gap), ['claude-gpt', 'claude-open', 'gpt-open']);
-  near(gap['claude-gpt'].baseline, 0, 2e-4); // asked plainly, the two models point the same way
-  assert.equal(gap['claude-gpt'].platform, 1); // on the platform they went at right angles
-  assert.equal(gap['claude-open'].baseline, null); // the open-weight model wrote nothing
-  assert.equal(gap['gpt-open'].platform, null);
+  assert.deepEqual(Object.keys(gap), ['claude-glm', 'claude-kimi', 'glm-kimi']);
+  near(gap['claude-glm'].baseline, 0, 2e-4); // asked plainly, the two models point the same way
+  assert.equal(gap['claude-glm'].platform, 1); // on the platform they went at right angles
+  assert.equal(gap['claude-kimi'].baseline, null); // Kimi wrote nothing
+  assert.equal(gap['glm-kimi'].platform, null);
 });
 
 // ---------- rarity and neighbours ----------
@@ -207,10 +207,10 @@ test('rarity is the mean distance to the three nearest neighbours; rank 1 is the
   const angles = [0, 2, 4, 60, 150];
   const { ideas, vectors } = world([
     ['baseline', 'claude', deg(0)],
-    ['baseline', 'gpt', deg(2)],
-    ['baseline', 'open', deg(4)],
+    ['baseline', 'glm', deg(2)],
+    ['baseline', 'kimi', deg(4)],
     ['platform', 'claude', deg(60)],
-    ['platform', 'gpt', deg(150)],
+    ['platform', 'glm', deg(150)],
   ]);
   const out = computeNovelty(ideas, vectors, 't');
   const d = (a, b) => 1 - Math.cos(((a - b) * Math.PI) / 180);
@@ -224,10 +224,10 @@ test('rarity is the mean distance to the three nearest neighbours; rank 1 is the
 });
 
 test('rarity uses fewer neighbours when there are fewer ideas', () => {
-  const two = world([['baseline', 'claude', deg(0)], ['platform', 'gpt', deg(90)]]);
+  const two = world([['baseline', 'claude', deg(0)], ['platform', 'glm', deg(90)]]);
   const out2 = computeNovelty(two.ideas, two.vectors, 't');
   assert.deepEqual(two.ideas.map((i) => out2.points[i.id].rarity), [1, 1]);
-  const three = world([['baseline', 'claude', deg(0)], ['baseline', 'gpt', deg(60)], ['platform', 'gpt', deg(180)]]);
+  const three = world([['baseline', 'claude', deg(0)], ['baseline', 'glm', deg(60)], ['platform', 'glm', deg(180)]]);
   const out3 = computeNovelty(three.ideas, three.vectors, 't');
   near(out3.points[three.ideas[0].id].rarity, (0.5 + 2) / 2, 1e-4); // both of the others
   assert.equal(out3.points[three.ideas[2].id].rank, 1);
@@ -236,17 +236,17 @@ test('rarity uses fewer neighbours when there are fewer ideas', () => {
 test('nearest_other_model is the distance to the closest idea written by a different model', () => {
   const { ideas, vectors } = world([
     ['baseline', 'claude', deg(0)],
-    ['baseline', 'gpt', deg(2)],
-    ['baseline', 'open', deg(4)],
+    ['baseline', 'glm', deg(2)],
+    ['baseline', 'kimi', deg(4)],
     ['platform', 'claude', deg(60)],
-    ['platform', 'gpt', deg(150)],
+    ['platform', 'glm', deg(150)],
   ]);
   const out = computeNovelty(ideas, vectors, 't');
   const d = (a, b) => r4(1 - Math.cos(((a - b) * Math.PI) / 180));
   const p = ideas.map((i) => out.points[i.id]);
-  assert.equal(p[0].nearest_other_model, d(0, 2)); // Claude's idea: GPT's at 2 degrees
-  assert.equal(p[3].nearest_other_model, d(60, 4)); // Claude's at 60: the open-weight idea at 4, not Claude's own at 0
-  assert.equal(p[4].nearest_other_model, d(150, 60)); // GPT's at 150: Claude's at 60, 1.0 away
+  assert.equal(p[0].nearest_other_model, d(0, 2)); // Claude's idea: GLM's at 2 degrees
+  assert.equal(p[3].nearest_other_model, d(60, 4)); // Claude's at 60: Kimi's idea at 4, not Claude's own at 0
+  assert.equal(p[4].nearest_other_model, d(150, 60)); // GLM's at 150: Claude's at 60, 1.0 away
   // The extras the screen uses to name names.
   assert.equal(out.nearest_other[ideas[0].id], ideas[1].id);
   assert.equal(out.nearest_other[ideas[3].id], ideas[2].id);
@@ -313,8 +313,8 @@ test('the map separates two clusters, with the baseline cluster on the left', ()
   const next = rng(3);
   const jitter = (base) => base.map((x) => x + 0.08 * next());
   const rows = [];
-  for (let k = 0; k < 6; k++) rows.push(['baseline', ['claude', 'gpt', 'open'][k % 3], jitter([1, 0, 0, 0, 0])]);
-  for (let k = 0; k < 6; k++) rows.push(['platform', ['claude', 'gpt', 'open'][k % 3], jitter([0, 1, 0, 0, 0])]);
+  for (let k = 0; k < 6; k++) rows.push(['baseline', ['claude', 'glm', 'kimi'][k % 3], jitter([1, 0, 0, 0, 0])]);
+  for (let k = 0; k < 6; k++) rows.push(['platform', ['claude', 'glm', 'kimi'][k % 3], jitter([0, 1, 0, 0, 0])]);
   const { ideas, vectors } = world(rows);
   const out = computeNovelty(ideas, vectors, 't');
   const xs = ideas.map((i) => out.points[i.id].x);
@@ -330,8 +330,8 @@ test('the map separates two clusters, with the baseline cluster on the left', ()
 test('the map is deterministic: same picture on every run, in any order, from either solver', () => {
   const next = rng(5);
   const rows = [];
-  for (let k = 0; k < 9; k++) rows.push(['baseline', ['claude', 'gpt', 'open'][k % 3], [1 + 0.2 * next(), 0.2 * next(), 0.2 * next(), 0.2 * next()]]);
-  for (let k = 0; k < 9; k++) rows.push(['platform', ['claude', 'gpt', 'open'][k % 3], [0.4 + next(), 1.5 * next() + 0.3, next(), 0.4 * next()]]);
+  for (let k = 0; k < 9; k++) rows.push(['baseline', ['claude', 'glm', 'kimi'][k % 3], [1 + 0.2 * next(), 0.2 * next(), 0.2 * next(), 0.2 * next()]]);
+  for (let k = 0; k < 9; k++) rows.push(['platform', ['claude', 'glm', 'kimi'][k % 3], [0.4 + next(), 1.5 * next() + 0.3, next(), 0.4 * next()]]);
   const { ideas, vectors } = world(rows);
   const first = computeNovelty(ideas, vectors, 't', 'now');
   const again = computeNovelty(ideas, vectors, 't', 'now');
@@ -374,7 +374,7 @@ test('a few hundred ideas use power iteration and still finish quickly', () => {
   for (let k = 0; k < count; k++) {
     const base = k < 100;
     const v = Array.from({ length: 48 }, (_, d) => 0.25 * next() + (d === 0 && base ? 1 : 0) + (d === 1 && !base ? 1 : 0) + (d === 2 && k % 2 ? 0.5 : 0));
-    rows.push([base ? 'baseline' : 'platform', ['claude', 'gpt', 'open'][k % 3], v, k >= 250 ? 'iterate' : 'generate']);
+    rows.push([base ? 'baseline' : 'platform', ['claude', 'glm', 'kimi'][k % 3], v, k >= 250 ? 'iterate' : 'generate']);
   }
   const { ideas, vectors } = world(rows);
   const started = Date.now();
@@ -391,11 +391,11 @@ test('a few hundred ideas use power iteration and still finish quickly', () => {
 // ---------- degenerate cases ----------
 
 test('no baseline ideas: novelty cannot be measured', () => {
-  const { ideas, vectors } = world([['platform', 'claude', [1, 0]], ['platform', 'gpt', [0, 1]]]);
+  const { ideas, vectors } = world([['platform', 'claude', [1, 0]], ['platform', 'glm', [0, 1]]]);
   assert.equal(computeNovelty(ideas, vectors, 't'), null);
   assert.equal(computeNovelty([], {}, 't'), null);
   // A baseline idea without a vector does not count either.
-  const partial = world([['baseline', 'claude', [1, 0]], ['platform', 'gpt', [0, 1]]]);
+  const partial = world([['baseline', 'claude', [1, 0]], ['platform', 'glm', [0, 1]]]);
   delete partial.vectors[partial.ideas[0].id];
   assert.equal(computeNovelty(partial.ideas, partial.vectors, 't'), null);
 });
@@ -411,7 +411,7 @@ test('one idea', () => {
 });
 
 test('two ideas', () => {
-  const { ideas, vectors } = world([['baseline', 'claude', [1, 0]], ['platform', 'gpt', [0, 1]]]);
+  const { ideas, vectors } = world([['baseline', 'claude', [1, 0]], ['platform', 'glm', [0, 1]]]);
   const out = computeNovelty(ideas, vectors, 't');
   const [b, p] = ideas.map((i) => out.points[i.id]);
   assert.deepEqual([b.dist, b.index, p.dist, p.index], [0, 0, 1, 100]); // one baseline idea is its own centre: radius 0
@@ -425,8 +425,8 @@ test('two ideas', () => {
 test('identical vectors everywhere: everything is zero and nothing is NaN', () => {
   const { ideas, vectors } = world([
     ['baseline', 'claude', [1, 2, 3]],
-    ['baseline', 'gpt', [1, 2, 3]],
-    ['platform', 'open', [2, 4, 6]],
+    ['baseline', 'glm', [1, 2, 3]],
+    ['platform', 'kimi', [2, 4, 6]],
     ['platform', 'claude', [1, 2, 3], 'iterate'],
   ]);
   const out = computeNovelty(ideas, vectors, 't');
@@ -441,10 +441,10 @@ test('identical vectors everywhere: everything is zero and nothing is NaN', () =
 test('identical baseline ideas (radius 0): baseline scores 0, anything else scores 100', () => {
   const { ideas, vectors } = world([
     ['baseline', 'claude', [1, 0]],
-    ['baseline', 'gpt', [1, 0]],
-    ['baseline', 'open', [5, 0]],
+    ['baseline', 'glm', [1, 0]],
+    ['baseline', 'kimi', [5, 0]],
     ['platform', 'claude', [1, 0.05]],
-    ['platform', 'gpt', [0, 1]],
+    ['platform', 'glm', [0, 1]],
   ]);
   const out = computeNovelty(ideas, vectors, 't');
   assert.equal(out.baseline_radius, 0);
@@ -454,25 +454,25 @@ test('identical baseline ideas (radius 0): baseline scores 0, anything else scor
 });
 
 test('vectors of zeros, and vectors with NaN or Infinity in them, never produce NaN', () => {
-  const zeros = world([['baseline', 'claude', [0, 0, 0]], ['baseline', 'gpt', [0, 0, 0]], ['platform', 'open', [0, 0, 0]]]);
+  const zeros = world([['baseline', 'claude', [0, 0, 0]], ['baseline', 'glm', [0, 0, 0]], ['platform', 'kimi', [0, 0, 0]]]);
   const outZ = computeNovelty(zeros.ideas, zeros.vectors, 't');
   assertFinite(outZ);
   assert.ok(zeros.ideas.every((i) => outZ.points[i.id].dist === 0 && outZ.points[i.id].index === 0));
 
-  const mixed = world([['baseline', 'claude', [0, 0, 0]], ['baseline', 'gpt', [1, 0, 0]], ['platform', 'open', [0, 1, 0]], ['platform', 'claude', [0, 0, 0]]]);
+  const mixed = world([['baseline', 'claude', [0, 0, 0]], ['baseline', 'glm', [1, 0, 0]], ['platform', 'kimi', [0, 1, 0]], ['platform', 'claude', [0, 0, 0]]]);
   const outM = computeNovelty(mixed.ideas, mixed.vectors, 't');
   assertFinite(outM);
   assert.equal(outM.points[mixed.ideas[0].id].dist, 1); // an empty vector has nothing in common with the centre
   assert.equal(outM.points[mixed.ideas[1].id].dist, 0);
 
-  const broken = world([['baseline', 'claude', [NaN, 1, 0]], ['baseline', 'gpt', [1, Infinity, 0]], ['platform', 'open', [0, 0, -Infinity]], ['platform', 'gpt', [0.2, 0.1, 1]]]);
+  const broken = world([['baseline', 'claude', [NaN, 1, 0]], ['baseline', 'glm', [1, Infinity, 0]], ['platform', 'kimi', [0, 0, -Infinity]], ['platform', 'glm', [0.2, 0.1, 1]]]);
   const outB = computeNovelty(broken.ideas, broken.vectors, 't');
   assertFinite(outB);
   assert.equal(outB.n, 4);
 });
 
 test('ideas without a vector are left out and n counts only the ideas measured', () => {
-  const { ideas, vectors } = world([['baseline', 'claude', [1, 0]], ['baseline', 'gpt', [1, 0.2]], ['platform', 'open', [0, 1]], ['platform', 'gpt', [1, 1]]]);
+  const { ideas, vectors } = world([['baseline', 'claude', [1, 0]], ['baseline', 'glm', [1, 0.2]], ['platform', 'kimi', [0, 1]], ['platform', 'glm', [1, 1]]]);
   delete vectors[ideas[3].id];
   const out = computeNovelty(ideas, vectors, 't');
   assert.equal(out.n, 3);
@@ -558,7 +558,7 @@ test('the scripted example ideas, measured with the lexical fallback, show the p
   // The ideas all three models share are baseline ideas.
   const byId = Object.fromEntries(session.ideas.map((i) => [i.id, i]));
   assert.ok(out.closest_trio.ids.every((id) => byId[id].set === 'baseline'));
-  assert.deepEqual(out.closest_trio.ids.map((id) => byId[id].provider), ['claude', 'gpt', 'open']);
+  assert.deepEqual(out.closest_trio.ids.map((id) => byId[id].provider), ['claude', 'glm', 'kimi']);
   // Nothing in the result can leak a vector: the longest array anywhere is the list of pairs.
   assert.ok(JSON.stringify(out).length < 12000);
 });

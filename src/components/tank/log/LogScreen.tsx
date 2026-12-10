@@ -12,10 +12,18 @@ import { Badge, ModelChip } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { Sonar } from "@/components/ui/sonar";
-import type { OpenModelId } from "../../../../config/tank/openModels";
 
 const SELECT = "min-h-11 rounded-lg border border-line-strong bg-navy px-3 text-[15px] text-foam";
 const isLane = (v: string | undefined): v is ProviderId => (PROVIDER_IDS as string[]).includes(v ?? "");
+/**
+ * The lane a run-log entry came from. Entries written when GLM and Kimi shared one "open" lane
+ * name it with open_model; the dropped GPT lane is still shown, marked as an earlier run.
+ */
+const laneOf = (c: { provider?: string; open_model?: unknown }): string | null => {
+  if (c.provider === "open") return c.open_model === "kimi" ? "kimi" : "glm";
+  if (c.provider === "gpt") return "gpt";
+  return isLane(c.provider) ? c.provider : null;
+};
 const seconds = (ms: number | undefined) => (ms === undefined ? "–" : `${(ms / 1000).toFixed(1)} s`);
 const duration = (ms: number) => (ms < 60_000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`);
 
@@ -56,7 +64,7 @@ function Call({ c }: { c: RunCall }) {
           {new Date(c.timestamp).toLocaleTimeString()}
         </time>
         <span className="font-medium text-foam">{c.stage}</span>
-        {isLane(c.provider) ? <ModelChip provider={c.provider} model={c.model} demo={!!c.mock} openModel={(c as { open_model?: OpenModelId }).open_model} /> : <span className="text-sm text-mist">{c.provider ?? "unknown lane"}</span>}
+        {laneOf(c) ? <ModelChip provider={laneOf(c)!} model={c.model} demo={!!c.mock} /> : <span className="text-sm text-mist">{c.provider ?? "unknown lane"}</span>}
         <span className="dt-num text-sm text-mist">{c.model}</span>
         <span className="dt-num text-sm text-mist">
           {c.prompt_id} v{c.prompt_version}

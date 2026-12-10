@@ -10,7 +10,7 @@ import { getTank, mutateTank, newId } from "@/lib/tank/store";
 import type { AnalogyDomain } from "../../../../../config/tank/analogy-domains";
 import type { GenRun } from "@/lib/tank/types";
 
-export const maxDuration = 300; // a local open-weight model can take minutes
+export const maxDuration = 300; // a model on a local server can take minutes
 
 export async function POST(req: NextRequest) {
   return tankHandle(async () => {

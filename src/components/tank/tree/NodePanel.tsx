@@ -70,7 +70,7 @@ export default function NodePanel(p: NodePanelProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <ModelChip provider={idea.provider} model={idea.model} demo={idea.demo} openModel={idea.open_model} />
+          <ModelChip provider={idea.provider} model={idea.model} demo={idea.demo} />
           {idea.seed && <Badge>Seed</Badge>}
           {idea.shortlisted && <Badge tone="outline">Shortlisted</Badge>}
           {idea.pruned ? <Badge tone="coral">Pruned</Badge> : p.shut ? <Badge tone="coral">On a pruned branch</Badge> : null}

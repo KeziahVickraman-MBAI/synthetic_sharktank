@@ -1,6 +1,5 @@
 // The quick, synchronous changes a user can make to a session (BUILD.md section 5.1).
 // Pure: takes a session and an action, changes the session in place. No I/O, so it is easy to test.
-import { isOpenModel, openModelInfo, DEFAULT_OPEN_MODEL } from "../../../config/tank/openModels";
 import { EXAMPLE_ANSWERS } from "../../../config/tank/questions";
 import { buildBrief, splitConstraints } from "./brief";
 import { UserError } from "./errors";
@@ -136,14 +135,10 @@ export function applyAction(s: TankSession, body: Record<string, unknown>): void
       event(s, "winner_crowned", { id: idea.id, idea: idea.name, decision: s.winner.decision, reason, baseline: baseline?.name });
       break;
     }
-    // ---------- the open-weight lane: GLM or Kimi ----------
-    case "set_open_model": {
-      if (!isOpenModel(body.model)) throw new UserError("Pick GLM or Kimi.");
-      if ((s.open_model ?? DEFAULT_OPEN_MODEL) === body.model) break;
-      s.open_model = body.model;
-      event(s, "open_model_set", { model: body.model, label: openModelInfo(body.model).label });
+    // Retired: GLM and Kimi used to share one lane with a per-session choice. They are separate
+    // lanes now, so there is nothing to choose. Accepted and ignored, so an older page still works.
+    case "set_open_model":
       break;
-    }
 
     case "uncrown":
       s.winner = null;

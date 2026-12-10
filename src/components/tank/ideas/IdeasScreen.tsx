@@ -2,13 +2,13 @@
 // Stage 3: Ideas. Four industries around the brief, three ideas and one obvious answer in each.
 // Actions: Use your own industries, Add industry (plus), Remove industry (minus, after asking), Shuffle industries, Shuffle ideas (per industry), Augment with AI and
 // Keep (per idea, in the side panel). Every action is written to the session log by the server.
+// "Your choices" (ChoiceLog) reads that log back: what was picked along the way, with Restore and Go back.
 // "Industries shown" filters the map in this browser only (presentation state); it never removes an
 // industry, changes the shortlist or sends anything to the server.
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { EyeOff, Lightbulb, Plus, Settings2, Shuffle, Star } from "lucide-react";
 import { INDUSTRIES_MAX, type Industry } from "../../../../config/tank/industries";
-import { openModelInfo, openModelOf } from "../../../../config/tank/openModels";
 import { MAX_SHORTLIST } from "@/lib/tank/actions";
 import { lockReason } from "@/lib/tank/flow";
 import { removalEffect, shownIndustries, spreadLine } from "@/lib/tank/ideaBoard";
@@ -20,9 +20,10 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { Ping, Sonar } from "@/components/ui/sonar";
+import ChoiceLog, { restoreKey, revertKey } from "./ChoiceLog";
 import CustomIndustries from "./CustomIndustries";
 import EarlierIdeas from "./EarlierIdeas";
-import OpenModelPicker, { OpenComparePanel } from "@/components/tank/OpenModelPicker";
+import { OpenComparePanel } from "@/components/tank/OpenModelPicker";
 import IdeaGraph from "./IdeaGraph";
 import IdeaPanel from "./IdeaPanel";
 import { industryStyle } from "./industryColor";
@@ -31,7 +32,7 @@ import { AddIndustryDialog, RemoveIndustryDialog } from "./IndustryDialogs";
 import { useStored } from "./useStored";
 
 export default function IdeasScreen() {
-  const { session, call, act, busy, busyKeys } = useTank();
+  const { session, status, call, act, busy, busyKeys } = useTank();
   // The idea open in the side panel survives a trip to another stage and back (sessionStorage).
   const [storedSelected, setSelectedId] = useStored("session", selectedKey(session.id));
   // The industries hidden from the map (localStorage). Hidden, not shown, so a new industry starts shown.
@@ -41,8 +42,8 @@ export default function IdeasScreen() {
   const [panelError, setPanelError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<Industry | null>(null);
-  const [showCompare, setShowCompare] = useState(false);
   const [compareError, setCompareError] = useState<string | null>(null);
+  const [choiceError, setChoiceError] = useState<string | null>(null);
 
   const industries = shownIndustries(session);
   const hidden = normaliseHidden(parseHidden(storedHidden), industries.map((x) => x.id));
@@ -101,15 +102,14 @@ export default function IdeasScreen() {
     setRemoving(null);
     return run(`ideas:remove:${industry.id}`, { action: "remove_industry", industry: industry.id }, setError);
   };
-  const compare = () => {
-    setShowCompare(true);
-    return run("ideas:compare", { action: "compare_open" }, setCompareError);
-  };
-  // The open-weight model picker and its comparison, behind "Model settings" so the map comes first.
+  const compare = () => run("ideas:compare", { action: "compare_open" }, setCompareError);
+  // "Compare GLM and Kimi", behind "Model settings" so the map comes first.
+  const liveCount = status?.providers.filter((p) => p.live).length ?? 0;
+  const hfLive = !!status?.providers.some((p) => (p.id === "glm" || p.id === "kimi") && p.live);
   const modelLine = (
     <p className="text-sm text-mist">
-      Open-weight model: <span className="font-medium text-mist-hi">{openModelInfo(openModelOf(session)).label}</span>. {live ? "Live run: ideas come from the connected models." : "Sample run: scripted answers, no model is called."}
-      {showModels ? "" : busy("ideas:compare") ? " Comparing both open-weight models; the result will be in Model settings." : session.open_compare ? " A comparison of both open-weight models is in Model settings." : ""}
+      {live ? `Live run · ${liveCount} of 3 models (Claude, GLM, Kimi) connected.` : "Sample run: scripted answers from Claude, GLM and Kimi, no model is called."}
+      {showModels ? "" : busy("ideas:compare") ? " Comparing GLM and Kimi; the result will be in Model settings." : session.open_compare ? " A comparison of GLM and Kimi is in Model settings." : ""}
     </p>
   );
   const modelsButton = (
@@ -120,8 +120,13 @@ export default function IdeasScreen() {
   );
   const modelSettings = showModels && (
     <section id="model-settings" aria-label="Model settings" className="space-y-4 rounded-xl border border-line bg-navy p-5">
-      <OpenModelPicker allowCompare onCompare={compare} comparing={busy("ideas:compare")} />
-      {(showCompare || session.open_compare) && <OpenComparePanel result={session.open_compare ?? null} onRun={compare} running={busy("ideas:compare")} error={compareError} />}
+      <OpenComparePanel
+        result={session.open_compare ?? null}
+        onRun={compare}
+        running={busy("ideas:compare")}
+        error={compareError}
+        unavailable={live && status && !hfLive ? "Neither GLM nor Kimi is connected. Add HF_TOKEN to .env.local and restart." : null}
+      />
     </section>
   );
   const shuffleIdeas = (industry: Industry) => run(`ideas:shuffle:${industry.id}`, { action: "shuffle_ideas", industry: industry.id }, setError);
@@ -151,6 +156,14 @@ export default function IdeasScreen() {
     setPanelError(null);
     setSelectedId(idea.id);
   };
+  // "Your choices": put saved ideas back (their industries are shown again if the filter hid them),
+  // or take an idea back to an earlier version. Neither calls a model.
+  const restore = async (ideaIds: string[]) => {
+    const inds = (session.ideas_archive ?? []).filter((a) => ideaIds.includes(a.idea.id)).map((a) => a.idea.industry ?? "");
+    await run(restoreKey(ideaIds), { action: "restore_ideas", ideaIds }, setChoiceError);
+    if (hidden.some((h) => inds.includes(h))) setStoredHidden(serialiseHidden(hidden.filter((h) => !inds.includes(h))));
+  };
+  const revert = (ideaId: string, replacedAt: string) => run(revertKey(replacedAt), { action: "revert_idea", ideaId, replacedAt }, setChoiceError);
 
   // ---------- before the first ideas ----------
   if (!industries.length && !earlier.length)
@@ -257,6 +270,8 @@ export default function IdeasScreen() {
           </p>
         )}
       </div>
+
+      <ChoiceLog session={session} onRestore={restore} onRevert={revert} onOpen={select} onKeep={star} isBusy={busy} working={working} error={choiceError} />
 
       {industries.length > 0 && (
         <section ref={setMapSection} aria-label="Idea map" className="scroll-mt-[101px] space-y-4">

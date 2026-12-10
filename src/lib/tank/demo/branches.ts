@@ -339,7 +339,7 @@ const STYLE: Record<ProviderId, { scale: [number, number, number]; summary: stri
     name: (word, base) => `${word} ${base.slice(-2).join(" ")}`,
     lead: (p) => `The ${p}, rebuilt around one change`,
   },
-  gpt: {
+  glm: {
     scale: [1, 1.15, 1],
     summary: "one separate part was added to do it",
     withEffect: (e) => `Here it ${e}, by way of one separate part added to the original body.`,
@@ -348,7 +348,7 @@ const STYLE: Record<ProviderId, { scale: [number, number, number]; summary: stri
     name: (word, base) => `${word} ${base.slice(-1)[0]} Add-On`,
     lead: (p) => `The ${p} with one added part for one change`,
   },
-  open: {
+  kimi: {
     scale: [0.92, 0.92, 0.92],
     summary: "one part was changed and the rest kept",
     withEffect: (e) => `Here it ${e}, with the smallest change to the original that will do it.`,
@@ -428,8 +428,8 @@ export function demoBranches(ask: BranchAsk, providers: readonly ProviderId[]): 
 
 const HYBRID: Record<ProviderId, (a: string[], b: string[]) => string> = {
   claude: (a, b) => `${a[0]} ${b[b.length - 1]}`,
-  gpt: (a, b) => `${b[0]} ${a[a.length - 1]}`,
-  open: (a, b) => `${a[a.length - 1]} ${b[b.length - 1]} Hybrid`,
+  glm: (a, b) => `${b[0]} ${a[a.length - 1]}`,
+  kimi: (a, b) => `${a[a.length - 1]} ${b[b.length - 1]} Hybrid`,
 };
 
 /** The demo answer for a merge: a hand-written hybrid for two of the example seeds, otherwise one built from the two parents. */

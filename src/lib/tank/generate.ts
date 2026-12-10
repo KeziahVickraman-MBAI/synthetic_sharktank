@@ -135,8 +135,8 @@ export function failRun(s: TankSession, a: { run: GenRun; message: string; now?:
 /** The three domains forced on a platform run in the scripted example, so they match the hand-written ideas. */
 export const EXAMPLE_DOMAINS: Record<ProviderId, string[]> = {
   claude: ["Letterpress printing", "Railway turntables", "Music boxes"],
-  gpt: ["Sailors' knots", "Hand looms", "Suspension bridges"],
-  open: ["Canal locks", "The abacus", "Rain chains"],
+  glm: ["Sailors' knots", "Hand looms", "Suspension bridges"],
+  kimi: ["Canal locks", "The abacus", "Rain chains"],
 };
 
 /** Three different distant domains for a platform run, picked by the platform (never by the model). */
@@ -331,12 +331,12 @@ const CARRIERS: Record<ProviderId, { noun: string; dims: [number, number, number
     { noun: "rack", dims: [220, 90, 130], form: (l, w, h) => `A rack ${l} long, ${w} wide and ${h} tall with three bays 60 wide and a 2.5 wall.` },
     { noun: "dock", dims: [140, 110, 90], form: (l, w, h) => `A dock ${l} long, ${w} wide and ${h} tall with a 2.5 wall and a recessed seat 90 across.` },
   ],
-  gpt: [
+  glm: [
     { noun: "station", dims: [180, 120, 100], form: (l, w, h) => `A base station ${l} long, ${w} wide and ${h} tall with a 3 wall and two seats of diameter 70.` },
     { noun: "caddy", dims: [160, 110, 120], form: (l, w, h) => `A caddy ${l} long, ${w} wide and ${h} tall with a 2.5 wall, an open top and a carry slot 80 by 22.` },
     { noun: "rail", dims: [320, 60, 80], form: (l, w, h) => `A rail ${l} long, ${w} wide and ${h} tall with a 3 wall and a slot 20 wide along its length.` },
   ],
-  open: [
+  kimi: [
     { noun: "holder", dims: [110, 110, 130], form: (l, w, h) => `A round holder of diameter ${Math.min(l, w)} and height ${h} with a 2.5 wall.` },
     { noun: "tray", dims: [240, 110, 70], form: (l, w, h) => `A tray ${l} long, ${w} wide and ${h} tall with a 2.5 wall and corners of radius 12.` },
     { noun: "stand", dims: [120, 100, 160], form: (l, w, h) => `A stand ${l} long, ${w} wide and ${h} tall with a 3 wall and a back that leans 12 degrees.` },

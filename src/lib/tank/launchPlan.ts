@@ -126,7 +126,7 @@ export function launchPlan(s: TankSession, idea: Idea | null): LaunchPlan {
   const prototype = sees
     ? "Raspberry Pi Zero 2 W with a camera module, sending frames to a hosted vision model while the idea is tested"
     : listens
-      ? `Raspberry Pi Zero 2 W with an I2S MEMS microphone${capability.some((c) => c.startsWith("a spoken")) ? " and a small speaker" : ""}: Whisper (small) for speech to text on the board, a hosted model (Claude or GPT, as in this app's model picker) for ${capability.includes("translation") ? "translation and " : ""}the summary, while the idea is tested`
+      ? `Raspberry Pi Zero 2 W with an I2S MEMS microphone${capability.some((c) => c.startsWith("a spoken")) ? " and a small speaker" : ""}: Whisper (small) for speech to text on the board, a hosted model (Claude, GLM or Kimi, as in this app's model lanes) for ${capability.includes("translation") ? "translation and " : ""}the summary, while the idea is tested`
       : "an ESP32-S3 board reading the sensor, with the judging done by a hosted model while the idea is tested";
   const production = sees
     ? "a camera SoC with a small neural accelerator running the vision model on the device; only the result leaves the home"

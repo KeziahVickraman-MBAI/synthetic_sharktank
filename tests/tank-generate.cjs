@@ -20,7 +20,7 @@ const { EXAMPLE_CARDS, EXAMPLE_PERSONAS, EXAMPLE_PLATFORM } = require('../src/li
 const { BaselineIdeasOutput, PlatformIdeasOutput, BranchIdeaOutput, EMPTY_ANSWERS, PROVIDER_IDS } = require('../src/lib/tank/types.ts');
 
 const rngFrom = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-const LIVE = PROVIDER_IDS.map((id) => ({ id, label: id, model: `${id}-model`, live: id === 'open', note: `${id} note.` }));
+const LIVE = PROVIDER_IDS.map((id) => ({ id, label: id, model: `${id}-model`, live: id === 'kimi', note: `${id} note.` }));
 const blank = (over = {}) => ({ id: 't', kind: 'tank', version: 1, created_at: '', updated_at: '', mode: 'demo', example: false, answers: { ...EMPTY_ANSWERS }, brief: null, play: { cards: [], personas: [], deals: 0, wildcards: 0 }, runs: [], ideas: [], novelty: null, panel: null, winner: null, events: [], prompt_versions_used: {}, ...over });
 const CUSTOM = { target_user: 'Parents of toddlers who travel by bus every day.', problem: 'Snacks spill and crumbs get everywhere in the bag. Wet wipes run out.', context: 'On a crowded bus, with one hand free, in a hurry.', constraints: 'No small parts\nDishwasher safe\nFits a bag pocket 9 cm wide', budget: 'Retail SGD 15 to 25.' };
 function ready(example = false, mode = 'demo') {
@@ -105,7 +105,7 @@ test('seeds: one lane gives its top three, two lanes give one each plus the next
   const all = s.ideas;
   s.ideas = all.filter((i) => i.provider === 'claude');
   assert.deepEqual(pickSeeds(s).map((i) => i.name), ['Quillo', 'Doc Slip', 'Switchyard']);
-  s.ideas = all.filter((i) => i.provider !== 'gpt');
+  s.ideas = all.filter((i) => i.provider !== 'glm');
   assert.deepEqual(pickSeeds(s).map((i) => i.name), ['Quillo', 'Lockgate', 'Doc Slip']);
   s.ideas = all.filter((i) => i.set === 'baseline');
   assert.deepEqual(pickSeeds(s), []);
@@ -127,9 +127,9 @@ test('planting the seeds marks them and is idempotent', () => {
 test('a generate request needs a session, a known lane and a known set', () => {
   assert.throws(() => G.parseGenerate({ provider: 'claude', set: 'baseline' }), /session id/);
   assert.throws(() => G.parseGenerate({ id: 't', provider: 'llama', set: 'baseline' }), /model lane/);
-  assert.throws(() => G.parseGenerate({ id: 't', provider: 'gpt', set: 'both' }), /baseline or platform/);
-  assert.deepEqual(G.parseGenerate({ id: 't', provider: 'gpt', set: 'platform', force: 'yes' }), { id: 't', provider: 'gpt', set: 'platform', force: false });
-  assert.equal(G.parseGenerate({ id: 't', provider: 'open', set: 'baseline', force: true }).force, true);
+  assert.throws(() => G.parseGenerate({ id: 't', provider: 'glm', set: 'both' }), /baseline or platform/);
+  assert.deepEqual(G.parseGenerate({ id: 't', provider: 'glm', set: 'platform', force: 'yes' }), { id: 't', provider: 'glm', set: 'platform', force: false });
+  assert.equal(G.parseGenerate({ id: 't', provider: 'kimi', set: 'baseline', force: true }).force, true);
 });
 
 test('generation needs a brief and a provocation, and a connected lane in a live session', () => {
@@ -141,41 +141,41 @@ test('generation needs a brief and a provocation, and a connected lane in a live
   G.assertCanGenerate(s, 'claude', LIVE); // demo: every lane runs on scripted output
   s.mode = 'live';
   assert.throws(() => G.assertCanGenerate(s, 'claude', LIVE), /Claude is not available in this live run\. claude note\./);
-  G.assertCanGenerate(s, 'open', LIVE);
+  G.assertCanGenerate(s, 'kimi', LIVE);
 });
 
 // ---------- generation: run bookkeeping ----------
 
 test('a run goes pending then ok, with three ideas, the model, the prompt version and an event', () => {
   const s = ready(true);
-  const run = G.beginRun(s, { provider: 'gpt', set: 'platform', force: false, model: 'demo', domains: ['Tide pools', 'The abacus', 'Sail trim'] });
+  const run = G.beginRun(s, { provider: 'glm', set: 'platform', force: false, model: 'demo', domains: ['Tide pools', 'The abacus', 'Sail trim'] });
   assert.equal(run.status, 'pending');
   assert.deepEqual(run.analogy_domains, ['Tide pools', 'The abacus', 'Sail trim']);
-  assert.ok(G.runIsSettled(s, 'gpt', 'platform', false));
-  assert.ok(G.runIsSettled(s, 'gpt', 'platform', true), 'a fresh pending run is not restarted, even when forced');
-  assert.ok(!G.runIsSettled(s, 'gpt', 'platform', false, Date.now() + G.PENDING_LIMIT_MS + 1000), 'a pending run older than five minutes may be started again');
-  assert.ok(!G.runIsSettled(s, 'gpt', 'baseline', false));
-  assert.ok(G.finishRun(s, { run, replies: EXAMPLE_PLATFORM.gpt, ids: ['a', 'b', 'c'], model: 'demo', demo: true, prompt_version: '1.0' }));
+  assert.ok(G.runIsSettled(s, 'glm', 'platform', false));
+  assert.ok(G.runIsSettled(s, 'glm', 'platform', true), 'a fresh pending run is not restarted, even when forced');
+  assert.ok(!G.runIsSettled(s, 'glm', 'platform', false, Date.now() + G.PENDING_LIMIT_MS + 1000), 'a pending run older than five minutes may be started again');
+  assert.ok(!G.runIsSettled(s, 'glm', 'baseline', false));
+  assert.ok(G.finishRun(s, { run, replies: EXAMPLE_PLATFORM.glm, ids: ['a', 'b', 'c'], model: 'demo', demo: true, prompt_version: '1.0' }));
   const saved = s.runs[0];
   assert.deepEqual([saved.status, saved.model, saved.demo, saved.prompt_version, saved.error], ['ok', 'demo', true, '1.0', null]);
   assert.deepEqual(saved.idea_ids, ['a', 'b', 'c']);
   assert.ok(saved.finished_at);
-  assert.deepEqual(s.ideas.map((i) => [i.set, i.op, i.driver, i.provider, i.planted, i.parents.length]), Array(3).fill(['platform', 'generate', 'model', 'gpt', false, 0]));
+  assert.deepEqual(s.ideas.map((i) => [i.set, i.op, i.driver, i.provider, i.planted, i.parents.length]), Array(3).fill(['platform', 'generate', 'model', 'glm', false, 0]));
   assert.ok(s.ideas.every((i) => i.analogy));
   assert.equal(s.prompt_versions_used.tank_platform, '1.0');
   assert.equal(s.events.at(-1).type, 'ideas_generated');
-  assert.ok(G.runIsSettled(s, 'gpt', 'platform', false));
-  assert.ok(!G.runIsSettled(s, 'gpt', 'platform', true));
+  assert.ok(G.runIsSettled(s, 'glm', 'platform', false));
+  assert.ok(!G.runIsSettled(s, 'glm', 'platform', true));
 });
 
 test('a failed run is saved as an error and can be started again; a late answer never overwrites a newer run', () => {
   const s = ready(true);
-  const first = G.beginRun(s, { provider: 'open', set: 'baseline', force: false, model: 'llama', domains: ['x'], now: new Date(Date.now() - 1000) });
+  const first = G.beginRun(s, { provider: 'kimi', set: 'baseline', force: false, model: 'llama', domains: ['x'], now: new Date(Date.now() - 1000) });
   assert.deepEqual(first.analogy_domains, [], 'baseline runs have no forced domains');
-  assert.ok(G.failRun(s, { run: first, message: 'Open-weight could not finish.' }));
-  assert.deepEqual([s.runs[0].status, s.runs[0].error], ['error', 'Open-weight could not finish.']);
-  assert.ok(!G.runIsSettled(s, 'open', 'baseline', false));
-  const second = G.beginRun(s, { provider: 'open', set: 'baseline', force: true, model: 'llama', domains: [] });
+  assert.ok(G.failRun(s, { run: first, message: 'Kimi could not finish.' }));
+  assert.deepEqual([s.runs[0].status, s.runs[0].error], ['error', 'Kimi could not finish.']);
+  assert.ok(!G.runIsSettled(s, 'kimi', 'baseline', false));
+  const second = G.beginRun(s, { provider: 'kimi', set: 'baseline', force: true, model: 'llama', domains: [] });
   assert.equal(s.runs.length, 1);
   assert.ok(!G.finishRun(s, { run: first, replies: [], ids: [], model: 'm', demo: false, prompt_version: '1.0' }), 'the replaced run is ignored');
   assert.ok(!G.failRun(s, { run: first, message: 'late' }));
@@ -189,7 +189,7 @@ test('a forced re-run removes the earlier ideas, except those that are planted, 
   runLane(s, 'claude', 'baseline');
   const [a, b, c] = run.idea_ids.map((id) => s.ideas.find((i) => i.id === id));
   a.planted = true;
-  s.ideas.push(makeIdea({ ...EXAMPLE_PLATFORM.gpt[0], change: 'x' }, { id: 'child', set: 'platform', op: 'iterate', driver: 'human', provider: 'gpt', model: 'demo', demo: true, parents: [b.id] }));
+  s.ideas.push(makeIdea({ ...EXAMPLE_PLATFORM.glm[0], change: 'x' }, { id: 'child', set: 'platform', op: 'iterate', driver: 'human', provider: 'glm', model: 'demo', demo: true, parents: [b.id] }));
   s.novelty = { points: {}, n: s.ideas.length };
   const again = runLane(s, 'claude', 'platform', true);
   assert.ok(s.ideas.includes(a) && s.ideas.includes(b), 'planted idea and parent idea are kept');
@@ -254,7 +254,7 @@ test('the example session returns the hand-written ideas, with the domains that 
     assert.deepEqual(domains.map((d) => d.name), G.EXAMPLE_DOMAINS[provider]);
     assert.deepEqual(G.demoIdeas(s, provider, 'platform', domains).ideas.map((i) => i.name), EXAMPLE_PLATFORM[provider].map((i) => i.name));
   }
-  assert.equal(G.demoIdeas(s, 'open', 'baseline', []).ideas[0].name, 'AI Assistant Speaker');
+  assert.equal(G.demoIdeas(s, 'kimi', 'baseline', []).ideas[0].name, 'AI Assistant Speaker');
 });
 
 test('for any other brief the demo ideas are built from the brief itself and satisfy the schemas', () => {
@@ -358,13 +358,13 @@ test('iterate with a rule-break card: driven by the card, which is stored on the
   assert.deepEqual([added[0].name, added[0].driver, added[0].card.id, added[0].instruction], ['Gimbal Herb Cradle', 'rulebreak', 'ex-environment', null]);
   assert.match(plan.vars.change, /Rule-break card "Use it somewhere absurd"/);
   const both = grow(s, { action: 'iterate', ideaId: by('Stepline').id, card: 'ex-environment', instruction: 'and make it smaller' });
-  assert.deepEqual([both.added[0].driver, both.added[0].instruction, both.added[0].provider], ['rulebreak', 'and make it smaller', 'open']);
+  assert.deepEqual([both.added[0].driver, both.added[0].instruction, both.added[0].provider], ['rulebreak', 'and make it smaller', 'kimi']);
 });
 
 test('several lanes give several different children, and a typed change shows up in each', () => {
   const { s, by } = exampleRun();
-  const { added } = grow(s, { action: 'iterate', ideaId: by('Switchyard').id, instruction: 'Make it from cork and brass.', providers: ['claude', 'gpt', 'open', 'gpt'] });
-  assert.deepEqual(added.map((i) => i.provider), ['claude', 'gpt', 'open']);
+  const { added } = grow(s, { action: 'iterate', ideaId: by('Switchyard').id, instruction: 'Make it from cork and brass.', providers: ['claude', 'glm', 'kimi', 'glm'] });
+  assert.deepEqual(added.map((i) => i.provider), ['claude', 'glm', 'kimi']);
   assert.equal(new Set(added.map((i) => i.name)).size, 3);
   assert.equal(new Set(added.map((i) => i.description)).size, 3);
   assert.equal(new Set(added.map((i) => `${i.dimensions.length_mm}x${i.dimensions.width_mm}x${i.dimensions.height_mm}`)).size, 3);
@@ -402,11 +402,11 @@ test('merge: one human-driven hybrid with both parents; a repeat gives a differe
   assert.deepEqual([added[0].name, added[0].op, added[0].driver, added[0].planted, added[0].instruction], ['Signal Keel', 'merge', 'human', true, 'Blend the two warnings into one object.']);
   assert.deepEqual(added[0].parents, [a.id, b.id]);
   assert.deepEqual(Object.keys(plan.vars).sort(), ['brief', 'first', 'note', 'second']);
-  const again = grow(s, { action: 'merge', ideaId: b.id, otherId: a.id, provider: 'gpt' }).added[0];
-  assert.deepEqual([again.provider, again.instruction], ['gpt', T.DEFAULT_MERGE_NOTE]);
+  const again = grow(s, { action: 'merge', ideaId: b.id, otherId: a.id, provider: 'glm' }).added[0];
+  assert.deepEqual([again.provider, again.instruction], ['glm', T.DEFAULT_MERGE_NOTE]);
   assert.notEqual(again.name, 'Signal Keel');
   assert.ok(/Kettle Keel/.test(again.description) && /Day Signal Post/.test(again.description));
-  const third = grow(s, { action: 'merge', ideaId: b.id, otherId: a.id, provider: 'gpt' }).added[0];
+  const third = grow(s, { action: 'merge', ideaId: b.id, otherId: a.id, provider: 'glm' }).added[0];
   assert.notEqual(third.name, again.name);
   for (const pair of [['Doc Slip', 'Holdfast'], ['Stepline', 'Holdfast']]) {
     const hybrid = demoMerge(by(pair[0]), by(pair[1]), null, 'claude', []);
@@ -420,7 +420,7 @@ test('any idea can be a parent: an unplanted or pruned one joins the tree and no
   const base = by('AI Assistant Speaker');
   const before = s.ideas.length;
   const { added } = grow(s, { action: 'mutate', ideaId: base.id });
-  assert.deepEqual([base.planted, base.seed, added[0].set, added[0].provider], [true, true, 'platform', 'open']);
+  assert.deepEqual([base.planted, base.seed, added[0].set, added[0].provider], [true, true, 'platform', 'kimi']);
   by('Stepline').pruned = true;
   const child = grow(s, { action: 'iterate', ideaId: by('Stepline').id, instruction: 'show overwatering too' }).added[0];
   assert.equal(child.name, 'Three-Aspect Pot');
@@ -438,10 +438,10 @@ test('in a live session a branch uses the parent lane only if it is connected, a
   const { s, by } = exampleRun();
   s.mode = 'live';
   const keel = by('Doc Slip');
-  const plan = T.planBranch(s, T.parseTree({ id: 't', action: 'iterate', ideaId: keel.id, instruction: 'make it taller' }), { usable: ['open'] });
+  const plan = T.planBranch(s, T.parseTree({ id: 't', action: 'iterate', ideaId: keel.id, instruction: 'make it taller' }), { usable: ['kimi'] });
   assert.deepEqual(plan.providers, [], 'the route then picks a connected lane');
-  assert.deepEqual(T.planBranch(s, T.parseTree({ id: 't', action: 'iterate', ideaId: by('Stepline').id, instruction: 'make it taller' }), { usable: ['open'] }).providers, ['open']);
-  assert.deepEqual(T.planBranch(s, T.parseTree({ id: 't', action: 'mutate', ideaId: keel.id, providers: ['gpt', 'open'] }), { usable: ['open'] }).providers, ['gpt', 'open']);
+  assert.deepEqual(T.planBranch(s, T.parseTree({ id: 't', action: 'iterate', ideaId: by('Stepline').id, instruction: 'make it taller' }), { usable: ['kimi'] }).providers, ['kimi']);
+  assert.deepEqual(T.planBranch(s, T.parseTree({ id: 't', action: 'mutate', ideaId: keel.id, providers: ['glm', 'kimi'] }), { usable: ['kimi'] }).providers, ['glm', 'kimi']);
   const reply = { ...demoBranches({ op: 'iterate', parent: keel, instruction: 'make it taller', card: null, twist: null, taken: [] }, ['claude']).claude };
   assert.equal(plan.check(reply), null);
   assert.match(plan.check({ ...reply, name: 'doc slip' }), /not the parent's name/);

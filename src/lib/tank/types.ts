@@ -1,10 +1,10 @@
 // The data contract for the seven-stage "Deep Tank" journey (see documentation/BUILD.md).
 // Pure types and zod schemas: safe to import from server code, browser code and tests.
 // The "...Output" schemas are what we ask a model to return. They use only required,
-// simple fields so the same schema works for Claude, GPT and small open-weight models.
+// simple fields so the same schema works for Claude, GLM and Kimi.
 import { z } from "zod";
 import type { Industry } from "../../../config/tank/industries";
-import type { OpenModelId } from "../../../config/tank/openModels";
+import { DEFAULT_OPEN_MODEL, isOpenModel, type OpenModelId } from "../../../config/tank/openModels";
 import type { DesignReview } from "./designReview";
 
 export const TANK_VERSION = 1 as const;
@@ -13,12 +13,23 @@ export const TANK_VERSION = 1 as const;
 
 export const PROVIDERS = [
   { id: "claude", label: "Claude", vendor: "Anthropic", letter: "C", shape: "circle" },
-  { id: "gpt", label: "GPT", vendor: "OpenAI", letter: "G", shape: "square" },
-  { id: "open", label: "Open-weight", vendor: "GLM or Kimi via Hugging Face", letter: "O", shape: "triangle" },
+  { id: "glm", label: "GLM", vendor: "Z.ai via Hugging Face", letter: "Z", shape: "square" },
+  { id: "kimi", label: "Kimi", vendor: "Moonshot via Hugging Face", letter: "K", shape: "triangle" },
 ] as const;
 export type ProviderId = (typeof PROVIDERS)[number]["id"];
 export const PROVIDER_IDS = PROVIDERS.map((p) => p.id) as ProviderId[];
-export const providerInfo = (id: ProviderId) => PROVIDERS.find((p) => p.id === id)!;
+export type ProviderInfo = { id: string; label: string; vendor: string; letter: string; shape: "circle" | "square" | "triangle" };
+/**
+ * Sessions saved before the lanes were Claude, GLM and Kimi can still name "gpt" (the OpenAI lane
+ * that was dropped) or another lane this version does not know. They stay readable under this entry.
+ */
+export const LEGACY_PROVIDER: Readonly<Record<string, ProviderInfo>> = {
+  gpt: { id: "gpt", label: "GPT (earlier run)", vendor: "OpenAI, no longer a lane", letter: "G", shape: "square" },
+};
+export const isProviderId = (v: unknown): v is ProviderId => typeof v === "string" && (PROVIDER_IDS as string[]).includes(v);
+/** A lane's name, letter and shape. Never throws: an id from an older session gets a readable stand-in. */
+export const providerInfo = (id: ProviderId | string | null | undefined): ProviderInfo =>
+  PROVIDERS.find((p) => p.id === id) ?? LEGACY_PROVIDER[String(id)] ?? { id: String(id ?? "unknown"), label: id ? `${id} (earlier run)` : "Unknown model", vendor: "", letter: String(id ?? "?").charAt(0).toUpperCase() || "?", shape: "square" };
 
 /** What /api/tank/status reports for each model lane. Never includes keys. */
 export interface ProviderStatus {
@@ -26,9 +37,7 @@ export interface ProviderStatus {
   label: string;
   model: string; // the model id that would be called
   live: boolean; // a key is set (or the local server answers) and MOCK_AI is not true
-  note: string; // plain-English state, e.g. "Add OPENAI_API_KEY to .env.local"
-  /** The open-weight lane only: each model it can use (GLM, Kimi) and whether it is connected. */
-  options?: { id: OpenModelId; label: string; model: string; live: boolean; note: string }[];
+  note: string; // plain-English state, e.g. "Add HF_TOKEN to .env.local"
 }
 
 export interface BackendHealth {
@@ -163,7 +172,7 @@ export interface Idea extends IdeaContent {
   driver: Driver;
   provider: ProviderId; // the model lane that wrote it
   model: string; // the model id (or "demo")
-  /** The open-weight lane only: GLM or Kimi, so every idea says exactly which model wrote it. */
+  /** Sessions saved when GLM and Kimi shared one "open" lane only (read by normalizeLegacySession). No longer written. */
   open_model?: OpenModelId | null;
   demo: boolean; // scripted sample output, not a real model call
   parents: string[]; // [] generated, [parent] iterate/mutate, [a, b] merge
@@ -354,9 +363,9 @@ export interface NoveltyPoint {
   rank: number; // 1 = rarest of all ideas
   nearest_other_model: number | null; // distance to the closest idea written by a different model
 }
-/** One model's side of "Compare both open-weight". */
+/** One model's side of "Compare GLM and Kimi". */
 export interface OpenCompareRun {
-  model: OpenModelId; // "glm" | "kimi"
+  model: OpenModelId; // "glm" | "kimi", the same ids as their lanes
   model_id: string; // the Hugging Face model id that answered ("demo" in a sample run)
   ideas: { name: string; pitch: string; industry: string }[];
   n: number;
@@ -528,10 +537,22 @@ export interface TankSession {
   industries_seen?: string[];
   /** Stage 3 (Ideas): industries the owner typed in, kept so every screen can name them (config/tank/industries.ts makeCustomIndustry). */
   custom_industries?: Industry[];
-  /** Which open-weight model the open lane uses in this session. Missing = GLM (config/tank/openModels.ts). */
+  /** Sessions saved when GLM and Kimi shared one "open" lane only: which of them it used. No longer written. */
   open_model?: OpenModelId;
-  /** "Compare both open-weight": GLM and Kimi on the same brief, side by side (src/lib/tank/openCompare.ts). */
+  /** "Compare GLM and Kimi": the two lanes on the same brief, side by side (src/lib/tank/openCompare.ts). */
   open_compare?: OpenCompare | null;
+  /**
+   * Stage 3 (Ideas): ideas that left the board (shuffled away, or their industry removed), kept so
+   * "Your choices" can put them back. Newest last, at most ARCHIVE_MAX (src/lib/tank/ideaBoard.ts).
+   */
+  ideas_archive?: ArchivedIdea[];
+}
+
+/** An idea that left the board, as it was then (without its 3D model, which is made again if needed). */
+export interface ArchivedIdea {
+  idea: Idea;
+  removed_at: string;
+  why: "shuffle_ideas" | "shuffle_industries" | "remove_industry" | "made_room";
 }
 
 // ---------- Small helpers shared by every stage ----------
@@ -549,3 +570,36 @@ export const industryIdeas = (s: TankSession, industry: string) => s.ideas.filte
 export const obviousIdea = (s: TankSession, industry: string) => s.ideas.find((i) => i.industry === industry && i.set === "baseline") ?? null;
 /** The text that is embedded for novelty scoring. */
 export const ideaText = (i: IdeaContent) => `${i.name}. ${i.pitch} ${i.description} Form: ${i.form}`;
+
+// ---------- Sessions saved by earlier versions ----------
+
+/**
+ * Sessions saved when GLM and Kimi shared one "open" lane: rewrite that lane as the model that
+ * actually answered (idea.open_model, else the session's choice, else GLM), everywhere a lane is
+ * stored. "gpt" (the dropped OpenAI lane) is kept as it is: providerInfo() shows it as an earlier
+ * run. Changes the session in place and returns it. Safe to run on any session, any number of times.
+ */
+export function normalizeLegacySession<S extends TankSession>(s: S): S {
+  const sessionModel: OpenModelId = isOpenModel(s.open_model) ? s.open_model : DEFAULT_OPEN_MODEL;
+  const lane = (p: unknown, own?: unknown): ProviderId => (p === "open" ? (isOpenModel(own) ? own : sessionModel) : (p as ProviderId));
+  const fixIdea = (i: Idea | null | undefined) => {
+    if (!i) return;
+    i.provider = lane(i.provider, i.open_model);
+    if (i.model3d) i.model3d.provider = i.model3d.provider === null ? null : lane(i.model3d.provider, i.open_model);
+    for (const v of i.earlier ?? []) v.provider = lane(v.provider, (v as { open_model?: unknown }).open_model ?? i.open_model);
+  };
+  for (const i of s.ideas ?? []) fixIdea(i);
+  for (const a of s.ideas_archive ?? []) fixIdea(a?.idea);
+  for (const r of s.runs ?? []) r.provider = lane(r.provider);
+  if (s.panel) s.panel.provider = s.panel.provider === null ? null : lane(s.panel.provider);
+  if (s.novelty) {
+    // Per-lane statistics from the "open" lane belong to the model that lane used; a lane that is
+    // already there keeps its own (it cannot be in both).
+    const seen = new Set<string>();
+    s.novelty.models = (s.novelty.models ?? [])
+      .map((m) => ({ ...m, provider: lane(m.provider) }))
+      .filter((m) => (seen.has(m.provider) ? false : (seen.add(m.provider), true)));
+    s.novelty.disagreement = (s.novelty.disagreement ?? []).map((d) => ({ ...d, a: lane(d.a), b: lane(d.b) })).filter((d) => d.a !== d.b);
+  }
+  return s;
+}

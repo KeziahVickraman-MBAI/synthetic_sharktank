@@ -1,4 +1,4 @@
-// "Compare both open-weight": GLM and Kimi answer exactly the same jobs (the same brief, industries,
+// "Compare GLM and Kimi": the GLM and Kimi lanes answer exactly the same jobs (the same brief, industries,
 // what-if, persona and forced distant analogies, at the same temperature), and each model's ideas
 // are measured on their own. This file is the pure part: which jobs, and the numbers. The model calls
 // and the embedding are in openCompareServer.ts. The ideas are NOT added to the board: they are a
@@ -26,7 +26,8 @@ export function compareJobs(s: TankSession, seed = `${s.id}:compare:${s.events.l
   if (!s.brief) return [];
   const shown = shownIndustries(s);
   const industries = (shown.length ? shown : pickIndustries(s.brief, { example: s.mode === "demo" && s.example })).slice(0, COMPARE_INDUSTRIES);
-  const plans = planIndustries(s, industries, ["open"], seededRng(seed));
+  // Planned for one lane (GLM's), then sent unchanged to both lanes, so the prompts are identical.
+  const plans = planIndustries(s, industries, ["glm"], seededRng(seed));
   return plans.flatMap((plan) =>
     plan.slots.map((slot) => {
       const job = areaIdeasJob(s, plan.industry, slot);

@@ -127,7 +127,7 @@ test('the most typical baseline idea is the one nearest the baseline centre', ()
 });
 
 test('the scripted example ideas satisfy the model-output schemas, three per lane per set', () => {
-  for (const lane of ['claude', 'gpt', 'open']) {
+  for (const lane of ['claude', 'glm', 'kimi']) {
     assert.equal(BaselineIdeasOutput.parse({ ideas: EXAMPLE_BASELINE[lane] }).ideas.length, 3);
     assert.equal(PlatformIdeasOutput.parse({ ideas: EXAMPLE_PLATFORM[lane] }).ideas.length, 3);
   }

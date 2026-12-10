@@ -86,12 +86,12 @@ test('industry picks: four, repeatable, fitted to the brief, never the ones on s
 test('ideas are spread across the lanes that are connected', () => {
   const s = ready();
   const kitchen = industryById('kitchen');
-  assert.deepEqual(board.planIndustry(s, kitchen, ['claude', 'gpt', 'open']).slots.map((x) => [x.provider, x.domains.length]), [['claude', 1], ['gpt', 1], ['open', 1]]);
-  assert.deepEqual(board.planIndustry(s, kitchen, ['claude', 'gpt']).slots.map((x) => [x.provider, x.domains.length]), [['claude', 2], ['gpt', 1]]);
-  assert.deepEqual(board.planIndustry(s, kitchen, ['gpt']).slots.map((x) => [x.provider, x.domains.length]), [['gpt', 3]]);
-  assert.equal(board.planIndustry(s, kitchen, ['gpt']).obvious, 'gpt');
+  assert.deepEqual(board.planIndustry(s, kitchen, ['claude', 'glm', 'kimi']).slots.map((x) => [x.provider, x.domains.length]), [['claude', 1], ['glm', 1], ['kimi', 1]]);
+  assert.deepEqual(board.planIndustry(s, kitchen, ['claude', 'glm']).slots.map((x) => [x.provider, x.domains.length]), [['claude', 2], ['glm', 1]]);
+  assert.deepEqual(board.planIndustry(s, kitchen, ['glm']).slots.map((x) => [x.provider, x.domains.length]), [['glm', 3]]);
+  assert.equal(board.planIndustry(s, kitchen, ['glm']).obvious, 'glm');
   assert.throws(() => board.boardLanes({ ...s, mode: 'live' }, [{ id: 'claude', live: false }]), /No model is connected/);
-  assert.deepEqual(board.boardLanes({ ...s, mode: 'live' }, [{ id: 'gpt', live: true }]), ['gpt']);
+  assert.deepEqual(board.boardLanes({ ...s, mode: 'live' }, [{ id: 'glm', live: true }]), ['glm']);
 });
 
 test('sample mode: the example brief gets four industries, three hand-written ideas and one obvious answer in each', () => {
@@ -178,7 +178,7 @@ test('shuffle ideas: only the ideas that are not kept are replaced, and the obvi
   for (const x of industryIdeas(s, 'kids-learning')) x.shortlisted = true;
   assert.equal(board.shuffleCount(s, 'kids-learning'), 0);
   const names = s.ideas.map((x) => x.name);
-  board.applyShuffleIdeas(s, { industry: 'voice-memory', result: { made: [], failed: [{ industry: 'voice-memory', provider: 'gpt', error: 'offline' }] }, newId });
+  board.applyShuffleIdeas(s, { industry: 'voice-memory', result: { made: [], failed: [{ industry: 'voice-memory', provider: 'glm', error: 'offline' }] }, newId });
   assert.deepEqual(s.ideas.map((x) => x.name), names);
   assert.equal(s.events.at(-1).type, 'ideas_failed');
 });
@@ -210,7 +210,7 @@ test('augment: the improved version takes the idea\'s place and the earlier vers
 
   // a second round, with an instruction
   const again = board.augmentJob(s, idea, 'Make it work for coffee drinkers too.').demo();
-  board.applyAugment(s, { ideaId: idea.id, instruction: 'Make it work for coffee drinkers too.', reply: again, provider: 'gpt', model: 'demo', demo: true, prompt_version: '1.0' });
+  board.applyAugment(s, { ideaId: idea.id, instruction: 'Make it work for coffee drinkers too.', reply: again, provider: 'glm', model: 'demo', demo: true, prompt_version: '1.0' });
   assert.deepEqual(idea.earlier.map((v) => v.name), ['Doc Slip', 'Doc Slip Pair']);
   assert.match(idea.description, /coffee drinkers/);
   assert.equal(idea.driver, 'human');
@@ -380,37 +380,81 @@ test('add and remove an industry: the plus adds one with its ideas, the minus ke
   assert.equal(board.applyRemoveIndustry(s, { industry: s.industries[0] }), null);
 });
 
-test('open-weight: GLM by default, Kimi by choice, temperatures by stage, and the model that wrote each idea is kept', () => {
+test('GLM and Kimi are lanes of their own: Hugging Face ids, temperatures by stage, and ideas spread across all three lanes', () => {
   const OM = require('../config/tank/openModels.ts');
-  assert.deepEqual(OM.OPEN_MODELS.map((m) => [m.id, m.envVar]), [['glm', 'HF_MODEL_GLM'], ['kimi', 'HF_MODEL_KIMI']]);
-  assert.equal(OM.DEFAULT_OPEN_MODEL, 'glm');
+  assert.deepEqual(PROVIDER_IDS, ['claude', 'glm', 'kimi']);
+  assert.deepEqual(OM.OPEN_MODELS.map((m) => [m.id, m.envVar, m.fallback]), [['glm', 'HF_MODEL_GLM', 'zai-org/GLM-5.3'], ['kimi', 'HF_MODEL_KIMI', 'moonshotai/Kimi-K3']]);
   assert.equal(OM.HF_ROUTER, 'https://router.huggingface.co/v1');
-  assert.equal(OM.openModelOf(null), 'glm');
-  assert.equal(OM.openModelOf({ open_model: 'kimi' }), 'kimi');
-  assert.equal(OM.openModelOf({ open_model: 'llama' }), 'glm');
   for (const st of ['ideas:area', 'ideas:obvious', 'ideas:augment', 'generate:platform', 'tree:iterate', 'compare:area']) assert.equal(OM.temperatureFor(st), 1.0, st);
   for (const st of ['panel:bucks', 'panel:recommend']) assert.equal(OM.temperatureFor(st), 0.3, st);
   assert.equal(OM.temperatureFor('play:deal'), null);
 
+  // the retired per-session picker: an older page may still send it; it is accepted and changes nothing
   const s = ready();
+  const events = s.events.length;
   applyAction(s, { action: 'set_open_model', model: 'kimi' });
-  assert.equal(s.open_model, 'kimi');
-  assert.equal(s.events.at(-1).type, 'open_model_set');
-  assert.throws(() => applyAction(s, { action: 'set_open_model', model: 'llama' }), /GLM or Kimi/);
+  assert.equal(s.open_model, undefined);
+  assert.equal(s.events.length, events);
 
-  // an idea written by the open lane remembers GLM or Kimi, and the log says so
+  // a board spreads its ideas across Claude, GLM and Kimi, and nothing new carries open_model
   const picks = board.pickIndustries(s.brief, { example: true });
-  const result = runPlans(s, board.planIndustries(s, picks, PROVIDER_IDS));
-  for (const m of result.made) if (m.provider === 'open') m.open_model = 'kimi';
-  board.applyIndustries(s, { reason: 'start', industries: picks.map((p) => p.id), result, newId });
-  const fromOpen = s.ideas.filter((x) => x.provider === 'open');
-  assert.ok(fromOpen.length > 0 && fromOpen.every((x) => x.open_model === 'kimi'));
-  assert.ok(s.ideas.filter((x) => x.provider !== 'open').every((x) => !x.open_model));
+  board.applyIndustries(s, { reason: 'start', industries: picks.map((p) => p.id), result: runPlans(s, board.planIndustries(s, picks, PROVIDER_IDS)), newId });
+  assert.deepEqual([...new Set(s.ideas.filter((x) => x.set === 'platform').map((x) => x.provider))].sort(), ['claude', 'glm', 'kimi']);
+  assert.ok(s.ideas.every((x) => !('open_model' in x)));
   const logged = s.events.filter((e) => e.type === 'ideas_made').flatMap((e) => e.detail.ideas);
-  assert.ok(logged.filter((x) => x.provider === 'open').every((x) => x.open_model === 'kimi' && x.model));
+  assert.ok(logged.length > 0 && logged.every((x) => !('open_model' in x) && x.model));
 });
 
-test('compare both open-weight: identical jobs for both models, diversity measured per model, nothing added to the board', () => {
+test('old sessions: the shared "open" lane becomes GLM or Kimi everywhere, and "gpt" stays readable', () => {
+  const T = require('../src/lib/tank/types.ts');
+  const s = start(ready());
+  const [a, b, c, d] = s.ideas.filter((x) => x.set === 'platform');
+  // as an earlier version saved them
+  s.open_model = 'kimi';
+  Object.assign(a, { provider: 'open', open_model: 'glm', model3d: { provider: 'open', model: 'm' }, earlier: [{ provider: 'open', model: 'm' }] });
+  Object.assign(b, { provider: 'open', open_model: null }); // no own record: the session's choice
+  Object.assign(c, { provider: 'gpt', model: 'gpt-6.2-astra' });
+  s.ideas_archive = [{ idea: { ...d, provider: 'open', open_model: 'kimi' }, removed_at: 'x', why: 'shuffle_ideas' }];
+  s.runs = [{ provider: 'open', set: 'platform' }, { provider: 'gpt', set: 'baseline' }];
+  s.panel = { provider: 'open' };
+  s.novelty = { points: {}, models: [{ provider: 'claude' }, { provider: 'gpt' }, { provider: 'open' }], disagreement: [{ a: 'claude', b: 'open' }, { a: 'gpt', b: 'open' }] };
+
+  const out = T.normalizeLegacySession(JSON.parse(JSON.stringify(s)));
+  const by = (id) => out.ideas.find((x) => x.id === id);
+  assert.deepEqual([by(a.id).provider, by(a.id).model3d.provider, by(a.id).earlier[0].provider], ['glm', 'glm', 'glm']);
+  assert.equal(by(b.id).provider, 'kimi');
+  assert.equal(by(c.id).provider, 'gpt', 'gpt is kept, not guessed');
+  assert.equal(out.ideas_archive[0].idea.provider, 'kimi');
+  assert.deepEqual(out.runs.map((r) => r.provider), ['kimi', 'gpt']);
+  assert.equal(out.panel.provider, 'kimi');
+  assert.deepEqual(out.novelty.models.map((m) => m.provider), ['claude', 'gpt', 'kimi']);
+  assert.deepEqual(out.novelty.disagreement.map((x) => `${x.a}-${x.b}`), ['claude-kimi', 'gpt-kimi']);
+  assert.ok(!JSON.stringify(out).includes('"provider":"open"'));
+  // running it again changes nothing
+  assert.deepEqual(T.normalizeLegacySession(JSON.parse(JSON.stringify(out))), out);
+
+  // a session with no choice recorded: the open lane was GLM
+  const plain = T.normalizeLegacySession({ ideas: [{ provider: 'open' }], runs: [], panel: null, novelty: null });
+  assert.equal(plain.ideas[0].provider, 'glm');
+
+  // the export and timeline code read the gpt idea without throwing
+  const exportsLib = require('../src/lib/tank/exports.ts');
+  assert.equal(exportsLib.providerLabel('gpt'), 'GPT (earlier run)');
+});
+
+test('providerInfo: the three lanes by letter and shape, and a safe stand-in for any other id', () => {
+  const T = require('../src/lib/tank/types.ts');
+  assert.deepEqual(T.PROVIDERS.map((p) => [p.id, p.label, p.letter, p.shape]), [['claude', 'Claude', 'C', 'circle'], ['glm', 'GLM', 'Z', 'square'], ['kimi', 'Kimi', 'K', 'triangle']]);
+  assert.deepEqual([T.providerInfo('gpt').label, T.providerInfo('gpt').letter, T.providerInfo('gpt').shape], ['GPT (earlier run)', 'G', 'square']);
+  for (const odd of ['llama', '', null, undefined, 'open']) {
+    const p = T.providerInfo(odd);
+    assert.ok(p && typeof p.label === 'string' && p.label.length > 0 && typeof p.letter === 'string' && ['circle', 'square', 'triangle'].includes(p.shape), String(odd));
+  }
+  assert.equal(T.isProviderId('gpt'), false);
+  assert.equal(T.isProviderId('kimi'), true);
+});
+
+test('compare GLM and Kimi: identical jobs for both lanes, diversity measured per model, nothing added to the board', () => {
   const C = require('../src/lib/tank/openCompare.ts');
   const s = start(ready());
   const before = s.ideas.length;

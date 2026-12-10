@@ -3,7 +3,7 @@
 // finishes late can never overwrite a newer change.
 import "server-only";
 import { kv, newId } from "../store";
-import { EMPTY_ANSWERS, TANK_VERSION, type TankSession } from "./types";
+import { EMPTY_ANSWERS, TANK_VERSION, normalizeLegacySession, type TankSession } from "./types";
 
 export { newId };
 
@@ -43,7 +43,7 @@ export async function getTank(id: string): Promise<TankSession> {
   const s = await kv.get<TankSession>(key(id));
   if (!s) throw new Error(`Session ${id} was not found. Start a new one from the home page.`);
   if (s.version !== TANK_VERSION) throw new Error(`Session ${id} was made with an older version of the app.`);
-  return s;
+  return normalizeLegacySession(s); // the old shared "open" lane becomes GLM or Kimi
 }
 
 export async function saveTank(s: TankSession) {
@@ -61,16 +61,17 @@ export async function restoreTank(copy: unknown): Promise<TankSession> {
   if (!s || s.kind !== "tank" || s.version !== TANK_VERSION || typeof s.id !== "string" || !/^tank_[0-9a-z_]{6,40}$/i.test(s.id) || typeof s.updated_at !== "string" || !Array.isArray(s.ideas) || !Array.isArray(s.events))
     throw new Error("That is not a session this version of the app can restore.");
   const existing = await kv.get<TankSession>(key(s.id));
-  if (existing && existing.version === TANK_VERSION && existing.updated_at >= s.updated_at) return existing;
-  await kv.set(key(s.id), s);
-  await kv.add("tank", s.id);
-  return s as TankSession;
+  if (existing && existing.version === TANK_VERSION && existing.updated_at >= s.updated_at) return normalizeLegacySession(existing);
+  const restored = normalizeLegacySession(s as TankSession);
+  await kv.set(key(restored.id), restored);
+  await kv.add("tank", restored.id);
+  return restored;
 }
 
 export async function listTanks(): Promise<TankSession[]> {
   const ids = await kv.list("tank");
   const all = await Promise.all(ids.map((id) => kv.get<TankSession>(key(id)).catch(() => null)));
-  return all.filter((s): s is TankSession => !!s && s.version === TANK_VERSION).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return all.filter((s): s is TankSession => !!s && s.version === TANK_VERSION).map(normalizeLegacySession).sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
 // The queue lives on globalThis so every route handler in this process shares it,

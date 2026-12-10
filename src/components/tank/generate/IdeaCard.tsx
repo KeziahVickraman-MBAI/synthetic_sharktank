@@ -21,7 +21,7 @@ export default function IdeaCard({ idea, domain, rank, showLane = false }: { ide
         {showLane && (
           <p className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             {rank ? <span className="dt-num text-xs text-mist-hi">#{rank} rarest</span> : null}
-            <ModelChip provider={idea.provider} model={idea.model} demo={idea.demo} openModel={idea.open_model} />
+            <ModelChip provider={idea.provider} model={idea.model} demo={idea.demo} />
             <Badge tone={idea.set === "platform" ? "outline" : "faded"}>{idea.set === "platform" ? "Platform" : "Baseline"}</Badge>
           </p>
         )}

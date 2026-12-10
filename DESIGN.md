@@ -72,8 +72,10 @@ The three models are told apart by **shape and letter**, not by hue:
 | Model lane | Letter | Marker shape (charts, tree badges) |
 |---|---|---|
 | Claude | `C` | Circle |
-| GPT | `G` | Square |
-| Open-weight | `O` | Triangle |
+| GLM (Z.ai) | `Z` | Square |
+| Kimi (Moonshot) | `K` | Triangle |
+
+Sessions saved before GPT was dropped still show its ideas with a `G` in a square, labelled "GPT (earlier run)".
 
 ### Baseline against platform
 

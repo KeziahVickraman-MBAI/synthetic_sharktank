@@ -1,15 +1,13 @@
 "use client";
-// Which model writes the Sharks' verdicts: sample verdicts (no model), Claude, OpenAI or an
-// open-weight model. Lanes that are not connected are shown but cannot be picked.
+// Which model writes the Sharks' verdicts: sample verdicts (no model), Claude, GLM or Kimi.
+// Lanes that are not connected are shown but cannot be picked.
 import { useState } from "react";
 import { PROVIDERS, type ProviderId, type TankSession, type TankStatus } from "@/lib/tank/types";
 import { Label } from "@/components/ui/input";
-import OpenModelPicker from "@/components/tank/OpenModelPicker";
-import { openModelInfo, openModelOf } from "../../../../config/tank/openModels";
 
 export type Judge = ProviderId | "sample";
 
-const NAMES: Record<Judge, string> = { sample: "Sample verdicts (no model)", claude: "Claude (Anthropic)", gpt: "OpenAI (GPT)", open: "Open-weight (GLM or Kimi)" };
+const NAMES: Record<Judge, string> = { sample: "Sample verdicts (no model)", claude: "Claude (Anthropic)", glm: "GLM (Z.ai)", kimi: "Kimi (Moonshot)" };
 const STORE = "tank-judge";
 
 /** The default: sample in a sample run, otherwise the first connected lane. */
@@ -24,7 +22,7 @@ export function useJudge(session: TankSession, status: TankStatus | null): [Judg
     if (typeof window === "undefined") return null;
     try {
       const saved = window.localStorage.getItem(STORE) as Judge | null;
-      return saved && saved in NAMES ? saved : null;
+      return saved && Object.hasOwn(NAMES, saved) ? saved : null; // an old choice ("gpt", "open") is dropped
     } catch {
       return null;
     }
@@ -42,14 +40,15 @@ export function useJudge(session: TankSession, status: TankStatus | null): [Judg
   return [judge, set];
 }
 
-export default function JudgePicker({ value, onChange, status, disabled, session }: { value: Judge; onChange: (j: Judge) => void; status: TankStatus | null; disabled?: boolean; session?: TankSession }) {
+/** `session` is accepted for the Sharks screen's call sites; the lanes no longer depend on it. */
+export default function JudgePicker({ value, onChange, status, disabled }: { value: Judge; onChange: (j: Judge) => void; status: TankStatus | null; disabled?: boolean; session?: TankSession }) {
   const lane = (id: ProviderId) => status?.providers.find((p) => p.id === id);
-  const openNow = openModelOf(session);
-  const modelOf = (id: ProviderId) => (id === "open" ? (lane("open")?.options?.find((o) => o.id === openNow)?.model ?? lane("open")?.model) : lane(id)?.model);
+  const modelOf = (id: ProviderId) => lane(id)?.model;
+  const hf = value === "glm" || value === "kimi";
   const note =
     value === "sample"
       ? "Scripted verdicts built from each Shark's record. No model is called."
-      : `${value === "open" ? `${openModelInfo(openNow).label} (${modelOf("open") ?? ""})` : (modelOf(value) ?? "")} writes all four Sharks' verdicts${value === "open" ? " at temperature 0.3" : ""}. Each Shark gets its own record and rules in the prompt.`;
+      : `${modelOf(value) ?? NAMES[value]} writes all four Sharks' verdicts${hf ? " at temperature 0.3" : ""}. Each Shark gets its own record and rules in the prompt.`;
   return (
     <div className="max-w-md space-y-2">
       <Label htmlFor="judge">Who writes the verdicts</Label>
@@ -72,7 +71,6 @@ export default function JudgePicker({ value, onChange, status, disabled, session
         })}
       </select>
       <p className="text-sm text-mist">{note}</p>
-      {value === "open" && session && <OpenModelPicker className="pt-2" />}
       {status && status.live_count === 0 && <p className="text-sm text-mist">No model is connected. Add a key to .env.local to use one (see docs/sharks.md).</p>}
     </div>
   );

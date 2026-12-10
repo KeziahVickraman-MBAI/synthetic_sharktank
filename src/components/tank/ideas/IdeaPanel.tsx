@@ -80,7 +80,7 @@ export default function IdeaPanel({ session, idea, onClose, onKeep, onAugment, k
           </div>
         </dl>
         <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mist">
-          <ModelChip provider={idea.provider} model={idea.model} demo={idea.demo} openModel={idea.open_model} />
+          <ModelChip provider={idea.provider} model={idea.model} demo={idea.demo} />
           {earlier.length > 0 && <span>Version {earlier.length + 1}: reworked {earlier.length === 1 ? "once" : `${earlier.length} times`}.</span>}
         </p>
         <VersionTrail session={session} idea={idea} className="mt-4" />

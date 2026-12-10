@@ -154,18 +154,18 @@ Put the keys in `.env.local` (copy `.env.local.example`; never commit it) and re
 | Model | Setting |
 |---|---|
 | Claude | `ANTHROPIC_API_KEY` (and optionally `ANTHROPIC_MODEL`), or `CLAUDE_LANE=cli` to use the Claude sign-in on this machine |
-| OpenAI | `OPENAI_API_KEY` (optionally `OPENAI_MODEL`, `OPENAI_BASE_URL`) |
-| Open-weight | `HF_TOKEN` for the Hugging Face router; GLM (`HF_MODEL_GLM`, default) or Kimi (`HF_MODEL_KIMI`), picked per session. The Sharks run at temperature 0.3, each Shark's persona in one system message |
+| GLM (Z.ai) | `HF_TOKEN` for the Hugging Face router; model id `HF_MODEL_GLM`. The Sharks run at temperature 0.3, each Shark's persona in one system message |
+| Kimi (Moonshot) | the same `HF_TOKEN`; model id `HF_MODEL_KIMI`. Same temperature and single system message |
 
 On the Sharks screen, the model picker (`src/components/tank/sharks/JudgePicker.tsx`) chooses who
-writes the verdicts: sample verdicts (no model), Claude, OpenAI or the open-weight model (with a
-second dropdown for GLM or Kimi). Lanes that
+writes the verdicts: sample verdicts (no model), Claude, GLM or Kimi. Lanes that
 are not connected are shown but cannot be picked. The API takes the same choice:
-`POST /api/tank/panel {"id": …, "action": "run", "force": true, "judge": "claude"}`.
+`POST /api/tank/panel {"id": …, "action": "run", "force": true, "judge": "claude"}` (judge is
+`sample`, `claude`, `glm` or `kimi`; the retired `gpt` and `open` are refused with a message).
 
-**Use Claude or GPT for the Sharks.** The personas hold best on those models. The note below is from
-the earlier local 8B open-weight lane (since replaced by GLM and Kimi through Hugging Face, which have
-not yet been measured on the panel): an 8B open-weight model gave generic verdicts. In a live run of `llama3.1:8b` on the fixture session (session
+**Claude is the tested judge for the Sharks.** The personas held best on Claude (and on GPT, a lane
+since dropped). The note below is from the earlier local 8B open-weight lane (since replaced by the
+GLM and Kimi lanes through Hugging Face, which have not yet been measured on the panel): an 8B open-weight model gave generic verdicts. In a live run of `llama3.1:8b` on the fixture session (session
 `tank_20261208_1a2a33`, run `panel_20261208_919b0c`, prompt `tank_shark` 2.0, about 50 seconds per
 Shark):
 - the voices were interchangeable ("offers a robust and reliable solution");
@@ -178,7 +178,7 @@ Shark):
 Version 2.1 of the prompt and the stricter checks above are the response. The checks now send such
 a reply back once; a reply that fails again is replaced by that Shark's sample verdict, and the
 screen says which Shark it was. Treat the
-open-weight lane as a cost and privacy option to test, not as the default judge.
+GLM and Kimi lanes as options to test against Claude, not as the default judge.
 
 ## 5. Checking that the personas hold
 

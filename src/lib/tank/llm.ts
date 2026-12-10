@@ -1,7 +1,6 @@
 // The ONE place the Deep Tank journey calls a model. Server-side only.
-// Three lanes: Claude (Anthropic SDK), GPT (OpenAI API) and an open-weight model, which is one of
-// two models picked per session (GLM by default, or Kimi), both called through the Hugging Face
-// router with HF_TOKEN (config/tank/openModels.ts).
+// Three lanes: Claude (Anthropic SDK), GLM (Z.ai) and Kimi (Moonshot). GLM and Kimi are both
+// called through the Hugging Face router with HF_TOKEN (config/tank/openModels.ts).
 // Every call: loads a versioned prompt file -> fills variables -> calls the model with a JSON
 // schema -> checks the reply with zod -> retries once with the error as feedback -> writes
 // every attempt (prompt, model, output, timing) to the run log.
@@ -16,10 +15,9 @@ import { execFile, spawn } from "node:child_process";
 import os from "node:os";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { HF_ROUTER, OPEN_MODELS, openModelInfo, openModelOf, temperatureFor, type OpenModelId } from "../../../config/tank/openModels";
+import { HF_ROUTER, OPEN_MODELS, isOpenModel, openModelInfo, openTries, temperatureFor, type OpenModelId } from "../../../config/tank/openModels";
 import { loadPrompt, render } from "../prompts";
 import { appendRunLog, newId } from "../store";
-import { getTank } from "./store";
 import { PROVIDERS, providerInfo, type ProviderId, type ProviderStatus, type TankSession } from "./types";
 
 export class TankLLMError extends Error {}
@@ -32,23 +30,20 @@ const FORCED_DEMO = () => env("MOCK_AI") === "true";
 const CLAUDE_VIA_CLI = () => env("CLAUDE_LANE").toLowerCase() === "cli";
 const CLAUDE_BIN = () => env("CLAUDE_CLI_PATH") || "claude";
 
-// If OPENAI_MODEL is not set, the GPT lane asks the API which of these it has and uses the first.
-const GPT_PREFERENCE = ["gpt-6.2-astra", "gpt-6-astra", "gpt-6.2-sol", "gpt-5.6-sol", "gpt-5.2", "gpt-5.1", "gpt-5"];
-
-/** The Hugging Face model id for one open-weight model: its environment variable, else the checked fallback. */
+/** The Hugging Face model id for the GLM or Kimi lane: its environment variable, else the checked fallback. */
 export const openModelId = (m: OpenModelId) => env(openModelInfo(m).envVar) || openModelInfo(m).fallback;
 const hfBase = () => (env("HF_BASE_URL") || HF_ROUTER).replace(/\/$/, "");
-/** The open-weight lane points at a server on this computer (it answers one request at a time), not a cloud router. */
+/** The GLM and Kimi lanes point at a server on this computer (it answers one request at a time), not a cloud router. */
 export const openLaneIsLocal = () => /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(hfBase());
 
 /** Where each lane points. Model ids are configurable; see .env.local.example. */
-function lane(id: ProviderId, open: OpenModelId = openModelOf(null)) {
+function lane(id: ProviderId) {
   if (id === "claude") {
     if (CLAUDE_VIA_CLI()) return { model: env("CLAUDE_CLI_MODEL") || "sonnet", base: "", key: "" };
     return { model: env("ANTHROPIC_MODEL") || "claude-opus-5-5", base: "", key: env("ANTHROPIC_API_KEY") };
   }
-  if (id === "gpt") return { model: env("OPENAI_MODEL") || gptPick?.model || GPT_PREFERENCE[0], base: (env("OPENAI_BASE_URL") || "https://api.openai.com/v1").replace(/\/$/, ""), key: env("OPENAI_API_KEY") };
-  return { model: openModelId(open), base: hfBase(), key: env("HF_TOKEN") };
+  if (!isOpenModel(id)) return { model: String(id), base: "", key: "" }; // a lane from an older session ("gpt"): never called
+  return { model: openModelId(id), base: hfBase(), key: env("HF_TOKEN") };
 }
 
 // ---------- which lanes are connected ----------
@@ -97,34 +92,6 @@ export async function openModelStates(): Promise<OpenModelState[]> {
   });
 }
 
-/** The open-weight lane is live when either of its models is; each session picks one (calls check that one). */
-function openWeightState(states: OpenModelState[]): { live: boolean; note: string } {
-  const live = states.filter((x) => x.live);
-  if (!live.length) return { live: false, note: states.map((x) => `${x.label}: ${x.note}`).join(" ") };
-  return { live: true, note: `Through the Hugging Face router: ${states.map((x) => `${x.label} ${x.live ? `(${x.model})` : "not connected"}`).join(", ")}. Each session picks one; GLM is the default.` };
-}
-
-let gptPick: { at: number; model: string; note: string } | null = null;
-
-/** With a key but no OPENAI_MODEL, ask the API which preferred model this account has. Checked every 10 minutes. */
-async function gptState(): Promise<{ live: boolean; note: string }> {
-  const key = env("OPENAI_API_KEY");
-  if (!key) return { live: false, note: "Not connected. Add OPENAI_API_KEY to .env.local and restart." };
-  if (env("OPENAI_MODEL")) return { live: true, note: `Connected: ${env("OPENAI_MODEL")}.` };
-  if (gptPick && Date.now() - gptPick.at < 600_000) return { live: true, note: gptPick.note };
-  const base = (env("OPENAI_BASE_URL") || "https://api.openai.com/v1").replace(/\/$/, "");
-  try {
-    const ids = await listModels(base, key);
-    const found = GPT_PREFERENCE.find((m) => ids.includes(m));
-    gptPick = { at: Date.now(), model: found ?? GPT_PREFERENCE[0], note: found ? `Connected: ${found} (chosen automatically; set OPENAI_MODEL to change).` : `Connected, but none of the usual models were found. Set OPENAI_MODEL in .env.local.` };
-  } catch (e) {
-    const code = (e as Error).message;
-    if (code === "401" || code === "403") return { live: false, note: "OpenAI rejected the key. Check OPENAI_API_KEY in .env.local." };
-    gptPick = { at: Date.now(), model: GPT_PREFERENCE[0], note: `Key set; could not list models, so using ${GPT_PREFERENCE[0]}. Set OPENAI_MODEL to choose.` };
-  }
-  return { live: true, note: gptPick.note };
-}
-
 // The nested-session guard variables must not leak into the CLI we start.
 const cliEnv = () => {
   const e = { ...process.env };
@@ -162,23 +129,17 @@ async function claudeCliState(): Promise<{ live: boolean; note: string }> {
 /** One entry per lane. Safe to send to the browser: no keys, only whether one is set. */
 export async function providerStatuses(): Promise<ProviderStatus[]> {
   const forced = FORCED_DEMO();
-  const [openModels, gpt, cli] = await Promise.all([openModelStates(), gptState(), CLAUDE_VIA_CLI() ? claudeCliState() : null]);
-  const chosen = openModelOf(null);
-  const open = openWeightState(openModels);
+  const [openModels, cli] = await Promise.all([openModelStates(), CLAUDE_VIA_CLI() ? claudeCliState() : null]);
   return PROVIDERS.map((p) => {
-    const { model, key } = lane(p.id, chosen);
+    const { model, key } = lane(p.id);
     const state =
-      p.id === "open"
-        ? open
-        : p.id === "gpt"
-          ? gpt
-          : cli ?? {
-              live: !!key,
-              note: key ? `Connected: ${model}.` : "Not connected. Add ANTHROPIC_API_KEY to .env.local, or set CLAUDE_LANE=cli to use the Claude sign-in on this machine, then restart.",
-            };
+      p.id === "claude"
+        ? (cli ?? {
+            live: !!key,
+            note: key ? `Connected: ${model}.` : "Not connected. Add ANTHROPIC_API_KEY to .env.local, or set CLAUDE_LANE=cli to use the Claude sign-in on this machine, then restart.",
+          })
+        : openModels.find((m) => m.id === p.id)!;
     const status: ProviderStatus = { id: p.id, label: p.label, model, live: state.live && !forced, note: forced ? "Demo mode is forced (MOCK_AI=true)." : state.note };
-    // The open-weight lane carries both of its models, so the picker can offer each one.
-    if (p.id === "open") status.options = openModels.map((m) => ({ ...m, live: m.live && !forced }));
     return status;
   });
 }
@@ -191,11 +152,11 @@ export async function liveProviders(): Promise<ProviderId[]> {
  * The lane to use for a single-model job (cards, personas, CAD, Sharks).
  * Demo sessions always get the first preference (the call is scripted anyway).
  */
-export async function pickProvider(mode: TankSession["mode"], prefer: ProviderId[] = ["claude", "gpt", "open"]): Promise<ProviderId> {
+export async function pickProvider(mode: TankSession["mode"], prefer: ProviderId[] = ["claude", "glm", "kimi"]): Promise<ProviderId> {
   if (mode === "demo") return prefer[0];
   const live = await liveProviders();
   const pick = prefer.find((p) => live.includes(p));
-  if (!pick) throw new TankLLMError("No model is connected. Add an API key to .env.local (or start a local open-weight server) and restart, or run the scripted example.");
+  if (!pick) throw new TankLLMError("No model is connected. Add an API key to .env.local (ANTHROPIC_API_KEY or HF_TOKEN) and restart, or run the scripted example.");
   return pick;
 }
 
@@ -216,9 +177,7 @@ export interface CallArgs<T extends z.ZodType> {
   demo: () => z.infer<T> | Promise<z.infer<T>>;
   /** Extra facts for the run log, e.g. { set: "baseline" }. */
   meta?: Record<string, unknown>;
-  /** Open-weight lane only: GLM or Kimi. Unset = the session's choice (GLM when it has none). */
-  openModel?: OpenModelId;
-  /** Open-weight lane only. Unset = from the stage: about 1.0 for ideas, 0.3 for the Sharks (config/tank/openModels.ts). */
+  /** GLM and Kimi lanes only. Unset = from the stage: about 1.0 for ideas, 0.3 for the Sharks (config/tank/openModels.ts). */
   temperature?: number;
   /**
    * Finish by this time (epoch ms), so a request stays inside the server's time limit. Each attempt
@@ -241,8 +200,6 @@ export interface CallResult<D> {
   demo: boolean;
   prompt_version: string;
   latency_ms: number;
-  /** The open-weight lane only: which of its models answered (GLM or Kimi). */
-  open_model: OpenModelId | null;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -264,7 +221,9 @@ export function cleanSchema(schema: z.ZodType): Record<string, unknown> {
 
 /** Small models sometimes wrap JSON in a code fence or add a sentence around it. */
 function extractJSON(text: string): unknown {
-  const trimmed = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  // Some providers put an open-weight model's thinking in the reply itself, inside <think> tags.
+  const answer = text.replace(/<think>[\s\S]*?(<\/think>|$)/gi, "");
+  const trimmed = answer.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   try {
     return JSON.parse(trimmed);
   } catch {
@@ -279,7 +238,9 @@ interface RawReply {
   model: string;
   stop_reason: string | null;
   text: string;
-  usage: { input_tokens: number; output_tokens: number };
+  usage: { input_tokens: number; output_tokens: number; reasoning_tokens?: number };
+  /** GLM and Kimi lanes: the no-thinking fields the provider accepted ({} = none), for the run log. */
+  sent?: Record<string, unknown>;
 }
 
 let anthropic: Anthropic | null = null;
@@ -343,14 +304,22 @@ function askClaudeCLI(model: string, system: string, user: string, schema: Recor
   });
 }
 
-/** GPT and open-weight models: the OpenAI Chat Completions protocol with a JSON schema. */
-async function askOpenAICompatible(cfg: { base: string; key: string; model: string }, system: string, user: string, schema: Record<string, unknown>, timeoutMs: number, temperature: number | null = null): Promise<RawReply> {
+// Which try (see openTries) each server and model last accepted, so later quick calls start there
+// instead of being refused again. Reset when the server restarts.
+const acceptedTry = new Map<string, number>();
+
+/**
+ * GLM and Kimi through the Hugging Face router: the OpenAI-compatible Chat Completions protocol
+ * with a JSON schema. `quick` (effort "low") asks the model to answer without thinking first.
+ */
+async function askOpenAICompatible(cfg: { base: string; key: string; model: string }, system: string, user: string, schema: Record<string, unknown>, timeoutMs: number, temperature: number | null = null, quick = false): Promise<RawReply> {
+  const until = Date.now() + timeoutMs; // every request below, refused ones included, ends by then
   const post = (body: object) =>
     fetch(`${cfg.base}/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(cfg.key ? { Authorization: `Bearer ${cfg.key}` } : {}) },
       body: JSON.stringify(temperature === null ? body : { ...body, temperature }),
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: AbortSignal.timeout(Math.max(1, until - Date.now())),
       cache: "no-store",
     });
   // Exactly ONE system message (it carries the persona and every rule): some open-weight chat
@@ -359,23 +328,38 @@ async function askOpenAICompatible(cfg: { base: string; key: string; model: stri
     { role: "system", content: system },
     { role: "user", content: user },
   ];
-  let res = await post({ model: cfg.model, messages, response_format: { type: "json_schema", json_schema: { name: "reply", strict: true, schema } } });
-  if (res.status === 400 || res.status === 422) {
+  const withSchema = [{ role: "system", content: `${system}\n\nReply with ONE JSON object that matches this JSON Schema exactly:\n${JSON.stringify(schema)}` }, messages[1]];
+  const tries = openTries(quick);
+  const cacheKey = `${cfg.base}|${cfg.model}`;
+  let res: Response | null = null;
+  let sent: Record<string, unknown> = {};
+  for (let t = quick ? (acceptedTry.get(cacheKey) ?? 0) : 0; t < tries.length; t++) {
+    sent = tries[t];
+    res = await post({ model: cfg.model, messages, response_format: { type: "json_schema", json_schema: { name: "reply", strict: true, schema } }, ...sent });
     // Some servers do not accept a schema: fall back to plain JSON mode with the schema in the prompt.
-    const withSchema = [{ role: "system", content: `${system}\n\nReply with ONE JSON object that matches this JSON Schema exactly:\n${JSON.stringify(schema)}` }, messages[1]];
-    res = await post({ model: cfg.model, messages: withSchema, response_format: { type: "json_object" } });
+    if (res.status === 400 || res.status === 422) res = await post({ model: cfg.model, messages: withSchema, response_format: { type: "json_object" }, ...sent });
+    // Refused both ways: if this try sent no-thinking fields, the server may not know them; try the next.
+    if ((res.status === 400 || res.status === 422) && t < tries.length - 1) continue;
+    if (quick && res.ok) acceptedTry.set(cacheKey, t);
+    break;
   }
-  if (!res.ok) {
-    const detail = (await res.text()).slice(0, 300);
-    throw new Error(`${res.status} from ${new URL(cfg.base).host}: ${detail}`);
+  if (!res || !res.ok) {
+    const detail = res ? (await res.text()).slice(0, 300) : "no request was sent";
+    throw new Error(`${res?.status ?? "No reply"} from ${new URL(cfg.base).host}: ${detail}`);
   }
-  const j = (await res.json()) as { model?: string; choices?: { finish_reason?: string; message?: { content?: string; refusal?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } };
+  const j = (await res.json()) as {
+    model?: string;
+    choices?: { finish_reason?: string; message?: { content?: string; refusal?: string } }[];
+    usage?: { prompt_tokens?: number; completion_tokens?: number; completion_tokens_details?: { reasoning_tokens?: number } };
+  };
   const choice = j.choices?.[0];
+  const reasoning = j.usage?.completion_tokens_details?.reasoning_tokens;
   return {
     model: j.model ?? cfg.model,
     stop_reason: choice?.message?.refusal ? "refusal" : choice?.finish_reason === "length" ? "max_tokens" : (choice?.finish_reason ?? null),
     text: choice?.message?.content ?? "",
-    usage: { input_tokens: j.usage?.prompt_tokens ?? 0, output_tokens: j.usage?.completion_tokens ?? 0 },
+    usage: { input_tokens: j.usage?.prompt_tokens ?? 0, output_tokens: j.usage?.completion_tokens ?? 0, ...(reasoning !== undefined ? { reasoning_tokens: reasoning } : {}) },
+    ...(quick ? { sent } : {}),
   };
 }
 
@@ -387,19 +371,17 @@ export async function callModel<T extends z.ZodType>(a: CallArgs<T>): Promise<Ca
   const info = providerInfo(a.provider);
   const demo = a.mode === "demo" || FORCED_DEMO();
 
-  // The open-weight lane: which of its two models, and how hot. Other lanes keep their own defaults.
-  const isOpen = a.provider === "open";
-  const openModel: OpenModelId | null = isOpen ? (a.openModel ?? openModelOf(await getTank(a.sessionId).catch(() => null))) : null;
+  // GLM and Kimi (the Hugging Face lanes): how hot. Claude keeps its own defaults.
+  const isOpen = isOpenModel(a.provider);
   const temperature = isOpen ? (a.temperature ?? temperatureFor(a.stage)) : null;
-  const label = openModel ? `${info.label} (${openModelInfo(openModel).label})` : info.label;
+  const label = info.label;
 
   if (!demo) {
-    const status = (await providerStatuses()).find((p) => p.id === a.provider)!;
-    const own = openModel ? status.options?.find((o) => o.id === openModel) : null;
-    const live = own ? own.live : status.live;
-    if (!live) throw new TankLLMError(`${label} is not connected. ${own ? own.note : status.note}`);
+    const status = (await providerStatuses()).find((p) => p.id === a.provider);
+    if (!status) throw new TankLLMError(`${label} is not a model lane in this version of the app. Choose Claude, GLM or Kimi.`);
+    if (!status.live) throw new TankLLMError(`${label} is not connected. ${status.note}`);
   }
-  const cfg = lane(a.provider, openModel ?? undefined); // read after the check above, which resolves any automatic model choice
+  const cfg = lane(a.provider);
 
   const schema = cleanSchema(a.schema);
   const deadline = a.deadline ?? Date.now() + DEFAULT_CALL_MS;
@@ -425,7 +407,7 @@ export async function callModel<T extends z.ZodType>(a: CallArgs<T>): Promise<Ca
       prompt_version: prompt.version,
       prompt_file: prompt.file,
       model: demo ? "demo" : cfg.model,
-      ...(openModel ? { open_model: openModel, open_model_id: cfg.model, temperature } : {}),
+      ...(isOpen ? { hf_model_id: cfg.model, temperature } : {}),
       mock: demo,
       effort,
       attempt,
@@ -446,9 +428,10 @@ export async function callModel<T extends z.ZodType>(a: CallArgs<T>): Promise<Ca
         const ms = Math.min(240_000, left);
         reply = CLAUDE_VIA_CLI() ? await askClaudeCLI(cfg.model, system, userText, schema, ms) : await askClaude(cfg.model, system, userText, effort, schema, ms);
       } else {
-        reply = await askOpenAICompatible(cfg, system, userText, schema, Math.min(isOpen ? 300_000 : 180_000, left), temperature);
+        // A quick job (the Sharks): answer straight away, no thinking pass.
+        reply = await askOpenAICompatible(cfg, system, userText, schema, Math.min(300_000, left), temperature, effort === "low");
       }
-      Object.assign(logEntry, { served_by_model: reply.model, stop_reason: reply.stop_reason, output_raw: reply.text, usage: reply.usage, latency_ms: Date.now() - started });
+      Object.assign(logEntry, { served_by_model: reply.model, stop_reason: reply.stop_reason, output_raw: reply.text, usage: reply.usage, latency_ms: Date.now() - started, ...(reply.sent ? { no_thinking: reply.sent } : {}) });
 
       if (reply.stop_reason === "refusal") lastError = "The model declined this request.";
       else if (reply.stop_reason === "max_tokens") lastError = "The reply was cut off before it finished.";
@@ -464,7 +447,7 @@ export async function callModel<T extends z.ZodType>(a: CallArgs<T>): Promise<Ca
       if (data !== null) {
         logEntry.ok = true;
         await appendRunLog(logEntry);
-        return { data, model: reply.model, demo, prompt_version: prompt.version, latency_ms: Date.now() - started, open_model: openModel };
+        return { data, model: reply.model, demo, prompt_version: prompt.version, latency_ms: Date.now() - started };
       }
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err);

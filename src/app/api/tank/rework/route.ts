@@ -10,6 +10,7 @@ import { applyAugment, augmentJob, sampleAugment } from "@/lib/tank/ideaBoard";
 import { callModel, pickProvider, providerStatuses } from "@/lib/tank/llm";
 import { cleanNote, designFeedback, isReworkFrom, sharkFeedback } from "@/lib/tank/rework";
 import { getTank, mutateTank } from "@/lib/tank/store";
+import { isProviderId } from "@/lib/tank/types";
 
 export const maxDuration = 300;
 
@@ -31,7 +32,8 @@ export async function POST(req: NextRequest) {
     const instruction = note ? `${feedback.instruction} The person adds: "${note}".` : feedback.instruction;
 
     // The model lane that wrote the idea reworks it, when it is connected.
-    let provider = idea.provider;
+    // An idea from a retired lane (GPT) goes to a current one.
+    let provider = isProviderId(idea.provider) ? idea.provider : await pickProvider(s.mode);
     if (s.mode === "live") {
       const live = (await providerStatuses()).filter((p) => p.live).map((p) => p.id);
       if (!live.includes(provider)) provider = await pickProvider(s.mode);
@@ -57,7 +59,6 @@ export async function POST(req: NextRequest) {
         model: res.model,
         demo: res.demo,
         prompt_version: res.prompt_version,
-        open_model: res.open_model,
         rework: { from: feedback.from, scores: feedback.scores },
       });
       if (!done) throw new UserError("That idea was removed while it was being reworked. Nothing was changed.");

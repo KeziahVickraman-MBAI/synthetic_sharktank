@@ -77,9 +77,11 @@ function recommendVars(s: TankSession, ranking: PanelRank[], evaluations: SharkE
  * and must be in by SHARKS_MS; the recommendation is asked only when at least MIN_RECOMMEND_MS is
  * left before RECOMMEND_MS. A Shark that runs out of time gets its sample verdict (the screen
  * says which); the recommendation, a paragraph written from the scores. So a slow model costs
- * some live verdicts, never the whole panel, and never more than 45 seconds.
+ * some live verdicts, never the whole panel, and never more than 45 seconds. On the GLM and Kimi
+ * lanes these calls ask for effort "low", which also switches off the model's thinking pass
+ * (config/tank/openModels.ts), so GLM and Kimi write their scorecards straight away.
  */
-export const PANEL_BUDGET = { SHARKS_MS: 32_000, RECOMMEND_MS: 44_000, MIN_RECOMMEND_MS: 8_000, MIN_RETRY_MS: 12_000 } as const;
+export const PANEL_BUDGET = { SHARKS_MS: 36_000, RECOMMEND_MS: 44_000, MIN_RECOMMEND_MS: 8_000, MIN_RETRY_MS: 12_000 } as const;
 
 /** Run `work` over the items, at most `limit` at a time, keeping the order of the results. */
 async function mapLimit<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
@@ -145,10 +147,10 @@ async function judge(id: string, opts: PanelRunOptions): Promise<TankSession> {
     const cluster = clusterLabel(baselineIdeas(s).map((i) => i.name));
     const readings = options.map((i) => readIdea(i, s, cluster));
     const novelty = options.map((i) => s.novelty?.points[i.id]?.index ?? null);
-    // Cloud lanes (the Hugging Face router included) take the four calls at once. Only an
-    // open-weight model on this computer answers one at a time, so there the calls are sent in
-    // turn and none of them times out waiting in its queue.
-    const oneAtATime = provider === "open" && mode !== "demo" && openLaneIsLocal();
+    // Cloud lanes (the Hugging Face router included) take the four calls at once. Only a GLM or
+    // Kimi lane pointed at a server on this computer answers one at a time, so there the calls are
+    // sent in turn and none of them times out waiting in its queue.
+    const oneAtATime = (provider === "glm" || provider === "kimi") && mode !== "demo" && openLaneIsLocal();
     const replies = await mapLimit([...TANK_SHARKS], oneAtATime ? 1 : TANK_SHARKS.length, async (shark) => {
       const contrarian = shark.id === CONTRARIAN_ID;
       const ask = (m: TankSession["mode"]) => callModel({

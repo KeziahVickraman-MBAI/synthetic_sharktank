@@ -1,4 +1,4 @@
-// "Compare both open-weight" on the server: run the same jobs on GLM and on Kimi (in parallel), embed
+// "Compare GLM and Kimi" on the server: run the same jobs on the GLM lane and the Kimi lane (in parallel), embed
 // every idea in one pass with the obvious answers, and measure each model. Server only.
 import "server-only";
 import { backendHealth, embedTexts } from "./backend";
@@ -23,7 +23,7 @@ export async function runOpenCompare(s: TankSession): Promise<OpenCompare> {
       await Promise.all(
         jobs.map(async ({ industry, job }) => {
           try {
-            const res = await callModel({ sessionId: s.id, mode: s.mode, provider: "open", openModel: model, temperature: COMPARE_TEMPERATURE, ...job, meta: { ...job.meta, open_model: model } });
+            const res = await callModel({ sessionId: s.id, mode: s.mode, provider: model, temperature: COMPARE_TEMPERATURE, ...job, meta: { ...job.meta, compare_lane: model } });
             served ||= res.model;
             for (const x of res.data.ideas) ideas.push({ name: x.name, pitch: x.pitch, description: x.description, form: x.form, industry: industry.name });
           } catch (e) {

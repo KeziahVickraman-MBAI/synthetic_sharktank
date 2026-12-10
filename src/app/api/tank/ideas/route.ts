@@ -4,9 +4,11 @@
 //   { id, action: "custom_industries", industries: [{ name, description? }] }   use up to four industries the owner typed; the catalogue fills the rest
 //   { id, action: "add_industry", name, description? | catalogue }   one more industry on the board (up to six)
 //   { id, action: "remove_industry", industry }                      take one off (kept ideas stay; at least one remains)
-//   { id, action: "compare_open" }                                    GLM and Kimi on the same jobs, diversity side by side (not added to the board)
+//   { id, action: "compare_open" }                                    "Compare GLM and Kimi": the two lanes on the same jobs, diversity side by side (not added to the board)
 //   { id, action: "shuffle_ideas", industry }       replace one industry's ideas that are not kept
 //   { id, action: "augment", ideaId, instruction? } an improved version of one idea, in its place
+//   { id, action: "restore_ideas", ideaIds }        "Your choices": ideas that left the board come back (no model call)
+//   { id, action: "revert_idea", ideaId, replacedAt } "Your choices": an idea goes back to an earlier version (no model call)
 // The model calls run OUTSIDE the session lock; the result is then written into the newest copy.
 import type { NextRequest } from "next/server";
 import { tankHandle, UserError } from "@/lib/tank/api";
@@ -15,6 +17,8 @@ import {
   applyAddIndustry,
   applyIndustries,
   applyRemoveIndustry,
+  applyRestoreIdeas,
+  applyRevertIdea,
   applyShuffleIdeas,
   areaIdeasJob,
   areaObviousJob,
@@ -34,10 +38,10 @@ import { callModel, pickProvider, providerStatuses } from "@/lib/tank/llm";
 import { applyOpenCompare } from "@/lib/tank/openCompare";
 import { runOpenCompare } from "@/lib/tank/openCompareServer";
 import { getTank, mutateTank, newId } from "@/lib/tank/store";
-import type { ProviderId, TankSession } from "@/lib/tank/types";
+import { isProviderId, type ProviderId, type TankSession } from "@/lib/tank/types";
 import { CUSTOM_PREFIX, INDUSTRIES_MAX, MAX_CUSTOM, industryById, makeCustomIndustry, type Industry } from "../../../../../config/tank/industries";
 
-export const maxDuration = 300; // a local open-weight model can take minutes
+export const maxDuration = 300; // a model on a local server can take minutes
 
 const ideaId = () => newId("i");
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -48,7 +52,7 @@ async function runPlans(s: TankSession, plans: IndustryPlan[]): Promise<BoardRes
   const one = async (industry: string, provider: ProviderId, obvious: boolean, domains: string[], job: ReturnType<typeof areaIdeasJob>) => {
     try {
       const res = await callModel({ sessionId: s.id, mode: s.mode, provider, ...job });
-      result.made.push({ industry, provider, model: res.model, demo: res.demo, prompt_version: res.prompt_version, obvious, domains, replies: res.data.ideas, open_model: res.open_model });
+      result.made.push({ industry, provider, model: res.model, demo: res.demo, prompt_version: res.prompt_version, obvious, domains, replies: res.data.ideas });
     } catch (err) {
       result.failed.push({ industry, provider, error: message(err) });
     }
@@ -77,10 +81,10 @@ export async function POST(req: NextRequest) {
     const s = await getTank(id);
     assertBoardOpen(s);
     if (body.action === "compare_open") {
-      // GLM and Kimi on the same jobs, measured side by side. Nothing is added to the board.
+      // The GLM and Kimi lanes on the same jobs, measured side by side. Nothing is added to the board.
       if (s.mode === "live") {
-        const open = (await providerStatuses()).find((p) => p.id === "open");
-        if (!open?.options?.some((o) => o.live)) throw new UserError(`Neither open-weight model is connected. ${open?.options?.[0]?.note ?? "Add HF_TOKEN to .env.local and restart."}`);
+        const hf = (await providerStatuses()).filter((p) => p.id === "glm" || p.id === "kimi");
+        if (!hf.some((p) => p.live)) throw new UserError(`Neither GLM nor Kimi is connected. ${hf[0]?.note ?? "Add HF_TOKEN to .env.local and restart."}`);
       }
       const result = await runOpenCompare(s);
       return mutateTank(id, (now) => {
@@ -94,6 +98,18 @@ export async function POST(req: NextRequest) {
       if (s.industries.length < 2) throw new UserError("Keep at least one industry on the board.");
       return mutateTank(id, (now) => {
         applyRemoveIndustry(now, { industry: industry.id });
+      });
+    }
+    if (body.action === "restore_ideas") {
+      const ids = Array.isArray(body.ideaIds) ? body.ideaIds.filter((x): x is string => typeof x === "string").slice(0, 24) : [];
+      if (!ids.length) throw new UserError("Pick an idea to restore.");
+      return mutateTank(id, (now) => {
+        applyRestoreIdeas(now, { ids });
+      });
+    }
+    if (body.action === "revert_idea") {
+      return mutateTank(id, (now) => {
+        applyRevertIdea(now, { ideaId: String(body.ideaId ?? ""), replacedAt: String(body.replacedAt ?? "") });
       });
     }
     const lanes = boardLanes(s, await providerStatuses());
@@ -166,10 +182,11 @@ export async function POST(req: NextRequest) {
         if (!idea) throw new UserError("That idea could not be found. Reload the page and try again.");
         if (idea.set !== "platform") throw new UserError("The obvious answer is the yardstick, so it stays as it is. Augment one of your ideas.");
         const instruction = String(body.instruction ?? "").replace(/\s+/g, " ").trim().slice(0, 300) || null;
-        const provider = s.mode === "live" ? (lanes.includes(idea.provider) ? idea.provider : await pickProvider(s.mode)) : idea.provider;
+        // The lane that wrote the idea improves it; an idea from a retired lane (GPT) goes to a current one.
+        const provider = s.mode === "live" ? (lanes.includes(idea.provider) ? idea.provider : await pickProvider(s.mode)) : isProviderId(idea.provider) ? idea.provider : await pickProvider(s.mode);
         const res = await callModel({ sessionId: id, mode: s.mode, provider, ...augmentJob(s, idea, instruction) });
         return mutateTank(id, (now) => {
-          if (!applyAugment(now, { ideaId: idea.id, instruction, reply: res.data, provider, model: res.model, demo: res.demo, prompt_version: res.prompt_version, open_model: res.open_model })) throw new UserError("That idea was shuffled away while it was being improved. Nothing was changed.");
+          if (!applyAugment(now, { ideaId: idea.id, instruction, reply: res.data, provider, model: res.model, demo: res.demo, prompt_version: res.prompt_version })) throw new UserError("That idea was shuffled away while it was being improved. Nothing was changed.");
         });
       }
 

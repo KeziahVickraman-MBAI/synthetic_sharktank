@@ -98,12 +98,12 @@ const copyOf = (base: BaselineIdea, name: string, pitch: string, scale: number):
 
 export const EXAMPLE_BASELINE: Record<ProviderId, BaselineIdea[]> = {
   claude: [VOICE_RECORDER, FAMILY_DISPLAY, ASSISTANT_SPEAKER],
-  gpt: [
+  glm: [
     copyOf(VOICE_RECORDER, "NoteMate AI Voice Recorder", "A pocket AI voice recorder that records family conversations and turns them into summaries and to-do lists.", 1.05),
     copyOf(FAMILY_DISPLAY, "FamilyHub AI Calendar Display", "A kitchen display with an AI assistant that keeps the family calendar and shopping list up to date by voice.", 0.95),
     copyOf(ASSISTANT_SPEAKER, "HomeMind AI Assistant Speaker", "An AI speaker that answers questions and remembers what the family tells it.", 0.9),
   ],
-  open: [
+  kimi: [
     copyOf(ASSISTANT_SPEAKER, "AI Assistant Speaker", "A smart speaker with an AI assistant for the family.", 0.95),
     copyOf(VOICE_RECORDER, "AI Voice Recorder", "An AI voice recorder that transcribes and summarises conversations.", 0.95),
     TRANSLATOR,
@@ -225,8 +225,8 @@ const SCENEDIAL = pushed(
 
 export const EXAMPLE_PLATFORM: Record<ProviderId, PlatformIdea[]> = {
   claude: [DOC_SLIP, SWITCHYARD, QUILLO],
-  gpt: [HOLDFAST, INKLIGHT, TALKSPAN],
-  open: [LOCKGATE, BEADLINE, STEPLINE],
+  glm: [HOLDFAST, INKLIGHT, TALKSPAN],
+  kimi: [LOCKGATE, BEADLINE, STEPLINE],
 };
 
 // ---------- Stage 3 (Ideas): the four sample areas, three ideas and one obvious answer each ----------

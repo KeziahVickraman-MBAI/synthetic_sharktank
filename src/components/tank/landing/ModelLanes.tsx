@@ -20,6 +20,7 @@ export default function ModelLanes() {
               <ModelMark provider={p.id} size={24} />
               <span className="text-lg font-semibold">{p.label}</span>
             </div>
+            <p className="mt-1 text-sm text-mist">{p.vendor}</p>
             <p className="dt-num mt-4 text-sm break-all text-mist-hi">{st?.model ?? "checking…"}</p>
             <p className="mt-3 flex items-start gap-2 text-sm text-mist">
               <span className="mt-1.5">

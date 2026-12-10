@@ -12,7 +12,7 @@ import { getTank, logTankEvent, mutateTank, newId } from "@/lib/tank/store";
 import { applyBranches, parseTree, planBranch, type Grown } from "@/lib/tank/tree";
 import { BranchIdeaOutput, PROVIDER_IDS, platformIdeas } from "@/lib/tank/types";
 
-export const maxDuration = 300; // a local open-weight model can take minutes
+export const maxDuration = 300; // a model on a local server can take minutes
 
 export async function POST(req: NextRequest) {
   return tankHandle(async () => {

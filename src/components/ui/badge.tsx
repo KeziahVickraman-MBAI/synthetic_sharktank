@@ -3,7 +3,6 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { providerInfo, type ProviderId } from "@/lib/tank/types";
-import { isOpenModel, openModelInfo, type OpenModelId } from "../../../config/tank/openModels";
 
 const badgeVariants = cva("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", {
   variants: {
@@ -24,8 +23,8 @@ export function Badge({ className, tone, ...props }: BadgeProps) {
   return <span data-slot="badge" className={cn(badgeVariants({ tone }), className)} {...props} />;
 }
 
-/** The lane's marker shape with its letter: circle = Claude, square = GPT, triangle = open-weight. */
-export function ModelMark({ provider, size = 18, className }: { provider: ProviderId; size?: number; className?: string }) {
+/** The lane's marker shape with its letter: C circle = Claude, Z square = GLM, K triangle = Kimi. A lane from an older session (GPT) gets its own letter in a square. */
+export function ModelMark({ provider, size = 18, className }: { provider: ProviderId | string; size?: number; className?: string }) {
   const p = providerInfo(provider);
   return (
     <svg viewBox="0 0 20 20" width={size} height={size} className={cn("shrink-0", className)} aria-hidden>
@@ -39,10 +38,9 @@ export function ModelMark({ provider, size = 18, className }: { provider: Provid
   );
 }
 
-/** The lane, and for the open-weight lane which of its models (GLM or Kimi) when it is known. */
-export function ModelChip({ provider, model, demo, openModel, className }: { provider: ProviderId; model?: string; demo?: boolean; openModel?: OpenModelId | null; className?: string }) {
-  const p = providerInfo(provider);
-  const label = provider === "open" && isOpenModel(openModel) ? `${p.label} · ${openModelInfo(openModel).label}` : p.label;
+/** The lane that wrote something: its mark and name. */
+export function ModelChip({ provider, model, demo, className }: { provider: ProviderId | string; model?: string; demo?: boolean; className?: string }) {
+  const label = providerInfo(provider).label;
   return (
     <span className={cn("inline-flex items-center gap-1.5 text-xs text-mist-hi", className)} title={model ? `${label} · ${model}` : label}>
       <ModelMark provider={provider} size={16} />

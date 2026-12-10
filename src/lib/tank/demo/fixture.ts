@@ -39,7 +39,7 @@ const GROWN: { reply: IdeaReply; parents: string[]; op: Idea["op"]; driver: Idea
       form: "A thin card 86 x 54 x 7 with corner radius 6 and a 2 wall, a magnetic back plate, a record button of diameter 8, a speaker grille of eight slots along the top edge and a status light window 4 across.",
       change: "Took the ship's bridge literally: it now reads each instruction back and keeps only what a person confirmed, so a mishearing never reaches the card.",
     },
-    parents: ["Doc Slip"], op: "iterate", driver: "rulebreak", provider: "gpt", instruction: "Use it somewhere absurd", card: 2,
+    parents: ["Doc Slip"], op: "iterate", driver: "rulebreak", provider: "glm", instruction: "Use it somewhere absurd", card: 2,
   },
   {
     reply: {
@@ -51,7 +51,7 @@ const GROWN: { reply: IdeaReply; parents: string[]; op: Idea["op"]; driver: Idea
       form: "A rounded tag 55 x 35 x 14 with corner radius 10 and a 2 wall, a key-ring loop of diameter 12 at one end, a microphone hole of diameter 2, a speaker grille of diameter 12 and a squeeze plate 20 wide on the face.",
       change: "A random twist asked it to make a sound: the tag now chimes for the one person whose promise is due.",
     },
-    parents: ["Holdfast"], op: "mutate", driver: "model", provider: "gpt", instruction: "It must also make a sound.",
+    parents: ["Holdfast"], op: "mutate", driver: "model", provider: "glm", instruction: "It must also make a sound.",
   },
   {
     reply: {
@@ -199,9 +199,9 @@ export function fixtureSession(id: string): TankSession {
       sets: { baseline: stats(base, 0.118), platform: stats(plat, 0.412), tree: stats(grown, 0.356) },
       models: PROVIDER_IDS.map((provider, k) => ({ provider, baseline: stats(base.filter((i) => i.provider === provider), 0.1 + k * 0.012), platform: stats(plat.filter((i) => i.provider === provider), 0.44 - k * 0.07) })),
       disagreement: [
-        { a: "claude", b: "gpt", baseline: 0.041, platform: 0.318 },
-        { a: "claude", b: "open", baseline: 0.057, platform: 0.287 },
-        { a: "gpt", b: "open", baseline: 0.049, platform: 0.243 },
+        { a: "claude", b: "glm", baseline: 0.041, platform: 0.318 },
+        { a: "claude", b: "kimi", baseline: 0.057, platform: 0.287 },
+        { a: "glm", b: "kimi", baseline: 0.049, platform: 0.243 },
       ],
       uplift: 3.49,
       baseline_radius: 0.094,
