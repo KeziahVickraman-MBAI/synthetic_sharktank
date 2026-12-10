@@ -25,7 +25,11 @@ import PartsList from "./PartsList";
 import { PartCard, useParts, ViewToolbar } from "./ViewControls";
 import Workbench from "./Workbench";
 
-/** Is the Python engine up? Starts from the provider's first check, then asks again every few seconds. */
+/**
+ * Is the Python engine up? Asks as soon as the page opens (the provider's check may be minutes old),
+ * again whenever the tab comes back into view, and every few seconds, so a stale "not running"
+ * clears by itself once the engine answers.
+ */
 function useEngine(status: TankStatus | null): [boolean | null, (on: boolean) => void] {
   const [polled, setPolled] = useState<boolean | null>(null);
   useEffect(() => {
@@ -34,10 +38,18 @@ function useEngine(status: TankStatus | null): [boolean | null, (on: boolean) =>
       api<TankStatus>("/api/tank/status")
         .then((s) => !off && setPolled(!!s.backend))
         .catch(() => {});
+    const onShow = () => {
+      if (document.visibilityState === "visible") check();
+    };
+    check();
     const t = setInterval(check, 8000);
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", onShow);
     return () => {
       off = true;
       clearInterval(t);
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", onShow);
     };
   }, []);
   return [polled ?? (status ? !!status.backend : null), setPolled];

@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BACKEND_HOST = "127.0.0.1";
 const BACKEND_PORT = "8787"; // the default the app looks for (TANK_BACKEND_URL overrides it on the app's side)
+const WEB_PORT = "3000"; // next dev's default
 const UV_INSTALL = "curl -LsSf https://astral.sh/uv/install.sh | sh";
 const isWindows = process.platform === "win32";
 const colour = process.stdout.isTTY && !process.env.NO_COLOR;
@@ -32,6 +33,16 @@ async function backendAlreadyRunning() {
   try {
     const res = await fetch(`http://${BACKEND_HOST}:${BACKEND_PORT}/health`, { signal: AbortSignal.timeout(800) });
     return res.ok && (await res.json()).ok === true;
+  } catch {
+    return false;
+  }
+}
+
+/** This app already answering on the default port (a `next dev` started earlier). Next refuses to start a second one. */
+async function webAlreadyRunning() {
+  try {
+    const res = await fetch(`http://localhost:${WEB_PORT}/api/tank/status`, { signal: AbortSignal.timeout(3000) });
+    return res.ok;
   } catch {
     return false;
   }
@@ -106,10 +117,16 @@ if (await backendAlreadyRunning()) {
 // ---------- the web app ----------
 
 const next = path.join(root, "node_modules", "next", "dist", "bin", "next");
-if (!existsSync(next)) {
+const nextArgs = process.argv.slice(2);
+if (!nextArgs.length && (await webAlreadyRunning())) {
+  // Not an error: the app from an earlier `npm run dev` / `dev:all` is still up, so use it.
+  say("web", `already running on http://localhost:${WEB_PORT}; using that one. Reload the page in your browser.`);
+  if (running.size) say("py", "this window now runs the 3D engine only: leave it open (Ctrl+C stops it).");
+  else leave();
+} else if (!existsSync(next)) {
   say("web", 'Next.js is not installed. Run "npm install" first.');
   exitCode = 1;
   stopAll("SIGTERM");
 } else {
-  start("web", process.execPath, [next, "dev", ...process.argv.slice(2)], colour && !process.env.FORCE_COLOR ? { FORCE_COLOR: "1" } : {});
+  start("web", process.execPath, [next, "dev", ...nextArgs], colour && !process.env.FORCE_COLOR ? { FORCE_COLOR: "1" } : {});
 }
