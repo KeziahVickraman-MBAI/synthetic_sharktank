@@ -240,12 +240,10 @@ export default function StudioScreen() {
   const highlight = model && activePart !== null ? { program: model.program, values: shownValues ?? values, index: activePart } : null;
   const showing = breakdown ? "product" : look;
   const showScores = (id: string) => {
-    const disclosure = document.querySelector<HTMLDetailsElement>("#model-tools > details");
-    if (disclosure) disclosure.open = true;
     setScoresFor(id);
     setTab("scores");
     setReplay((n) => n + 1);
-    // The tools sit under the viewer: bring requested scores into view.
+    // On smaller screens the tools sit below the viewer: bring requested scores into view.
     const tools = document.getElementById("model-tools");
     if (tools && tools.getBoundingClientRect().top > window.innerHeight * 0.6) tools.scrollIntoView({ block: "start" });
   };
@@ -253,7 +251,7 @@ export default function StudioScreen() {
 
   return (
     <div className="space-y-6">
-      <StageHeader stage="studio" intro="Inspect a kept idea, then open its tools if you want to improve or print it. You can continue to the Sharks without editing." />
+      <StageHeader stage="studio" intro="Inspect a kept idea, then score its usability, practicality and aesthetics in the design panel. Use the feedback to improve it before the Sharks." />
 
       {engine === false && (
         <Panel tone="solid" role="status" className="flex items-start gap-3 border-coral/50">
@@ -271,8 +269,8 @@ export default function StudioScreen() {
         </Panel>
       )}
 
-      {/* Keep the viewer primary; detailed tools open below it. */}
-      <div className="grid gap-4 lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-x-8 lg:gap-y-6 xl:grid-cols-[220px_minmax(0,1fr)]">
+      {/* Keep scoring visible beside the viewer on desktop, below it on smaller screens. */}
+      <div className="grid gap-4 lg:grid-cols-[160px_minmax(0,1fr)_320px] lg:items-start lg:gap-x-5 lg:gap-y-6 xl:grid-cols-[190px_minmax(0,1fr)_350px] xl:gap-x-6">
         {/* ---------- left: what can be prototyped (a select on narrow screens) ---------- */}
         <nav aria-label="Ideas to prototype" className="min-w-0 space-y-3 lg:row-span-2 lg:space-y-5">
           <Link href={`/tank/${session.id}/generate`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-medium text-mist transition-colors hover:text-foam">

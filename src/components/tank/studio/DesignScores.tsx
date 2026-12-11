@@ -101,10 +101,10 @@ export default function DesignScores({ idea, previewing, revealed, onReveal, rep
     return (
       <Panel tone="solid" className="text-center">
         <MousePointerClick className="mx-auto size-8 text-cyan" aria-hidden />
-        <p className="mt-3 font-medium text-foam">Click the design to score it</p>
+        <p className="mt-3 font-medium text-foam">Score this design</p>
         <p className="mt-1 text-sm text-mist">Usability, practicality and aesthetics, out of {DESIGN_MAX}, on the course&rsquo;s design dimensions.</p>
-        <Button size="sm" className="mt-4" onClick={onReveal}>
-          Show the scores
+        <Button variant="primary" size="sm" className="mt-4" onClick={onReveal}>
+          Score design
         </Button>
       </Panel>
     );

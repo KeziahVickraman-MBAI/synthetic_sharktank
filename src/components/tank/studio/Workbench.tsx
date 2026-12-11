@@ -258,11 +258,11 @@ export default function Workbench({
     : null;
 
   return (
-    // Supporting tools stay below the viewer and open only when requested.
-    <div id="model-tools" className="min-w-0 scroll-mt-28 lg:col-start-2 lg:row-start-2">
+    // The score action stays visible beside the viewer on desktop.
+    <div id="model-tools" className="min-w-0 scroll-mt-28 lg:col-start-3 lg:row-start-1">
       {dims}
-      <details className="rounded-xl border border-line bg-navy p-4">
-        <summary className="min-h-11 cursor-pointer font-medium text-foam">Inspect, improve or download this design</summary>
+      <section aria-labelledby="design-review-title" className="rounded-xl border border-line bg-navy p-4">
+        <h2 id="design-review-title" className="font-semibold text-foam">Score and improve your design</h2>
       <Tabs className="mt-3" value={tab} onValueChange={(v) => onTab(v as WorkbenchTab)}>
         <TabsList aria-label="About this model" className="gap-0">
           <TabsTrigger value="scores" className="px-3 text-sm">
@@ -390,7 +390,7 @@ export default function Workbench({
           </Panel>
         </TabsContent>
       </Tabs>
-      </details>
+      </section>
     </div>
   );
 }
