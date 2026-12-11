@@ -5,6 +5,7 @@ import { BRIEF_QUESTIONS } from "../../../../config/tank/questions";
 import type { BriefAnswers } from "@/lib/tank/types";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
+import ExampleButton from "./ExampleButton";
 import { answered } from "./QuestionWalk";
 
 export default function AnswersReview({
@@ -14,6 +15,9 @@ export default function AnswersReview({
   error,
   onChange,
   profileCount,
+  exampleBusy,
+  exampleError,
+  onExample,
   onProfile,
   onBuild,
   onCancel,
@@ -26,6 +30,9 @@ export default function AnswersReview({
   onChange: (step: number) => void;
   /** How many of the ten product profile questions are answered. */
   profileCount: number;
+  exampleBusy: boolean;
+  exampleError: string | null;
+  onExample: () => void;
   onProfile: () => void;
   onBuild: () => void;
   onCancel: () => void;
@@ -33,6 +40,7 @@ export default function AnswersReview({
   const missing = BRIEF_QUESTIONS.filter((q) => !answered(draft[q.id])).length;
   return (
     <section aria-labelledby="review-title" className="dt-prose space-y-4">
+      <ExampleButton hasTyped={BRIEF_QUESTIONS.some((q) => draft[q.id].trim()) || profileCount > 0} busy={exampleBusy} error={exampleError} onExample={onExample} />
       {/* The action comes first, so it is in view without scrolling past the five answers. */}
       <div className="space-y-3">
         <div>

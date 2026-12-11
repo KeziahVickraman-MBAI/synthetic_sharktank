@@ -100,7 +100,7 @@ export default function BriefScreen() {
       setDraft({ ...s.answers });
       setProfile({ ...EMPTY_PROFILE, ...s.profile });
       setSave({ state: "idle" });
-      setView("review");
+      setView((v) => (v === "profile" ? v : "review"));
     } catch (e) {
       setError({ at: "example", message: (e as Error).message });
     }
@@ -148,6 +148,9 @@ export default function BriefScreen() {
               setView("questions");
             }}
             profileCount={profileCount(profile)}
+            exampleBusy={busy("load_example")}
+            exampleError={error?.at === "example" ? error.message : null}
+            onExample={loadExample}
             onProfile={async () => {
               if (await flush()) setView("profile");
             }}
@@ -163,6 +166,9 @@ export default function BriefScreen() {
             rebuilding={!!session.brief}
             busy={busy("confirm_brief")}
             error={error?.at === "build" ? error.message : null}
+            exampleBusy={busy("load_example")}
+            exampleError={error?.at === "example" ? error.message : null}
+            onExample={loadExample}
             onChange={changeProfile}
             onSection={goSection}
             onBack={() => setView("review")}

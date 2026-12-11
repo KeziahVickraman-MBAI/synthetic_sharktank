@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Field, Textarea } from "@/components/ui/input";
 import { rise } from "@/components/ui/motion";
+import ExampleButton from "./ExampleButton";
 import type { SaveState } from "./QuestionWalk";
 
 export const profileCount = (p: ProfileAnswers) => PROFILE_QUESTIONS.filter((q) => p[q.id].trim().length >= 3).length;
@@ -23,6 +24,9 @@ export default function ProfileWalk({
   error,
   onChange,
   onSection,
+  exampleBusy,
+  exampleError,
+  onExample,
   onBack,
   onBuild,
 }: {
@@ -34,6 +38,9 @@ export default function ProfileWalk({
   error: string | null;
   onChange: (id: keyof ProfileAnswers, value: string) => void;
   onSection: (section: number) => void;
+  exampleBusy: boolean;
+  exampleError: string | null;
+  onExample: () => void;
   /** Back from the first section: to the read-back of the five answers. */
   onBack: () => void;
   onBuild: () => void;
@@ -45,6 +52,7 @@ export default function ProfileWalk({
 
   return (
     <section aria-label="Product profile" className="dt-prose space-y-6">
+      <ExampleButton hasTyped={profileCount(draft) > 0} busy={exampleBusy} error={exampleError} onExample={onExample} />
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <p className="dt-num text-sm text-mist-hi" aria-live="polite">
           Product profile: part {section + 1} of {PROFILE_SECTIONS.length}
