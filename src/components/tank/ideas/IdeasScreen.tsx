@@ -28,6 +28,7 @@ import IdeaGraph from "./IdeaGraph";
 import IdeaPanel from "./IdeaPanel";
 import { industryStyle } from "./industryColor";
 import IndustryFilter from "./IndustryFilter";
+import ShelfChart from "./ShelfChart";
 import { AddIndustryDialog, RemoveIndustryDialog } from "./IndustryDialogs";
 import { useStored } from "./useStored";
 
@@ -300,6 +301,7 @@ export default function IdeasScreen() {
           )}
         </section>
       )}
+      {visible.length > 0 && <ShelfChart session={session} ideas={session.ideas.filter((i) => visible.some((v) => v.id === i.industry))} selectedId={selectedId} onSelect={select} />}
       {earlier.length > 0 && <EarlierIdeas session={session} ideas={earlier} selectedId={selectedId} onSelect={select} {...cardActions} />}
       {industries.length === 0 && (
         <div className="space-y-3 border-t border-line pt-6">

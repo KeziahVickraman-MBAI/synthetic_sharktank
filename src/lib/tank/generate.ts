@@ -83,6 +83,7 @@ export function beginRun(s: TankSession, a: { provider: ProviderId; set: IdeaSet
       if (gone.length) {
         s.ideas = s.ideas.filter((i) => !gone.includes(i));
         s.novelty = null; // measured on ideas that no longer exist: it has to be measured again
+        s.shelf = null;
       }
     }
   }

@@ -1,0 +1,190 @@
+"use client";
+// Stage 4b on the Ideas page: every idea on two axes.
+//   across  distance from what any AI suggests (the novelty index)
+//   up      distance from the closest real product (the shelf index, src/lib/tank/shelf.ts)
+// Both are 0-100 on the same curve. The dotted line at 20 is "as close as two rival products are
+// to each other". The split at 50 is a proposal, drawn as one and labelled as one.
+// Ideas in an industry with no shelf get no dot, only a line saying so.
+import { useState } from "react";
+import { shelfProduct } from "../../../../config/tank/shelf";
+import { NO_SHELF_LABEL } from "@/lib/tank/shelf";
+import type { Idea, TankSession } from "@/lib/tank/types";
+import { cn } from "@/lib/utils";
+import { checkedOn } from "./ShelfCheck";
+
+const W = 640;
+const H = 420;
+const M = { top: 20, right: 24, bottom: 52, left: 60 };
+const PW = W - M.left - M.right;
+const PH = H - M.top - M.bottom;
+const SPLIT = 50; // proposed, not agreed
+const RIVAL = 20;
+const x = (v: number) => M.left + (v / 100) * PW;
+const y = (v: number) => M.top + PH - (v / 100) * PH;
+
+interface Dot {
+  idea: Idea;
+  nx: number;
+  sy: number;
+  nearest: string;
+}
+
+export default function ShelfChart({ session, ideas, selectedId, onSelect }: { session: TankSession; ideas: Idea[]; selectedId: string | null; onSelect: (idea: Idea) => void }) {
+  const [hover, setHover] = useState<string | null>(null);
+  const shelf = session.shelf;
+  const nov = session.novelty;
+  if (!shelf || !nov) return null;
+
+  const dots: Dot[] = [];
+  const uncovered: Idea[] = [];
+  for (const idea of ideas) {
+    const p = shelf.points[idea.id];
+    const n = nov.points[idea.id];
+    if (p && !p.covered) uncovered.push(idea);
+    else if (p?.index != null && n) dots.push({ idea, nx: Math.round(n.index), sy: p.index, nearest: shelfProduct(p.nearest)?.name ?? "?" });
+  }
+  if (!dots.length && !uncovered.length) return null;
+  const obvious = dots.filter((d) => d.idea.set === "baseline");
+  const ours = dots.filter((d) => d.idea.set !== "baseline");
+  const focus = dots.find((d) => d.idea.id === (hover ?? selectedId));
+  // Baseline labels: dots within 4 points of each other on both axes share one label, so names never overprint.
+  const labelOf = new Map<string, string>();
+  const labelX = new Map<string, number>(); // the label starts after the group's rightmost dot
+  for (const d of obvious) {
+    const host = obvious.find((o) => labelOf.has(o.idea.id) && Math.abs(o.nx - d.nx) <= 4 && Math.abs(o.sy - d.sy) <= 4);
+    const short = d.idea.name.replace(/^AI /, "");
+    if (host) {
+      labelOf.set(host.idea.id, `${labelOf.get(host.idea.id)} · ${short}`);
+      labelX.set(host.idea.id, Math.max(labelX.get(host.idea.id)!, d.nx));
+    } else {
+      labelOf.set(d.idea.id, short);
+      labelX.set(d.idea.id, d.nx);
+    }
+  }
+
+  const dot = (d: Dot) => {
+    const base = d.idea.set === "baseline";
+    const on = d.idea.id === hover || d.idea.id === selectedId;
+    const label = `${d.idea.name}: ${d.nx} from what any AI suggests, ${d.sy} from the closest product (${d.nearest})`;
+    return (
+      <g
+        key={d.idea.id}
+        role="button"
+        tabIndex={0}
+        aria-label={label}
+        className="cursor-pointer outline-none [&:focus-visible_circle.ring]:stroke-foam"
+        onClick={() => onSelect(d.idea)}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(d.idea))}
+        onMouseEnter={() => setHover(d.idea.id)}
+        onMouseLeave={() => setHover(null)}
+        onFocus={() => setHover(d.idea.id)}
+        onBlur={() => setHover(null)}
+      >
+        <circle cx={x(d.nx)} cy={y(d.sy)} r={14} fill="transparent" />
+        <circle className="ring" cx={x(d.nx)} cy={y(d.sy)} r={on ? 8 : 6} fill={base ? "var(--color-faded)" : "var(--color-cyan)"} stroke="var(--color-navy)" strokeWidth={2} />
+        {(on || labelOf.has(d.idea.id)) && (
+          <text x={x(on ? d.nx : (labelX.get(d.idea.id) ?? d.nx)) + 10} y={y(d.sy) + 4} fontSize={12} fill="var(--color-mist-hi)" className={cn(on && "font-semibold")}>
+            {on ? d.idea.name.replace(/^AI /, "") : labelOf.get(d.idea.id)}
+          </text>
+        )}
+      </g>
+    );
+  };
+
+  return (
+    <section aria-labelledby="shelf-chart-title" className="space-y-3 rounded-xl border border-line bg-navy p-5">
+      <div className="space-y-1">
+        <h2 id="shelf-chart-title" className="text-lg font-semibold text-foam">
+          New to the AIs, and new to the shelf?
+        </h2>
+        <p className="text-sm text-mist-hi">Across: how far each idea is from what any AI suggests. Up: how far it is from the closest product you can actually buy. Select a dot to see that product, field by field.</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-4 text-sm text-mist-hi" aria-hidden>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block size-2.5 rounded-full bg-faded" /> What any AI suggests ({obvious.length})
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block size-2.5 rounded-full bg-cyan" /> Our ideas ({ours.length})
+        </span>
+      </div>
+      {dots.length > 0 && (
+        <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[720px]" role="group" aria-label="Ideas by distance from AI suggestions (across) and from real products (up)">
+          {[0, 25, 50, 75, 100].map((t) => (
+            <g key={t} fontSize={11} fill="var(--color-mist)">
+              <line x1={x(0)} x2={x(100)} y1={y(t)} y2={y(t)} stroke="var(--color-line)" />
+              <text x={M.left - 8} y={y(t) + 4} textAnchor="end" className="dt-num">
+                {t}
+              </text>
+              <text x={x(t)} y={H - M.bottom + 18} textAnchor="middle" className="dt-num">
+                {t}
+              </text>
+            </g>
+          ))}
+          <line x1={x(SPLIT)} x2={x(SPLIT)} y1={y(0)} y2={y(100)} stroke="var(--color-line-strong)" strokeDasharray="5 4" />
+          <line x1={x(0)} x2={x(100)} y1={y(SPLIT)} y2={y(SPLIT)} stroke="var(--color-line-strong)" strokeDasharray="5 4" />
+          <line x1={x(0)} x2={x(100)} y1={y(RIVAL)} y2={y(RIVAL)} stroke="var(--color-coral)" strokeOpacity={0.5} strokeDasharray="2 3" />
+          <text x={x(100) - 4} y={y(RIVAL) - 6} textAnchor="end" fontSize={11} fill="var(--color-coral)">
+            as close as two rival products
+          </text>
+          <text x={x(SPLIT) + 4} y={y(100) + 12} fontSize={11} fill="var(--color-mist)">
+            proposed split at {SPLIT} (not agreed)
+          </text>
+          <g fontSize={11} fill="var(--color-mist)">
+            <text x={x(100) - 4} y={y(100) + 28} textAnchor="end">new to AIs and to the shelf</text>
+            <text x={x(100) - 4} y={y(0) - 8} textAnchor="end">new to AIs, already on sale</text>
+          </g>
+          <text x={M.left + PW / 2} y={H - 10} textAnchor="middle" fontSize={12} fill="var(--color-mist-hi)">
+            Distance from what any AI suggests →
+          </text>
+          <text transform={`translate(16 ${M.top + PH / 2}) rotate(-90)`} textAnchor="middle" fontSize={12} fill="var(--color-mist-hi)">
+            Distance from the closest real product →
+          </text>
+          {[...obvious, ...ours].map(dot)}
+        </svg>
+      )}
+      <p className="min-h-5 text-sm text-foam" aria-live="polite">
+        {focus ? (
+          <>
+            <span className="font-semibold">{focus.idea.name}</span>: <span className="dt-num">{focus.nx}</span> across, <span className="dt-num">{focus.sy}</span> up. Closest product: {focus.nearest}.
+          </>
+        ) : (
+          <span className="text-mist">Hover or select a dot.</span>
+        )}
+      </p>
+      {uncovered.length > 0 && (
+        <p className="text-sm text-mist-hi">
+          {uncovered.length} {uncovered.length === 1 ? "idea is" : "ideas are"} not on the chart ({uncovered.map((i) => i.name).join(", ")}): {NO_SHELF_LABEL}
+        </p>
+      )}
+      <details className="text-sm">
+        <summary className="cursor-pointer text-mist-hi">Show as a table</summary>
+        <table className="mt-2 w-full max-w-[720px] text-left">
+          <thead>
+            <tr className="text-xs text-mist">
+              <th className="py-1 pr-3 font-normal">Idea</th>
+              <th className="py-1 pr-3 font-normal">From AIs</th>
+              <th className="py-1 pr-3 font-normal">From the shelf</th>
+              <th className="py-1 font-normal">Closest product</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...dots].sort((a, b) => a.sy - b.sy).map((d) => (
+              <tr key={d.idea.id} className="border-t border-line">
+                <td className="py-1 pr-3 text-foam">
+                  {d.idea.name}
+                  {d.idea.set === "baseline" && <span className="text-mist"> (what any AI suggests)</span>}
+                </td>
+                <td className="dt-num py-1 pr-3">{d.nx}</td>
+                <td className="dt-num py-1 pr-3">{d.sy}</td>
+                <td className="py-1 text-mist-hi">{d.nearest}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+      <p className="text-xs text-mist">
+        {shelf.measured_on ? `Sample run: numbers copied from the measurement of ${checkedOn(shelf.measured_on)} (${shelf.engine}); the embedding engine is not running.` : `Measured with ${shelf.engine}.`} Products hand-checked; each one shows its own “checked on” date.
+      </p>
+    </section>
+  );
+}

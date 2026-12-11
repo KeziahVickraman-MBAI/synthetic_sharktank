@@ -78,6 +78,25 @@ export function shelfReference(products: readonly ShelfProduct[], vec: Lookup): 
   return { reference: round4(median(pairs.map((x) => x.dist))), field_reference, pairs: pairs.map(({ a, b, dist }) => ({ a, b, dist: round4(dist) })) };
 }
 
+/** Two products closer to each other than this (combined distance) are a near-tie: no single "nearest" is named. */
+export const NEAR_TIE = 0.01;
+
+/** The products that are effectively as close as the nearest one (the nearest included). */
+export function nearTies(p: ShelfPoint): string[] {
+  if (!p.nearest || p.dist === null) return [];
+  return [p.nearest, ...(p.runners_up ?? []).filter((r) => r.dist - p.dist! <= NEAR_TIE).map((r) => r.id)];
+}
+
+/**
+ * The evidence rule, in code: a line counts as Evidence only when it cites a product that is on the
+ * shelf AND that product carries at least one source link. Anything else (a model's opinion, a
+ * product named from memory, a shelf product with no source) is an Assumption.
+ */
+export function claimKind(productId: string | null | undefined, products: readonly ShelfProduct[]): "evidence" | "assumption" {
+  const p = productId ? products.find((x) => x.id === productId) : undefined;
+  return p && p.sources.some((s) => /^https?:\/\/\S+$/.test(s.url)) ? "evidence" : "assumption";
+}
+
 export interface ShelfIdea {
   id: string;
   industry: string | null | undefined;
@@ -93,18 +112,20 @@ export function computeShelf(ideas: readonly ShelfIdea[], products: readonly She
       points[idea.id] = { covered: false, nearest: null, dist: null, index: null, fields: null };
       continue;
     }
-    let best: { id: string; dist: number; fields: Record<ShelfField, number> } | null = null;
-    for (const p of products) {
-      const fields = fieldDistances(idea.fields, p.fields, vec);
-      const dist = combined(fields);
-      if (!best || dist < best.dist) best = { id: p.id, dist, fields };
-    }
+    const ranked = products
+      .map((p) => {
+        const fields = fieldDistances(idea.fields!, p.fields, vec);
+        return { id: p.id, dist: combined(fields), fields };
+      })
+      .sort((a, b) => a.dist - b.dist);
+    const best = ranked[0];
     points[idea.id] = {
       covered: true,
-      nearest: best!.id,
-      dist: round4(best!.dist),
-      index: shelfIndex(best!.dist, reference),
-      fields: Object.fromEntries(SHELF_FIELDS.map((f) => [f, { dist: round4(best!.fields[f]), match: fieldMatch(best!.fields[f], field_reference[f]) }])) as ShelfPoint["fields"],
+      nearest: best.id,
+      dist: round4(best.dist),
+      index: shelfIndex(best.dist, reference),
+      fields: Object.fromEntries(SHELF_FIELDS.map((f) => [f, { dist: round4(best.fields[f]), match: fieldMatch(best.fields[f], field_reference[f]) }])) as ShelfPoint["fields"],
+      runners_up: ranked.slice(1, 3).map((r) => ({ id: r.id, dist: round4(r.dist) })),
     };
   }
   return { engine, computed_at: new Date().toISOString(), reference, field_reference, points };

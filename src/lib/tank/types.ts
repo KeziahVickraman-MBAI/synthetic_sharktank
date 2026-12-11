@@ -199,6 +199,8 @@ export interface Idea extends IdeaContent {
   industry?: string | null;
   /** Stage 4b: the idea rewritten into the six shelf fields (prompts/tank_normalise), for comparison with real products. */
   shelf_fields?: ShelfFields | null;
+  /** textHash(ideaText) of the version the shelf fields were written for: a reworked idea is described again. */
+  shelf_fields_hash?: string | null;
   /** Stage 3 (Ideas): the versions this idea had before "Augment with AI" replaced them, oldest first. */
   earlier?: IdeaVersion[];
 }
@@ -463,6 +465,8 @@ export interface ShelfPoint {
   dist: number | null; // combined distance to the nearest product (mean of the six field distances)
   index: number | null; // 0-100, scaled against the typical distance between neighbouring shelf products
   fields: Record<ShelfField, { dist: number; match: FieldMatch }> | null;
+  /** The next-nearest products after `nearest`, closest first (up to two), to show near-ties honestly. */
+  runners_up?: { id: string; dist: number }[];
   /** Set when the Contrarian Shark names a product the idea resembles that is not on the shelf. */
   shelf_incomplete?: string | null;
 }
@@ -475,6 +479,8 @@ export interface ShelfState {
   /** The same, per field: the yardstick for "same / close / different". */
   field_reference: Record<ShelfField, number>;
   points: Record<string, ShelfPoint>; // by idea id
+  /** Set when the numbers were not measured in this session but copied from a dated measurement (sample run, engine off). */
+  measured_on?: string | null;
 }
 
 // ---------- Stage 6: Shark panel ----------

@@ -546,3 +546,6 @@ export const SHELF: ShelfProduct[] = [
 
 /** Shelf products for one industry. */
 export const shelfFor = (industry: string) => SHELF.filter((p) => p.industry === industry);
+/** True when the industry has a hand-checked shelf; ideas in any other industry get no shelf number. */
+export const hasShelf = (industry: string | null | undefined) => !!industry && (SHELF_INDUSTRIES as readonly string[]).includes(industry);
+export const shelfProduct = (id: string | null | undefined) => SHELF.find((p) => p.id === id) ?? null;

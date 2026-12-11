@@ -6,6 +6,7 @@
 // never have to remember to ask for them.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { hasShelf } from "../../../config/tank/shelf";
 import { api } from "@/lib/client";
 import { rememberTank, serverForgets, tankApi } from "@/lib/tank/clientSession";
 import { baselineIdeas, type TankSession, type TankStatus } from "@/lib/tank/types";
@@ -113,7 +114,7 @@ export function TankProvider({ id, children }: { id: string; children: React.Rea
   }, [id, setSession]);
 
   // ---------- housekeeping ----------
-  const tried = useRef({ novelty: "", cad: new Set<string>(), cadRunning: 0 });
+  const tried = useRef({ novelty: "", shelf: "", cad: new Set<string>(), cadRunning: 0 });
 
   // A run is pending (for example after a reload): poll until it settles.
   const pending = !!session && anyPending(session);
@@ -138,6 +139,17 @@ export function TankProvider({ id, children }: { id: string; children: React.Rea
     if (n > 0 && baselineIdeas(session).length > 0 && !measured && t.novelty !== attempt) {
       t.novelty = attempt;
       call("novelty", {}, { quiet: true }).catch(() => {});
+    }
+
+    // 1b. Shelf: once novelty is in, measure any idea that has no shelf point yet (ideas in an
+    //     industry with no shelf get a "not covered" point). One attempt per set of ideas, so an
+    //     engine that is off cannot loop; a sample copy is re-measured when the engine is back.
+    const sh = session.shelf;
+    const shelfDone = !!sh && !sh.measured_on && session.ideas.every((i) => sh.points[i.id]);
+    const shelfAttempt = `${sh?.engine ?? ""}|${sh?.measured_on ?? ""}|${attempt}`;
+    if (measured && n > 0 && session.ideas.some((i) => hasShelf(i.industry)) && !shelfDone && t.shelf !== shelfAttempt) {
+      t.shelf = shelfAttempt;
+      call("shelf", {}, { quiet: true }).catch(() => {});
     }
 
     // 2. 3D models for every kept idea, two at a time. An augmented idea gets a new model.

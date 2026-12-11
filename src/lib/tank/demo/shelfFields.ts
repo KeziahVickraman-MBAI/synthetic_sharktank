@@ -151,3 +151,17 @@ export const PLATFORM_FIELDS: Record<string, ShelfFields> = {
     "one-off S$99 plus paid scene packs",
   ),
 };
+
+/** The other lanes' near-copies of the obvious answers (EXAMPLE_BASELINE): same product, other words, so the same fields. */
+const BASELINE_COPIES: Record<string, string> = {
+  "NoteMate AI Voice Recorder": "AI Voice Note Recorder",
+  "AI Voice Recorder": "AI Voice Note Recorder",
+  "FamilyHub AI Calendar Display": "AI Family Calendar Display",
+  "HomeMind AI Assistant Speaker": "AI Home Assistant Speaker",
+  "AI Assistant Speaker": "AI Home Assistant Speaker",
+};
+
+/** Sample mode: the hand-written fields for a scripted idea, by name. Null for anything else (a reworked idea, say). */
+export function sampleShelfFields(name: string): ShelfFields | null {
+  return BASELINE_FIELDS[BASELINE_COPIES[name] ?? name] ?? PLATFORM_FIELDS[name] ?? null;
+}
