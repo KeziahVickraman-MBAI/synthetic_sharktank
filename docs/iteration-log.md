@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-12: AI-driven test of the deployed app (Sample run)
+- Version: deployed build at syntheticsharktank.vercel.app, after the optional product profile step was added to Stage 1
+- Tester: Claude, driving a browser on its own (an AI agent used as a tester, alongside our manual testing)
+- Input: the example brief, in Sample run mode (scripted answers from Claude, GLM and Kimi, no live model calls)
+- What the agent did: read the structured brief, clicked through to Explore, then to Ideas, reading each page as it went
+- Evidence: screenshots of the agent's browser session, in order
+
+| Brief built | Explore a what-if | See the ideas |
+|---|---|---|
+| ![The structured brief, with the agent about to click Explore](screenshots/2026-12-12-ai-test-1-brief.png) | ![Explore a what-if, before any cards are dealt](screenshots/2026-12-12-ai-test-2-explore.png) | ![See the ideas, with four industries shown](screenshots/2026-12-12-ai-test-3-ideas.png) |
+
+- What we noticed: the Brief to Explore to Ideas path works end to end on the live site, and the stage rail, the "Saved" marker and the "Sample run" label stayed correct at each step. This is a smoke test of one path, not a full test.
+- Linked concept: testing with AI as a user stand-in, which finds broken flows quickly but does not replace testing with real shoppers
+
+---
+
 ## 2026-12-03: Version 4, pass 1 of 3: landing page, terminology and progress
 
 Plan: [documentation/IDEATION.md](../documentation/IDEATION.md) (aligns the app with "MGMT6114 Idea Generation Process Flow.pdf").
