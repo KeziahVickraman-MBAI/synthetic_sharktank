@@ -35,6 +35,19 @@ test('the brief is structured from the five answers and keeps Stage 2 choices wh
   assert.ok(composeChallenge({ target_user: '', problem: '' }).includes('[who it is for]'));
 });
 
+test('the optional product profile reaches the brief text only when filled in', () => {
+  const { EXAMPLE_PROFILE } = require('../config/tank/questions.ts');
+  assert.ok(!briefText(buildBrief(EXAMPLE_ANSWERS)).includes('Product profile'));
+  const b = buildBrief(EXAMPLE_ANSWERS, null, { ...EXAMPLE_PROFILE, ai_cost: '  ' });
+  assert.equal(b.profile.ai_cost, undefined);
+  assert.equal(Object.keys(b.profile).length, 9);
+  assert.match(briefText(b), /Product profile[^\n]*\n- Which AI electronics trend/);
+  const s = blank();
+  applyAction(s, { action: 'set_profile', profile: { price_model: 'SGD 129' } });
+  assert.equal(s.profile.price_model, 'SGD 129');
+  assert.equal(s.profile.trend_gap, '');
+});
+
 test('stages unlock in order and each lock has a plain reason', () => {
   const s = blank();
   let st = stageStates(s);

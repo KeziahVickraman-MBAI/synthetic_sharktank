@@ -1,6 +1,7 @@
 // Stage 1: turn the questionnaire answers into the structured product brief (JSON),
 // and render the brief as the text block every prompt uses. Pure functions.
-import type { Brief, BriefAnswers } from "./types";
+import { PROFILE_FIELDS, type Brief, type BriefAnswers, type ProfileAnswers } from "./types";
+import { PROFILE_QUESTIONS } from "../../../config/tank/questions";
 
 const clean = (t: string) => t.replace(/\s+/g, " ").trim();
 const firstSentence = (t: string) => clean(t).split(/(?<=[.!?])\s/)[0]?.replace(/[.!?]+$/, "") ?? "";
@@ -21,7 +22,8 @@ export function composeChallenge(a: Pick<BriefAnswers, "target_user" | "problem"
 }
 
 /** Build the structured brief. Keeps the Stage 2 choices if the brief is being rebuilt. */
-export function buildBrief(a: BriefAnswers, prev?: Brief | null): Brief {
+export function buildBrief(a: BriefAnswers, prev?: Brief | null, profile?: Partial<ProfileAnswers> | null): Brief {
+  const filled = Object.fromEntries(PROFILE_FIELDS.flatMap((f) => (clean(profile?.[f] ?? "") ? [[f, clean(profile![f]!)]] : [])));
   return {
     target_user: clean(a.target_user),
     problem: clean(a.problem),
@@ -31,6 +33,7 @@ export function buildBrief(a: BriefAnswers, prev?: Brief | null): Brief {
     challenge: composeChallenge(a),
     provocation: prev?.provocation ?? null,
     persona: prev?.persona ?? null,
+    ...(Object.keys(filled).length ? { profile: filled } : {}),
   };
 }
 
@@ -43,6 +46,7 @@ export const PRODUCT_SCOPE =
   "Product scope (fixed): AI-native tech hardware for the home, to be sold online by a small e-commerce store owner. AI-native means the AI does the device's main job: it listens, sees, understands, summarises, translates, explains or talks, the way the Plaud NotePin records a conversation and hands back the summary. A sensor that only sends an alert is not enough. Every idea is a physical device used at home. Not plants, planters, furniture, decor, storage or other plain household items; not an app or a service on its own. If the brief below says no electronics, read it as: keep the electronics simple, cheap and off the shelf.";
 
 export function briefText(b: Brief): string {
+  const profile = PROFILE_QUESTIONS.filter((q) => b.profile?.[q.id]).map((q) => `- ${q.label} ${b.profile![q.id]}`);
   return [
     PRODUCT_SCOPE,
     `Target user: ${b.target_user}`,
@@ -51,6 +55,7 @@ export function briefText(b: Brief): string {
     `Constraints:\n${b.constraints.map((c) => `- ${c}`).join("\n") || "- (none given)"}`,
     `Budget: ${b.budget}`,
     `Challenge: ${b.challenge}`,
+    ...(profile.length ? [`Product profile (from the store owner; respect it):\n${profile.join("\n")}`] : []),
   ].join("\n");
 }
 

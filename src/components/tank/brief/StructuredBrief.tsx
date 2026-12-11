@@ -4,6 +4,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Braces, Check, Copy, Lock, Pencil } from "lucide-react";
+import { PROFILE_QUESTIONS } from "../../../../config/tank/questions";
 import { briefJSON } from "@/lib/tank/brief";
 import type { Brief } from "@/lib/tank/types";
 import { Button } from "@/components/ui/button";
@@ -191,6 +192,20 @@ export default function StructuredBrief({ brief, locked, onEditAnswers }: { brie
           {FIELDS.map((f) => (
             <Field key={f.field} {...f} brief={brief} locked={locked} />
           ))}
+          {brief.profile && (
+            <div className="p-5 sm:p-6">
+              <p className="dt-label">Product profile</p>
+              <dl className="mt-2 space-y-3">
+                {PROFILE_QUESTIONS.filter((q) => brief.profile?.[q.id]).map((q) => (
+                  <div key={q.id}>
+                    <dt className="text-sm text-mist">{q.n}. {q.label}</dt>
+                    <dd className="mt-0.5 break-words text-foam">{brief.profile![q.id]}</dd>
+                  </div>
+                ))}
+              </dl>
+              {!locked && <p className="mt-3 text-sm text-mist">Change these with &ldquo;Edit my answers&rdquo;, then rebuild.</p>}
+            </div>
+          )}
           <div className="p-5 text-[15px] text-mist-hi sm:p-6">
             <p className="dt-label">Filled in at stage 2</p>
             <p className="mt-2">

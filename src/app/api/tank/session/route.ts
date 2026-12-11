@@ -1,6 +1,6 @@
 // Deep Tank sessions: create (POST), read or list (GET), and the quick actions (PATCH).
 import type { NextRequest } from "next/server";
-import { EXAMPLE_ANSWERS } from "../../../../../config/tank/questions";
+import { EXAMPLE_ANSWERS, EXAMPLE_PROFILE } from "../../../../../config/tank/questions";
 import { applyAction } from "@/lib/tank/actions";
 import { tankHandle, UserError } from "@/lib/tank/api";
 import { fixtureSession } from "@/lib/tank/demo/fixture";
@@ -30,6 +30,7 @@ export async function POST(req: NextRequest) {
     const s = blankTank(body.mode !== "demo" && live.length > 0 ? "live" : "demo");
     if (body.example) {
       s.answers = { ...EXAMPLE_ANSWERS };
+      s.profile = { ...EXAMPLE_PROFILE };
       s.example = true;
     }
     logTankEvent(s, "session_created", { mode: s.mode, requested: body.mode ?? null, example: s.example, live_providers: live });

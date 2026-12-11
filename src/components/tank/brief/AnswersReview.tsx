@@ -13,6 +13,8 @@ export default function AnswersReview({
   busy,
   error,
   onChange,
+  profileCount,
+  onProfile,
   onBuild,
   onCancel,
 }: {
@@ -22,6 +24,9 @@ export default function AnswersReview({
   busy: boolean;
   error: string | null;
   onChange: (step: number) => void;
+  /** How many of the ten product profile questions are answered. */
+  profileCount: number;
+  onProfile: () => void;
   onBuild: () => void;
   onCancel: () => void;
 }) {
@@ -34,13 +39,16 @@ export default function AnswersReview({
           <h2 id="review-title" className="text-2xl">
             Read your answers back
           </h2>
-          <p className="mt-1 text-mist-hi">If they say what you mean, build the brief.</p>
+          <p className="mt-1 text-mist-hi">If they say what you mean, add the optional product profile (ten short questions on the AI, the build, the price and the rules), or build the brief now.</p>
         </div>
         {rebuilding && <p className="text-sm text-mist">Building again rewrites the brief from these answers, including any edits you made to it. Your what-if card and persona are kept.</p>}
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="primary" disabled={busy || missing > 0} onClick={onBuild}>
-            {busy ? "Building…" : rebuilding ? "Rebuild my brief" : "Build my brief"}
+          <Button variant="primary" disabled={busy || missing > 0} onClick={onProfile}>
+            {profileCount ? "Review the product profile" : "Add a product profile"}
             <ArrowRight aria-hidden />
+          </Button>
+          <Button variant="secondary" disabled={busy || missing > 0} onClick={onBuild}>
+            {busy ? "Building…" : rebuilding ? "Rebuild my brief" : profileCount ? "Build my brief" : "Skip the profile and build"}
           </Button>
           {rebuilding && (
             <Button variant="ghost" onClick={onCancel}>

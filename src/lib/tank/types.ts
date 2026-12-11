@@ -64,6 +64,12 @@ export type BriefField = (typeof BRIEF_FIELDS)[number];
 export type BriefAnswers = Record<BriefField, string>;
 export const EMPTY_ANSWERS: BriefAnswers = { target_user: "", problem: "", context: "", constraints: "", budget: "" };
 
+/** The optional product profile: ten product-specific questions (AI Electronics Product Questionnaire), all optional. */
+export const PROFILE_FIELDS = ["trend_gap", "why_physical", "user_task", "ai_split", "build_route", "ai_cost", "after_sale", "price_model", "data_rules", "proof_test"] as const;
+export type ProfileField = (typeof PROFILE_FIELDS)[number];
+export type ProfileAnswers = Record<ProfileField, string>;
+export const EMPTY_PROFILE: ProfileAnswers = Object.fromEntries(PROFILE_FIELDS.map((f) => [f, ""])) as ProfileAnswers;
+
 // ---------- Stage 2: foolishness ----------
 
 export const RULE_BREAK_KINDS = ["goal", "constraint", "environment", "borrow", "custom"] as const;
@@ -97,6 +103,8 @@ export interface Brief {
   challenge: string; // "How might we ...?" in one sentence
   provocation: Provocation | null; // Stage 2. Required before generation.
   persona: Persona | null; // Stage 2 wild card. Optional.
+  /** The product profile answers that were filled in (empty ones left out). Missing on briefs made before the profile existed. */
+  profile?: Partial<ProfileAnswers>;
 }
 
 export const CardsOutput = z.object({
@@ -529,6 +537,8 @@ export interface TankSession {
   mode: "live" | "demo"; // demo = scripted sample outputs for every model lane
   example: boolean; // the example brief was loaded
   answers: BriefAnswers;
+  /** Stage 1: the optional product profile. Missing on sessions made before it existed. */
+  profile?: ProfileAnswers;
   brief: Brief | null; // set when Stage 1 is confirmed
   play: { cards: Provocation[]; personas: Persona[]; deals: number; wildcards: number };
   runs: GenRun[];

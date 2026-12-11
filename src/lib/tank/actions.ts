@@ -1,9 +1,9 @@
 // The quick, synchronous changes a user can make to a session (BUILD.md section 5.1).
 // Pure: takes a session and an action, changes the session in place. No I/O, so it is easy to test.
-import { EXAMPLE_ANSWERS } from "../../../config/tank/questions";
+import { EXAMPLE_ANSWERS, EXAMPLE_PROFILE } from "../../../config/tank/questions";
 import { buildBrief, splitConstraints } from "./brief";
 import { UserError } from "./errors";
-import { BRIEF_FIELDS, baselineIdeas, shortlist, type Persona, type Provocation, type RuleBreakKind, type TankSession, RULE_BREAK_KINDS } from "./types";
+import { BRIEF_FIELDS, EMPTY_PROFILE, PROFILE_FIELDS, baselineIdeas, shortlist, type Persona, type Provocation, type RuleBreakKind, type TankSession, RULE_BREAK_KINDS } from "./types";
 
 export const MAX_SHORTLIST = 4;
 
@@ -35,9 +35,17 @@ export function applyAction(s: TankSession, body: Record<string, unknown>): void
       for (const f of BRIEF_FIELDS) if (typeof a[f] === "string") s.answers[f] = (a[f] as string).slice(0, 2000);
       break;
     }
+    case "set_profile": {
+      if (started) throw new UserError("The brief is locked once ideas exist. Start a new session to change it.");
+      const a = (body.profile ?? {}) as Record<string, unknown>;
+      s.profile = { ...EMPTY_PROFILE, ...s.profile };
+      for (const f of PROFILE_FIELDS) if (typeof a[f] === "string") s.profile[f] = (a[f] as string).slice(0, 2000);
+      break;
+    }
     case "load_example":
       if (started) throw new UserError("The brief is locked once ideas exist. Start a new session to change it.");
       s.answers = { ...EXAMPLE_ANSWERS };
+      s.profile = { ...EXAMPLE_PROFILE };
       s.example = true;
       event(s, "example_loaded");
       break;
@@ -45,7 +53,7 @@ export function applyAction(s: TankSession, body: Record<string, unknown>): void
       if (started) throw new UserError("The brief is locked once ideas exist. Start a new session to change it.");
       const missing = BRIEF_FIELDS.filter((f) => s.answers[f].trim().length < 3);
       if (missing.length) throw new UserError(`Please answer every question (${missing.length} left).`);
-      s.brief = buildBrief(s.answers, s.brief);
+      s.brief = buildBrief(s.answers, s.brief, s.profile);
       event(s, "brief_confirmed", { brief: { ...s.brief, provocation: undefined, persona: undefined }, example: s.example });
       break;
     }
