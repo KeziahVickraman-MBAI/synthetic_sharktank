@@ -5,9 +5,9 @@
 // "Your choices" (ChoiceLog) reads that log back: what was picked along the way, with Restore and Go back.
 // "Industries shown" filters the map in this browser only (presentation state); it never removes an
 // industry, changes the shortlist or sends anything to the server.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { EyeOff, Lightbulb, Plus, Settings2, Shuffle, Star } from "lucide-react";
+import { ArrowUp, MessageCircle, EyeOff, Lightbulb, Plus, Settings2, Shuffle, Star } from "lucide-react";
 import { INDUSTRIES_MAX, type Industry } from "../../../../config/tank/industries";
 import { MAX_SHORTLIST } from "@/lib/tank/actions";
 import { lockReason } from "@/lib/tank/flow";
@@ -42,6 +42,22 @@ export default function IdeasScreen() {
   const [showModels, setShowModels] = useState(false);
   const [view, setView] = useState<"cards" | "map">("map");
   const [direction, setDirection] = useState("all");
+  const comparisonRef = useRef<HTMLDetailsElement>(null);
+  const viewsRef = useRef<HTMLDivElement>(null);
+  const jumpTo = (target: HTMLElement | null) => {
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  };
+  const compareWithChat = () => {
+    if (!comparisonRef.current) return;
+    comparisonRef.current.open = true;
+    jumpTo(comparisonRef.current);
+  };
+  const backToMap = () => {
+    setView("map");
+    requestAnimationFrame(() => jumpTo(viewsRef.current));
+  };
   const [error, setError] = useState<string | null>(null);
   const [panelError, setPanelError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -251,7 +267,7 @@ export default function IdeasScreen() {
 
 
       {industries.length > 0 && (
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div ref={viewsRef} tabIndex={-1} aria-label="Idea map and card views" className="scroll-mt-[120px] flex flex-wrap items-end justify-between gap-4">
           {view === "cards" && <label className="flex flex-col gap-2 text-sm text-mist-hi">
             Directions
             <select value={industries.some((i) => i.id === direction) ? direction : "all"} onChange={(e) => setDirection(e.target.value)} className="min-h-11 rounded-lg border border-line bg-navy px-3 text-base text-foam">
@@ -263,10 +279,10 @@ export default function IdeasScreen() {
             <Button variant={view === "map" ? "secondary" : "ghost"} aria-pressed={view === "map"} onClick={() => setView("map")}>Idea map</Button>
             <Button variant={view === "cards" ? "secondary" : "ghost"} aria-pressed={view === "cards"} onClick={() => setView("cards")}>Cards</Button>
           </div>
-          <details className="max-w-xl text-sm text-mist-hi">
-            <summary className="min-h-11 cursor-pointer py-3 font-medium">Compared to just chatting with AI?</summary>
-            <p className="pb-3 leading-relaxed">Your chosen what-if pushes the ideas in new directions. The baseline answers show what the models suggest without that prompt, and novelty scores estimate how far your ideas differ. Open “Compare originality and market evidence” below to inspect the comparison or try your own AI question.</p>
-          </details>
+          <Button variant="outline" onClick={compareWithChat} aria-controls="ai-chat-comparison" className="border-violet-300 bg-violet-50 text-violet-700 hover:bg-violet-100 whitespace-normal text-left">
+            <MessageCircle aria-hidden />
+            Compared to just chatting with AI?
+          </Button>
         </div>
       )}
       {view === "cards" && <IdeaCards session={session} industries={industries.filter((i) => direction === "all" || !industries.some((d) => d.id === direction) || i.id === direction)} onSelect={select} onKeep={star} isKeeping={cardActions.isKeeping} onShuffle={shuffleIdeas} onRemove={setRemoving} working={working} canRemove={industries.length > 1} />}
@@ -306,13 +322,23 @@ export default function IdeasScreen() {
         </div>
         <div className="mt-3 space-y-3">{modelLine}{modelSettings}</div>
       </details>
-      <details className="border-t border-line pt-4">
-        <summary className="min-h-11 cursor-pointer font-medium text-mist-hi">Compare originality and market evidence</summary>
+      <details ref={comparisonRef} id="ai-chat-comparison" tabIndex={-1} className="scroll-mt-[120px] border-t border-line pt-4">
+        <summary className="min-h-11 cursor-pointer font-medium text-mist-hi">Compare with AI chat</summary>
         <div className="space-y-4 pt-3">
-          <p className="max-w-2xl text-sm text-mist">Novelty estimates distance from the baseline answers in this run. Shelf distance compares with the product reference set. Neither score proves that an idea is unique or that a market exists.</p>
-          <p className="text-sm text-mist">{spreadLine(session)}</p>
-          <ShelfSummary session={session} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="max-w-xl text-sm text-mist">Ask the same question directly. See how its answers compare with your ideas.</p>
+            <Button variant="ghost" onClick={backToMap}><ArrowUp aria-hidden /> Back to idea map</Button>
+          </div>
           <ShelfChart session={session} ideas={session.ideas} selectedId={selectedId} onSelect={select} />
+          <details className="text-sm text-mist">
+            <summary className="min-h-11 cursor-pointer py-3">How the comparison works</summary>
+            <div className="space-y-3 pb-3">
+              <p>Novelty estimates distance from this run’s baseline answers. Shelf distance compares with a product reference set. Neither proves uniqueness or market demand.</p>
+              <p>{spreadLine(session)}</p>
+              <ShelfSummary session={session} />
+            </div>
+          </details>
+          <Button variant="ghost" onClick={backToMap}><ArrowUp aria-hidden /> Back to idea map</Button>
         </div>
       </details>
       <ChoiceLog session={session} onRestore={restore} onRevert={revert} onOpen={select} onKeep={star} isBusy={busy} working={working} error={choiceError} />

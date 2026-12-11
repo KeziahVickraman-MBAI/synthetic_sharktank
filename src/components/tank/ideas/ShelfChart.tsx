@@ -57,7 +57,12 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
   const [hover, setHover] = useState<string | null>(null);
   const shelf = session.shelf;
   const nov = session.novelty;
-  if (!shelf || !nov) return null;
+  if (!shelf || !nov) return (
+    <div className="space-y-4">
+      <p role="status" className="text-sm text-mist">The chart needs originality and product measurements before it can show comparisons. You can still ask your question below.</p>
+      <AskPanel session={session} boxOf={(a, b) => quadrantOf(a, b).title} />
+    </div>
+  );
 
   const dots: Dot[] = [];
   const uncovered: Idea[] = [];
@@ -150,19 +155,19 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
     <section id="shelf-chart" aria-labelledby="shelf-chart-title" className="scroll-mt-[120px] space-y-3 rounded-xl border border-line bg-navy p-5">
       <div className="space-y-1">
         <h2 id="shelf-chart-title" className="text-lg font-semibold text-foam">
-          New to the AIs, and new to the shelf?
+          Your ideas vs AI chat
         </h2>
-        <p className="text-sm text-mist-hi">Across: how far each idea is from what any AI suggests. Up: how far it is from the closest product you can actually buy. Select a dot to see that product, field by field.</p>
+        <p className="text-sm text-mist-hi">Further right: less like the baseline. Further up: less like reference products. Select a dot to explore.</p>
       </div>
       <div className="flex flex-wrap items-center gap-4 text-sm text-mist-hi" aria-hidden>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block size-2.5 rounded-full bg-faded" /> What any AI suggests ({obvious.length})
+          <span className="inline-block size-2.5 rounded-full bg-faded" /> Baseline ({obvious.length})
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block size-2.5 rounded-full bg-cyan" /> Our ideas ({ours.length})
+          <span className="inline-block size-2.5 rounded-full bg-cyan" /> Your ideas ({ours.length})
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block size-2 rotate-45" style={{ background: ASK_COLOR }} /> Asked directly ({asked.length})
+          <span className="inline-block size-2 rotate-45" style={{ background: ASK_COLOR }} /> AI chat ({asked.length})
         </span>
       </div>
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,720px)_minmax(18rem,1fr)]">
@@ -195,16 +200,18 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
             as close as two rival products
           </text>
           <text x={M.left + PW / 2} y={H - 10} textAnchor="middle" fontSize={12} fill="var(--color-mist-hi)">
-            Distance from what any AI suggests →
+            Distance from baseline answers →
           </text>
           <text transform={`translate(16 ${M.top + PH / 2}) rotate(-90)`} textAnchor="middle" fontSize={12} fill="var(--color-mist-hi)">
-            Distance from the closest real product →
+            Distance from reference products →
           </text>
           {[...obvious, ...ours].map(dot)}
           {asked.map(diamond)}
         </svg>
       )}
       {dots.length > 0 && (
+        <details>
+          <summary className="min-h-11 cursor-pointer py-3 text-sm text-mist-hi">Read the chart: regions and counts</summary>
         <ul className="grid max-w-[720px] gap-2 sm:grid-cols-2" aria-label="What each box means">
           {[QUADRANTS[1], QUADRANTS[0], QUADRANTS[3], QUADRANTS[2]].map((q) => {
             const inIt = dots.filter((d) => quadrantOf(d.nx, d.sy).id === q.id);
@@ -226,11 +233,12 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
             );
           })}
         </ul>
+          <p className="mt-3 text-xs text-mist">The regions split at {SPLIT} on both axes: a suggested threshold, not a validated boundary.</p>
+        </details>
       )}
         </div>
         <AskPanel session={session} boxOf={(a, b) => quadrantOf(a, b).title} />
       </div>
-      <p className="text-xs text-mist">The boxes split at {SPLIT} on both axes. That split is a proposal, not yet agreed.</p>
       <p className="min-h-5 text-sm text-foam" aria-live="polite">
         {askFocus ? (
           <>

@@ -1,8 +1,9 @@
 "use client";
-// Beside the shelf chart: "Ask an AI yourself". Type a question the way you would in a chat window,
+// Beside the shelf chart: "Try a direct AI chat". Type a question the way you would in a chat window,
 // pick Claude, GPT, GLM or Kimi, and the answers land on the chart as purple diamonds, measured
 // exactly like the board's ideas (src/lib/tank/askServer.ts).
 import { useState } from "react";
+import { MessageCircle } from "lucide-react";
 import { shelfProduct } from "../../../../config/tank/shelf";
 import { MAX_QUESTION, baselineKey, defaultQuestion } from "@/lib/tank/ask";
 import {
@@ -54,22 +55,18 @@ export default function AskPanel({
   return (
     <aside
       aria-labelledby="ask-title"
-      className="space-y-3 rounded-lg border border-line p-4"
+      className="space-y-3 rounded-lg border border-violet-200 bg-violet-50/40 p-4"
     >
       <div>
         <h3
           id="ask-title"
           className="flex items-center gap-2 font-semibold text-foam"
         >
-          <svg aria-hidden width="12" height="12" viewBox="-6 -6 12 12">
-            <path d="M0 -5 L5 0 L0 5 L-5 0 Z" fill={ASK_COLOR} />
-          </svg>
-          Ask an AI yourself
+          <MessageCircle className="size-4 text-violet-600" aria-hidden />
+          Try a direct AI chat
         </h3>
         <p className="mt-1 text-sm text-mist-hi">
-          Type a question the way you would in ChatGPT or Claude. The answers
-          land on the chart as purple diamonds, measured the same way as our
-          ideas.
+          Choose a model and ask. Its answers appear as purple diamonds.
         </p>
       </div>
 
@@ -127,7 +124,7 @@ export default function AskPanel({
           className="text-xs text-mist underline-offset-2 hover:underline"
           onClick={() => setQuestion(defaultQuestion(session.brief))}
         >
-          Reset to the question from my brief
+          Use my brief
         </button>
         <Button
           variant="primary"
@@ -140,8 +137,7 @@ export default function AskPanel({
       </div>
       {demo && (
         <p className="text-xs text-mist">
-          Sample run: no model is called, so every model gives the same scripted
-          answers. Connect a key for real ones.
+          Sample mode: all models return the same scripted answers.
         </p>
       )}
       {error && (
