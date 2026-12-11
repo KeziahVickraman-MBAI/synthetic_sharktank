@@ -19,6 +19,29 @@ Template:
 
 ---
 
+## 2026-12-12: AI review of the example run: novelty needs a second reference point
+- Version: deployed build, example run taken all the way to Ideas
+- Tester: an AI reviewer (feedback pasted in by the team), working from the example run
+- Input: the example brief, Sample run mode
+- What the reviewer found working: the novelty number is real. The ideas land about 2.5 times as far from the average answer as the plain-prompt ones (Beadline 100, Holdfast 89, Doc Slip 87, against 17 to 23 for the "What any AI suggests" cards). That covers the rubric line about beating ChatGPT-style prompting.
+- What the reviewer found missing: the distance is from what other AIs would suggest, not from what is already on sale. The rubric asks for both, and for novelty and fit judged against specific companies, with evidence separated from assumption. The "What any AI suggests" cards already describe real products: Skylight's calendar with chore charts, Plaud's voice recorders, Timekettle's translators. (These product claims are the reviewer's and have not been checked by us yet.)
+- Evidence: the reviewer's chart. Left to right is our current novelty score. Bottom to top is distance from the nearest real product. **The up-the-page positions are the reviewer's rough guesses, not measured.** Only the left-to-right values come from the app.
+
+![Two-reference novelty chart: Beadline and Holdfast in "White space", Talkspan and Doc Slip in "Looks new, already sold"](screenshots/2026-12-12-ai-review-novelty-two-reference-chart.png)
+
+- Example the reviewer gave of a false positive: Doc Slip scores 87 against the AI average, but a card that sticks to the back of a phone matches the Plaud Note Pro. What is new is the job (keep only the medicine instructions, delete the audio), not the device.
+- Proposed changes (not built yet):
+  1. **A product shelf per industry:** 5 to 8 real products each, with name, maker, price, what it does and a source link, embedded with the same bge-small model. Either fetched live or a hand-checked list for the demo.
+  2. **A "Shelf check" panel on each idea card:** nearest product, what is the same, the one difference. Each line labelled Evidence (linked source) or Assumption (the AI's guess), which matches the rubric's wording.
+  3. **A two-reference chart on the Ideas page,** and a third item in the printed pair: the real product, the obvious AI design, then ours.
+  4. **A fairer distance:** before embedding, rewrite every idea and shelf product into the same fixed fields (where it lives, its form, how information goes in, how it comes back, what job the AI does, how it makes money), so "same form, different job" can be told apart from "different form, input and output".
+  5. **Use the shelf in Function 2:** give it to the Contrarian Shark as evidence, and let the partnership step start from the nearest products' makers.
+- Suggested demo line: "Every AI suggests a Skylight. Our process lands here. Here is the closest thing you can actually buy, and here is the one thing it can't do."
+- What we changed and why: nothing yet. This entry records the feedback so we can decide what to build.
+- Linked concept: novelty against the market, not only against other AI answers; separating evidence from assumption
+
+---
+
 ## 2026-12-12: AI-driven test of the deployed app (Sample run)
 - Version: deployed build at syntheticsharktank.vercel.app, after the optional product profile step was added to Stage 1
 - Tester: Claude, driving a browser on its own (an AI agent used as a tester, alongside our manual testing)
