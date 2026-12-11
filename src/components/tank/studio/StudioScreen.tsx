@@ -240,10 +240,12 @@ export default function StudioScreen() {
   const highlight = model && activePart !== null ? { program: model.program, values: shownValues ?? values, index: activePart } : null;
   const showing = breakdown ? "product" : look;
   const showScores = (id: string) => {
+    const disclosure = document.querySelector<HTMLDetailsElement>("#model-tools > details");
+    if (disclosure) disclosure.open = true;
     setScoresFor(id);
     setTab("scores");
     setReplay((n) => n + 1);
-    // Below 1440px the tools sit under the viewer: bring the scores into view.
+    // The tools sit under the viewer: bring requested scores into view.
     const tools = document.getElementById("model-tools");
     if (tools && tools.getBoundingClientRect().top > window.innerHeight * 0.6) tools.scrollIntoView({ block: "start" });
   };
@@ -251,7 +253,7 @@ export default function StudioScreen() {
 
   return (
     <div className="space-y-6">
-      <StageHeader stage="studio" />
+      <StageHeader stage="studio" intro="Inspect a kept idea, then open its tools if you want to improve or print it. You can continue to the Sharks without editing." />
 
       {engine === false && (
         <Panel tone="solid" role="status" className="flex items-start gap-3 border-coral/50">
@@ -269,8 +271,8 @@ export default function StudioScreen() {
         </Panel>
       )}
 
-      {/* Two columns on a laptop (the tools go under the viewer), three from 1440px, roomier on a big screen or projector. */}
-      <div className="grid gap-4 lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-x-8 lg:gap-y-6 xl:grid-cols-[220px_minmax(0,1fr)] min-[90rem]:grid-cols-[220px_minmax(0,1fr)_360px] 2xl:grid-cols-[240px_minmax(0,1fr)_400px] 2xl:gap-x-10">
+      {/* Keep the viewer primary; detailed tools open below it. */}
+      <div className="grid gap-4 lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-x-8 lg:gap-y-6 xl:grid-cols-[220px_minmax(0,1fr)]">
         {/* ---------- left: what can be prototyped (a select on narrow screens) ---------- */}
         <nav aria-label="Ideas to prototype" className="min-w-0 space-y-3 lg:row-span-2 lg:space-y-5">
           <Link href={`/tank/${session.id}/generate`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-medium text-mist transition-colors hover:text-foam">
@@ -289,8 +291,13 @@ export default function StudioScreen() {
           {short.length === 0 && <p className="text-sm text-mist lg:hidden">Nothing is kept yet. Keep an idea on the Ideas screen.</p>}
           <div className="hidden space-y-5 lg:block">
             <IdeaGroup title="Your kept designs" count={`${short.length} of ${MAX_SHORTLIST} kept`} hint="Nothing is kept yet. Keep an idea on the Ideas screen." ideas={short} selectedId={selected?.id ?? null} onSelect={setChosen} />
-            <IdeaGroup title="Other ideas" ideas={others} selectedId={selected?.id ?? null} onSelect={setChosen} />
-            <IdeaGroup title="The obvious answer, to compare" ideas={beside} selectedId={selected?.id ?? null} onSelect={setChosen} />
+            <details>
+              <summary className="min-h-11 cursor-pointer py-2 text-sm text-mist-hi">Browse other designs and baseline</summary>
+              <div className="mt-3 space-y-5">
+                <IdeaGroup title="Other ideas" ideas={others} selectedId={selected?.id ?? null} onSelect={setChosen} />
+                <IdeaGroup title="The baseline answer, to compare" ideas={beside} selectedId={selected?.id ?? null} onSelect={setChosen} />
+              </div>
+            </details>
           </div>
         </nav>
 
@@ -303,7 +310,7 @@ export default function StudioScreen() {
                   <h2 className="text-xl text-foam">
                     {selected.name} <span className="dt-num text-mist">· v{versionOf(selected)}</span>
                   </h2>
-                  <span className="text-sm text-mist">{selected.set === "baseline" ? "What any AI suggests" : "Your idea"}</span>
+                  <span className="text-sm text-mist">{selected.set === "baseline" ? "Baseline answer" : "Your idea"}</span>
                   {shown && <span className="dt-num text-sm text-mist">{sizeText(shown)}</span>}
                 </div>
                 <Button size="sm" onClick={() => act("shortlist", { ideaId: selected.id, on: !selected.shortlisted }).catch(() => {})} disabled={busy("shortlist") || (!selected.shortlisted && full)} title={!selected.shortlisted && full ? `You can keep ${MAX_SHORTLIST} ideas. Take one out first.` : undefined}>
@@ -318,7 +325,7 @@ export default function StudioScreen() {
               {model?.hash || liveBytes ? (
                 <>
                   <Viewer
-                    className="mt-4 h-[420px] sm:h-[500px] lg:h-[clamp(440px,calc(100dvh-230px),820px)]"
+                    className="mt-4 h-[360px] sm:h-[460px] lg:h-[520px]"
                     fitKey={selected.id}
                     highlight={highlight}
                     look={showing}

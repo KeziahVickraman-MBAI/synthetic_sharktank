@@ -205,9 +205,11 @@ export default function SharksScreen() {
             )}
           </div>
           <StaleBanner session={session} onJudgeAgain={judgeNewVersion} />
-          <RoundResult session={session} onImprove={setImproveId} />
           <Decision session={session} panel={panel} onImprove={setImproveId} />
+          <RoundResult session={session} onImprove={setImproveId} />
           {/* The evidence behind the decision, in one set of tabs, so the page stays about one screen long. */}
+          <details className="border-t border-line pt-4">
+          <summary className="min-h-11 cursor-pointer font-medium text-mist-hi">See rankings, judge feedback and disagreements</summary>
           <Tabs defaultValue="ranking" className="min-w-0">
             <TabsList aria-label="The evidence behind the pick" className="max-w-full">
               <TabsTrigger value="ranking">Ranking</TabsTrigger>
@@ -225,6 +227,7 @@ export default function SharksScreen() {
               <Disagreements session={session} panel={panel} />
             </TabsContent>
           </Tabs>
+          </details>
           <PanelRecord />
           <ImproveDialog session={session} panel={panel} ideaId={improveId} onClose={() => setImproveId(null)} onJudge={judgeNewVersion} />
           <JudgeAgainDialog open={againOpen} onOpenChange={setAgainOpen} session={session} status={status} opts={opts} control={control} setControl={setControl} judge={judge} setJudge={setJudge} onRun={() => run(true)} />

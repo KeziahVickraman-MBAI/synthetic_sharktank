@@ -258,11 +258,12 @@ export default function Workbench({
     : null;
 
   return (
-    // One column beside the viewer, in tabs, so everything about the model is in reach without scrolling.
-    // Under the viewer on a laptop; beside it from 1440px.
-    <div id="model-tools" className="min-w-0 scroll-mt-28 lg:col-start-2 lg:row-start-2 min-[90rem]:col-start-3 min-[90rem]:row-start-1">
+    // Supporting tools stay below the viewer and open only when requested.
+    <div id="model-tools" className="min-w-0 scroll-mt-28 lg:col-start-2 lg:row-start-2">
       {dims}
-      <Tabs value={tab} onValueChange={(v) => onTab(v as WorkbenchTab)}>
+      <details className="rounded-xl border border-line bg-navy p-4">
+        <summary className="min-h-11 cursor-pointer font-medium text-foam">Inspect, improve or download this design</summary>
+      <Tabs className="mt-3" value={tab} onValueChange={(v) => onTab(v as WorkbenchTab)}>
         <TabsList aria-label="About this model" className="gap-0">
           <TabsTrigger value="scores" className="px-3 text-sm">
             Scores
@@ -389,6 +390,7 @@ export default function Workbench({
           </Panel>
         </TabsContent>
       </Tabs>
+      </details>
     </div>
   );
 }

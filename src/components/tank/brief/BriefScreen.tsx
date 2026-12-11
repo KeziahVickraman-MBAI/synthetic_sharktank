@@ -2,6 +2,7 @@
 // Stage 1: a guided walk through five questions, a read-back, then the structured brief (JSON).
 // Answers autosave as they are typed; nothing moves on until they are saved.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { MotionConfig } from "motion/react";
 import { BRIEF_QUESTIONS } from "../../../../config/tank/questions";
 import { playLocked } from "@/lib/tank/playDeck";
@@ -18,6 +19,7 @@ const firstOpen = (a: BriefAnswers) => BRIEF_QUESTIONS.findIndex((q) => !answere
 
 export default function BriefScreen() {
   const { session, act, busy } = useTank();
+  const router = useRouter();
   const locked = playLocked(session);
 
   const [draft, setDraft] = useState<BriefAnswers>(() => ({ ...session.answers }));
@@ -110,7 +112,7 @@ export default function BriefScreen() {
     if (!(await flush())) return setError({ at: "build", message: "Your answers could not be saved. Check the connection and try again." });
     try {
       await act("confirm_brief", {}, { quiet: true });
-      setView("brief");
+      router.push(`/tank/${session.id}/play`);
     } catch (e) {
       setError({ at: "build", message: (e as Error).message });
     }

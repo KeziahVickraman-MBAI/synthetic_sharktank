@@ -39,7 +39,7 @@ export const STAGES = [
     task: "Select an idea to read it, keep it or improve it. Keep up to four.",
     concept: "Regression to the mean: ideas are pushed away from the obvious answer, and the distance is measured.",
     about: "Ideas are grouped by industry: the kind of AI-native device each one is, like an AI note-taker or an AI translator. Each industry also shows the obvious answer, in grey, so you can see how far your ideas have moved.",
-    principle: "Asked plainly, every AI gives the same obvious answer. Your ideas are pushed away from it, and the distance is measured.",
+    principle: "Plain prompts can produce similar answers. Compare your ideas with the baseline answers generated for this run.",
   },
   {
     id: "studio",
@@ -47,7 +47,7 @@ export const STAGES = [
     n: "4",
     title: "Prototype",
     verb: "Make it printable",
-    task: "Click each kept design to score it, rework its weakest point into a new version, then download it to print.",
+    task: "Inspect your kept designs. Editing and printing are optional before the Sharks.",
     concept: "Prototyping and iteration: an idea you can hold, score and rework is harder to fool yourself about.",
     about: "Each idea you kept becomes a solid you can turn, resize, score and print. The obvious answer is listed too, so you can compare.",
     principle: "An idea you can hold is harder to fool yourself about.",

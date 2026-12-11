@@ -160,3 +160,32 @@ test('the sample session is internally consistent', () => {
   assert.equal(s.panel.ranking[0].idea_id, s.panel.recommendation.idea_id);
   assert.ok(s.panel.evaluations.filter((e) => e.shark_id !== 'snarks').every((e) => e.generic_penalty === 0));
 });
+
+test('trying another what-if carries the brief but isolates all generated work', () => {
+  const { branchExploration } = require('../src/lib/tank/exploration.ts');
+  const original = fixtureSession('tank_original');
+  original.profile = { ...require('../config/tank/questions.ts').EXAMPLE_PROFILE };
+  const snapshot = structuredClone(original);
+  const fresh = { ...blank(), id: 'tank_branch' };
+  const branch = branchExploration(original, fresh);
+  assert.equal(branch.id, 'tank_branch');
+  assert.equal(branch.exploration_parent, original.id);
+  assert.equal(branch.brief.challenge, original.brief.challenge);
+  assert.equal(branch.brief.provocation, null);
+  assert.equal(branch.brief.persona, null);
+  assert.deepEqual(branch.answers, original.answers);
+  assert.deepEqual(branch.profile, original.profile);
+  assert.deepEqual(branch.ideas, []);
+  assert.deepEqual(branch.runs, []);
+  assert.equal(branch.panel, null);
+  assert.equal(branch.winner, null);
+  assert.equal(branch.novelty, null);
+  assert.equal(lockReason('play', branch), null);
+  assert.ok(lockReason('generate', branch));
+  assert.ok(lockReason('sharks', branch));
+  branch.answers.problem = 'A new direction';
+  branch.brief.constraints.push('New constraint');
+  branch.profile[Object.keys(branch.profile)[0]] = 'Changed';
+  assert.deepEqual(original, snapshot);
+  assert.throws(() => branchExploration(blank(), fresh), /Confirm your brief/);
+});

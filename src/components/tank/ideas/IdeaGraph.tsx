@@ -139,7 +139,7 @@ export function IdeaNode({ idea, session, selected, onSelect, onKeep, isKeeping,
         <span className={cn("flex items-center gap-2.5", star && "pr-10")}>
           <IdeaThumb idea={idea} size={40} className={cn("shrink-0", obvious && "opacity-70")} />
           <span className="min-w-0 flex-1">
-            {obvious && <span className="block text-[13px] leading-tight font-medium text-faded">What any AI suggests</span>}
+            {obvious && <span className="block text-[13px] leading-tight font-medium text-faded">Baseline answer</span>}
             <span className={cn("line-clamp-2 text-sm leading-tight font-semibold break-words", obvious ? "text-faded" : "text-foam")}>{idea.name}</span>
           </span>
         </span>

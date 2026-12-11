@@ -18,7 +18,7 @@ export default function TankShell({ children }: { children: React.ReactNode }) {
   const { id } = useParams<{ id: string }>();
   const width = stageWidth(usePathname().split("/")[3]);
   return (
-    <TankProvider id={id}>
+    <TankProvider key={id} id={id}>
       <ScrollReset />
       <StageRail />
       <main id="main-content" data-tank-stage className={`mx-auto w-full ${width} flex-1 px-6 pt-8 pb-6 lg:px-8 lg:pt-10`}>

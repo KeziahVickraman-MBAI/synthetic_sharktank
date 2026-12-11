@@ -643,6 +643,8 @@ export interface AskRun {
 }
 
 export interface TankSession {
+  /** Original run preserved when trying another what-if. */
+  exploration_parent?: string;
   id: string;
   kind: "tank";
   version: typeof TANK_VERSION;

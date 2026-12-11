@@ -56,6 +56,7 @@ export default function StageRail() {
               Live run{status ? ` · ${live} of 3 models` : ""}
             </Badge>
           )}
+          {session.exploration_parent && <Link href={`/tank/${session.exploration_parent}/generate`} className="text-sm text-mist hover:text-foam">Original run</Link>}
           <Link href={`/tank/${session.id}/log`} className="hidden min-h-11 items-center text-sm text-mist transition-colors hover:text-foam sm:flex">
             Run log
           </Link>

@@ -1,6 +1,7 @@
 // Deep Tank sessions: create (POST), read or list (GET), and the quick actions (PATCH).
 import type { NextRequest } from "next/server";
 import { EXAMPLE_ANSWERS, EXAMPLE_PROFILE } from "../../../../../config/tank/questions";
+import { branchExploration } from "@/lib/tank/exploration";
 import { applyAction } from "@/lib/tank/actions";
 import { tankHandle, UserError } from "@/lib/tank/api";
 import { fixtureSession } from "@/lib/tank/demo/fixture";
@@ -18,7 +19,16 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   return tankHandle(async () => {
-    const body = (await req.json().catch(() => ({}))) as { mode?: string; example?: boolean; fixture?: boolean };
+    const body = (await req.json().catch(() => ({}))) as { mode?: string; example?: boolean; fixture?: boolean; action?: string; id?: string };
+    if (body.action === "branch") {
+      if (typeof body.id !== "string") throw new UserError("Missing session id");
+      const source = await getTank(body.id);
+      if (!source.brief) throw new UserError("Confirm your brief first.");
+      const branch = branchExploration(source, blankTank(source.mode));
+      logTankEvent(branch, "exploration_branched", { source_id: source.id });
+      await saveTank(branch);
+      return branch;
+    }
     if (body.fixture) {
       const s = fixtureSession(newId("tank"));
       await saveTank(s);
@@ -36,7 +46,7 @@ export async function POST(req: NextRequest) {
     logTankEvent(s, "session_created", { mode: s.mode, requested: body.mode ?? null, example: s.example, live_providers: live });
     await saveTank(s);
     return s;
-  });
+  }, req);
 }
 
 /** The browser hands back its copy of a session the server has lost (no shared storage, or a cleared data folder). */

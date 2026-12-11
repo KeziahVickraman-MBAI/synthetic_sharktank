@@ -20,10 +20,6 @@ export function StageHeader({ stage, title, intro, children, className }: { stag
       <div className="max-w-[820px]">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="dt-label">{step >= 0 ? `Step ${step + 1} of ${STAGE_IDS.length}` : "Earlier screen"}</span>
-          <span className="inline-flex items-center rounded-full border border-line px-2 py-0.5 text-xs text-mist-hi">
-            <span className="sr-only">Course concept: </span>
-            {info.label}
-          </span>
         </p>
         <h1 className="mt-1 text-2xl sm:text-3xl">{title ?? info.verb}</h1>
         {task && <p className="mt-1 text-[15px] text-mist-hi">{task}</p>}
@@ -34,6 +30,7 @@ export function StageHeader({ stage, title, intro, children, className }: { stag
               Why this step?
             </summary>
             <div className="mt-1 ml-5 max-w-[720px] space-y-2 rounded-lg border border-line bg-navy px-4 py-3 text-mist-hi">
+              <p className="dt-label">{info.label}</p>
               {info.concept && <p className="font-medium text-foam">{info.concept}</p>}
               {info.about && <p>{info.about}</p>}
               <p>{info.principle}</p>

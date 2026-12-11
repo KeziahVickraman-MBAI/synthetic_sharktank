@@ -49,7 +49,7 @@ export default function IdeaPanel({ session, idea, onClose, onKeep, onAugment, k
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="top-0 right-0 left-auto h-dvh max-h-none w-full max-w-md translate-x-0 translate-y-0 rounded-none border-y-0 border-r-0 sm:p-6">
-        <p className="dt-label">{obvious ? "What any AI suggests" : (industry?.name ?? "Idea")}</p>
+        <p className="dt-label">{obvious ? "Baseline answer" : (industry?.name ?? "Idea")}</p>
         <div className="mt-3 flex items-start gap-4">
           <IdeaThumb idea={idea} size={72} className={idea.shortlisted ? undefined : "[&_.dt-sonar-ring]:hidden"} />
           <div className="min-w-0">
@@ -95,8 +95,9 @@ export default function IdeaPanel({ session, idea, onClose, onKeep, onAugment, k
               <Star className={idea.shortlisted ? "fill-current" : undefined} aria-hidden />
               {idea.shortlisted ? "Kept" : "Keep"}
             </Button>
+            <details><summary className="cursor-pointer text-sm font-medium text-mist-hi">Improve this idea (optional)</summary>
             <form
-              className="space-y-2"
+              className="mt-3 space-y-2"
               onSubmit={(e) => {
                 e.preventDefault();
                 void onAugment(idea, instruction).then(() => setInstruction(""));
@@ -106,10 +107,10 @@ export default function IdeaPanel({ session, idea, onClose, onKeep, onAugment, k
               <Input id="augment-instruction" value={instruction} maxLength={300} placeholder="Optional: say what to change" disabled={augmenting} onChange={(e) => setInstruction(e.target.value)} />
               <Button type="submit" variant="secondary" disabled={working}>
                 {augmenting ? <Ping /> : <Sparkles aria-hidden />}
-                {augmenting ? "Augmenting" : "Augment with AI"}
+                {augmenting ? "Improving…" : "Improve idea"}
               </Button>
               <p className="text-sm text-mist">The improved version takes this idea&rsquo;s place. The earlier version is kept in the log.</p>
-            </form>
+            </form></details>
           </div>
         )}
         {error && (

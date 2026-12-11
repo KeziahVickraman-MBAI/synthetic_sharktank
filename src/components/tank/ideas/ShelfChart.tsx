@@ -25,10 +25,10 @@ const RIVAL = 20;
 
 /** The four boxes the split makes, each with its meaning for the store owner. Soft fills; the text stays in ink. */
 const QUADRANTS = [
-  { id: "new", hi: true, far: true, title: "Truly new", fill: "var(--color-strong-soft)", swatch: "var(--color-strong)", ink: "var(--color-strong)", meaning: "No AI would suggest it and nothing like it is on sale. The open space worth a prototype." },
-  { id: "gap", hi: true, far: false, title: "Obvious, not yet sold", fill: "var(--color-cyan-soft)", swatch: "var(--color-cyan)", ink: "var(--color-cyan)", meaning: "Every AI suggests it, but nothing on sale does it yet. A gap, though rivals will find it too." },
-  { id: "sold", hi: false, far: true, title: "Fresh idea, already sold", fill: "var(--color-split)", swatch: "#c08a1e", ink: "var(--color-split-ink)", meaning: "AIs would not think of it, but a similar product exists. Check the closest product: partner or differentiate." },
-  { id: "metoo", hi: false, far: false, title: "Me-too", fill: "var(--color-weak-soft)", swatch: "var(--color-weak)", ink: "var(--color-weak)", meaning: "Obvious to any AI and already on sale. Avoid unless you can win on price or channel." },
+  { id: "new", hi: true, far: true, title: "Further from both references", fill: "var(--color-strong-soft)", swatch: "var(--color-strong)", ink: "var(--color-strong)", meaning: "Further from the baseline answers and the products in our reference set. Investigate with a prototype and wider market research." },
+  { id: "gap", hi: true, far: false, title: "Obvious, not yet sold", fill: "var(--color-cyan-soft)", swatch: "var(--color-cyan)", ink: "var(--color-cyan)", meaning: "Close to the baseline answers, but further from the products in our reference set. Check whether a real market gap exists." },
+  { id: "sold", hi: false, far: true, title: "Fresh idea, already sold", fill: "var(--color-split)", swatch: "#c08a1e", ink: "var(--color-split-ink)", meaning: "Further from the baseline answers, but close to a reference product. Check how it could differ." },
+  { id: "metoo", hi: false, far: false, title: "Me-too", fill: "var(--color-weak-soft)", swatch: "var(--color-weak)", ink: "var(--color-weak)", meaning: "Close to both baseline answers and reference products. Look for a meaningful difference in audience, price or delivery." },
 ] as const;
 type Quadrant = (typeof QUADRANTS)[number];
 const quadrantOf = (nx: number, sy: number): Quadrant => QUADRANTS.find((q) => q.far === nx >= SPLIT && q.hi === sy >= SPLIT)!;

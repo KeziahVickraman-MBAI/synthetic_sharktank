@@ -17,8 +17,8 @@ const TAKEAWAYS = [
     text: "Scored by four Sharks on desirability, viability and feasibility, with their reasons and where they disagree.",
   },
   {
-    title: "Proof of distance",
-    text: "A novelty number for every idea: how far it sits from the average answer any AI suggests.",
+    title: "Evidence of difference",
+    text: "A comparison with baseline AI answers, with the method and its limits explained.",
   },
   {
     title: "A matched pair to print",
@@ -86,7 +86,7 @@ export default function Landing() {
             <p className="dt-label">For business owners: AI-enabled hardware products</p>
             <h1 className="mt-4 text-[2.5rem] leading-[1.05] sm:text-6xl">Get past the obvious idea.</h1>
             <p className="mt-6 max-w-[34rem] text-lg text-mist-hi">
-              Ask any AI for an AI-enabled hardware product idea and you get the average of everything it has read. Synthetic Shark Tank pushes your ideas away from that average, then measures how far they got.
+              Turn a business problem into a distinctive AI hardware concept. Explore unexpected directions, compare ideas, and leave with a prototype and a plan to test your strongest option.
             </p>
             <div className="mt-8">
               <EnterButtons />
@@ -103,7 +103,9 @@ export default function Landing() {
         <section id="how" className="scroll-mt-8 border-y border-line bg-navy">
           <div className={`${WRAP} grid gap-12 py-14 lg:grid-cols-2 lg:py-16`}>
             <div>
-              <h2 className={H2}>The journey in six steps</h2>
+              <h2 className={H2}>From problem to a testable concept</h2>
+              <p className="mt-4 text-lg text-mist-hi">Frame your problem. Explore possibilities. Choose what to test.</p>
+              <details className="mt-5"><summary className="min-h-11 cursor-pointer font-medium text-mist-hi">See the six steps</summary>
               <ol className="mt-6 divide-y divide-line border-y border-line">
                 {STAGES.map((st) => (
                   <li key={st.id} className="flex items-baseline gap-4 py-3">
@@ -116,11 +118,12 @@ export default function Landing() {
                 ))}
               </ol>
               <p className="mt-4 text-[15px] text-mist-hi">
-                After the Sharks you can loop back to the Prototype to improve an idea and have it judged again. The loop is optional: there are no extra stages you must do.
+                You can inspect and print a prototype before judging, or go straight to the Sharks. After feedback, return to improve an idea and judge it again.
               </p>
+              </details>
             </div>
             <div>
-              <h2 className={H2}>What you take away</h2>
+              <h2 className={H2}>Your project, ready to develop</h2>
               <ul className="mt-6 divide-y divide-line border-y border-line">
                 {TAKEAWAYS.map((t) => (
                   <li key={t.title} className="py-3">
@@ -152,11 +155,10 @@ export default function Landing() {
               </div>
             </More>
 
-            <More title="Why every model gives the same answer" note="The problem this course project tackles.">
+            <More title="Why AI ideas can feel familiar" note="The problem this course project tackles.">
               <div className="grid items-center gap-10 lg:grid-cols-2">
                 <p className="text-mist-hi">
-                  A language model answers with what is most likely. Ask three different models for an AI device that remembers what the family said and you get three voice recorders. A better prompt
-                  does not fix this. What does is a process that makes the model, and you, explore a playful what-if on purpose, and then checks whether it worked.
+                  Language models can converge on familiar solutions. Changing the prompt can help; this project adds a structured process: try an unexpected what-if, develop alternatives, then compare them with baseline answers to see what changed.
                 </p>
                 <AverageFigure />
               </div>
@@ -197,8 +199,7 @@ export default function Landing() {
 
             <More id="models" title="The models" note="Three rival models, so you can see where they agree.">
               <p className="max-w-[620px] text-mist-hi">
-                Claude (Anthropic), GLM (Z.ai) and Kimi (Moonshot), each marked by its letter and shape. GLM and Kimi are called through the Hugging Face router with one token. Where all three land on the same idea, that idea is the average. Keys are read by the server from <code className="dt-num text-sm text-foam">.env.local</code> and never reach the browser.
-                Without keys the whole journey still runs on scripted sample ideas.
+                Claude (Anthropic), GLM (Z.ai) and Kimi (Moonshot), each marked by its letter and shape. The models answer the same brief so their suggestions can be compared. Baseline answers provide a reference for the novelty measurement. A sample run uses scripted ideas and is labelled throughout.
               </p>
               <div className="mt-8">
                 <ModelLanes />

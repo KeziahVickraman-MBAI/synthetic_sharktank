@@ -44,7 +44,7 @@ export default function AnswersReview({
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <h2 id="review-title" className="text-2xl">
-            Read your answers back
+            Confirm the problem to explore
           </h2>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <ExampleButton
@@ -62,7 +62,7 @@ export default function AnswersReview({
               </Button>
             )}
             <Button
-              variant="secondary"
+              variant="primary"
               disabled={busy || missing > 0}
               onClick={onBuild}
             >
@@ -71,17 +71,17 @@ export default function AnswersReview({
                 : rebuilding
                   ? "Rebuild my brief"
                   : profileCount
-                    ? "Build my brief"
-                    : "Skip the profile and build"}
+                    ? "Confirm and explore"
+                    : "Confirm and explore"}
             </Button>
             <Button
-              variant="primary"
+              variant="ghost"
               disabled={busy || missing > 0}
               onClick={onProfile}
             >
               {profileCount
                 ? "Review the product profile"
-                : "Add a product profile"}
+                : "Add product details (optional)"}
               <ArrowRight aria-hidden />
             </Button>
           </div>
@@ -100,9 +100,7 @@ export default function AnswersReview({
       <div className="dt-prose space-y-6">
         <div>
           <p className="text-mist-hi">
-            If they say what you mean, add the optional product profile (ten
-            short questions on the AI, the build, the price and the rules), or
-            build the brief now.
+            Check the answers below, then confirm to explore ideas. Optional product details help tailor the AI, build, pricing and compliance requirements.
           </p>
           {rebuilding && (
             <p className="mt-2 text-sm text-mist">

@@ -25,6 +25,7 @@ import CustomIndustries from "./CustomIndustries";
 import EarlierIdeas from "./EarlierIdeas";
 import { OpenComparePanel } from "@/components/tank/OpenModelPicker";
 import IdeaGraph from "./IdeaGraph";
+import IdeaCards from "./IdeaCards";
 import IdeaPanel from "./IdeaPanel";
 import { industryStyle } from "./industryColor";
 import IndustryFilter from "./IndustryFilter";
@@ -39,6 +40,8 @@ export default function IdeasScreen() {
   // The industries hidden from the map (localStorage). Hidden, not shown, so a new industry starts shown.
   const [storedHidden, setStoredHidden] = useStored("local", hiddenKey(session.id));
   const [showModels, setShowModels] = useState(false);
+  const [view, setView] = useState<"cards" | "map">("cards");
+  const [direction, setDirection] = useState("all");
   const [error, setError] = useState<string | null>(null);
   const [panelError, setPanelError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -202,38 +205,11 @@ export default function IdeasScreen() {
   // ---------- the board ----------
   return (
     <div className="space-y-8">
-      <StageHeader stage="generate">
-        {industries.length > 0 && (
-          <>
-            <Button variant="secondary" disabled={working || industries.length >= INDUSTRIES_MAX} onClick={() => setAdding(true)} title={industries.length >= INDUSTRIES_MAX ? `Up to ${INDUSTRIES_MAX} industries: remove one first` : undefined}>
-              <Plus aria-hidden />
-              Add industry
-            </Button>
-            <Button variant="secondary" disabled={working} onClick={shuffleIndustries}>
-              {shufflingAll ? <Ping /> : <Shuffle aria-hidden />}
-              {shufflingAll ? "Shuffling" : "Shuffle industries"}
-            </Button>
-          </>
-        )}
-        {modelsButton}
-      </StageHeader>
-      {modelSettings}
+      <StageHeader stage="generate" title="Choose the ideas worth taking forward" intro="Read the suggestions and keep up to four. You can refine them later." />
+
 
       <div className="space-y-3">
-        <p className="text-[15px] text-mist-hi" aria-live="polite">
-          {busy("ideas:custom") || busy("ideas:add")
-            ? live
-              ? "Writing ideas for your industry. The models are working, which can take a minute or two."
-              : "Writing ideas for your industry."
-            : shufflingAll
-            ? live
-              ? "Finding four other industries. The models are writing their ideas, which can take a minute or two."
-              : "Finding four other industries and their ideas."
-            : (spreadLine(session) ?? "Measuring how far your ideas are from the obvious answers.")}{" "}
-          <span className="text-mist">Each number is an idea&rsquo;s novelty out of 100.</span>
-        </p>
-        <ShelfSummary session={session} />
-        {modelLine}
+        {working && <p role="status" className="text-sm text-mist">Updating your ideas. This may take a minute.</p>}
         {/* The shortlist: every kept idea, whatever the map is showing. */}
         <div role="group" aria-labelledby="ideas-kept" className="flex flex-wrap items-center gap-2">
           <h2 id="ideas-kept" className="mr-1 text-[15px] font-semibold text-foam">
@@ -242,9 +218,9 @@ export default function IdeasScreen() {
               <span className="dt-num">{kept.length}</span> of <span className="dt-num">{MAX_SHORTLIST}</span>
             </span>
           </h2>
-          {kept.length === 0 && <span className="text-sm text-mist">Nothing kept yet. Star an idea to keep it; kept ideas go on to Prototype and the Sharks.</span>}
+          {kept.length === 0 && <span className="text-sm text-mist">Choose “Keep idea” on a card. Your shortlist goes on to Prototype and the Sharks.</span>}
           {kept.map((idea) => {
-            const off = !!idea.industry && hidden.includes(idea.industry);
+            const off = view === "map" && !!idea.industry && hidden.includes(idea.industry);
             return (
               <button
                 key={idea.id}
@@ -273,9 +249,24 @@ export default function IdeasScreen() {
         )}
       </div>
 
-      <ChoiceLog session={session} onRestore={restore} onRevert={revert} onOpen={select} onKeep={star} isBusy={busy} working={working} error={choiceError} />
 
       {industries.length > 0 && (
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          {view === "cards" && <label className="flex flex-col gap-2 text-sm text-mist-hi">
+            Directions
+            <select value={industries.some((i) => i.id === direction) ? direction : "all"} onChange={(e) => setDirection(e.target.value)} className="min-h-11 rounded-lg border border-line bg-navy px-3 text-base text-foam">
+              <option value="all">All directions</option>
+              {industries.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+            </select>
+          </label>}
+          <div role="group" aria-label="Idea view" className="flex gap-2">
+            <Button variant={view === "cards" ? "secondary" : "ghost"} aria-pressed={view === "cards"} onClick={() => setView("cards")}>Cards</Button>
+            <Button variant={view === "map" ? "secondary" : "ghost"} aria-pressed={view === "map"} onClick={() => setView("map")}>Idea map</Button>
+          </div>
+        </div>
+      )}
+      {view === "cards" && <IdeaCards session={session} industries={industries.filter((i) => direction === "all" || !industries.some((d) => d.id === direction) || i.id === direction)} onSelect={select} onKeep={star} isKeeping={cardActions.isKeeping} onShuffle={shuffleIdeas} onRemove={setRemoving} working={working} canRemove={industries.length > 1} />}
+      {view === "map" && industries.length > 0 && (
         <section ref={setMapSection} aria-label="Idea map" className="scroll-mt-[101px] space-y-4">
           {/* Stays under the stage bar (about 100px tall) while the map scrolls; in the page flow on phones. */}
           <IndustryFilter
@@ -302,7 +293,25 @@ export default function IdeasScreen() {
           )}
         </section>
       )}
-      {visible.length > 0 && <ShelfChart session={session} ideas={session.ideas.filter((i) => visible.some((v) => v.id === i.industry))} selectedId={selectedId} onSelect={select} />}
+      <details className="rounded-xl border border-line p-4">
+        <summary className="cursor-pointer font-medium text-mist-hi">Explore more directions and model settings</summary>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button variant="secondary" disabled={working || industries.length >= INDUSTRIES_MAX} onClick={() => setAdding(true)}><Plus aria-hidden /> Add industry</Button>
+          <Button variant="secondary" disabled={working} onClick={shuffleIndustries}>{shufflingAll ? <Ping /> : <Shuffle aria-hidden />} Shuffle industries</Button>
+          {modelsButton}
+        </div>
+        <div className="mt-3 space-y-3">{modelLine}{modelSettings}</div>
+      </details>
+      <details className="border-t border-line pt-4">
+        <summary className="min-h-11 cursor-pointer font-medium text-mist-hi">Compare originality and market evidence</summary>
+        <div className="space-y-4 pt-3">
+          <p className="max-w-2xl text-sm text-mist">Novelty estimates distance from the baseline answers in this run. Shelf distance compares with the product reference set. Neither score proves that an idea is unique or that a market exists.</p>
+          <p className="text-sm text-mist">{spreadLine(session)}</p>
+          <ShelfSummary session={session} />
+          <ShelfChart session={session} ideas={session.ideas} selectedId={selectedId} onSelect={select} />
+        </div>
+      </details>
+      <ChoiceLog session={session} onRestore={restore} onRevert={revert} onOpen={select} onKeep={star} isBusy={busy} working={working} error={choiceError} />
       {earlier.length > 0 && <EarlierIdeas session={session} ideas={earlier} selectedId={selectedId} onSelect={select} {...cardActions} />}
       {industries.length === 0 && (
         <div className="space-y-3 border-t border-line pt-6">
@@ -340,7 +349,7 @@ export default function IdeasScreen() {
         error={panelError}
       />
 
-      <StageNext from="generate" />
+      <StageNext from="generate" label={`Continue with ${kept.length} ${kept.length === 1 ? "idea" : "ideas"}`} note="Next: inspect your prototypes, or go straight to the Sharks from there." />
     </div>
   );
 }
