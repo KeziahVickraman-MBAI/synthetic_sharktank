@@ -62,7 +62,7 @@ export default function AnswersReview({
               </Button>
             )}
             <Button
-              variant="primary"
+              variant="ghost"
               disabled={busy || missing > 0}
               onClick={onBuild}
             >
@@ -70,18 +70,16 @@ export default function AnswersReview({
                 ? "Building…"
                 : rebuilding
                   ? "Rebuild my brief"
-                  : profileCount
-                    ? "Confirm and explore"
-                    : "Confirm and explore"}
+                  : "Skip follow-up questions and build brief"}
             </Button>
             <Button
-              variant="ghost"
+              variant="primary"
               disabled={busy || missing > 0}
               onClick={onProfile}
             >
               {profileCount
-                ? "Review the product profile"
-                : "Add product details (optional)"}
+                ? "Review follow-up questions"
+                : "Continue to follow-up questions"}
               <ArrowRight aria-hidden />
             </Button>
           </div>
@@ -100,7 +98,7 @@ export default function AnswersReview({
       <div className="dt-prose space-y-6">
         <div>
           <p className="text-mist-hi">
-            Check the answers below, then confirm to explore ideas. Optional product details help tailor the AI, build, pricing and compliance requirements.
+            Check your answers, then continue with the follow-up questions about the AI, build, pricing and requirements. You will review the finished brief before moving to Explore.
           </p>
           {rebuilding && (
             <p className="mt-2 text-sm text-mist">

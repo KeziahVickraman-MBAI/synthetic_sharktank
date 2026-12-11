@@ -3,7 +3,7 @@
 // pick Claude, GPT, GLM or Kimi, and the answers land on the chart as purple diamonds, measured
 // exactly like the board's ideas (src/lib/tank/askServer.ts).
 import { useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { shelfProduct } from "../../../../config/tank/shelf";
 import { MAX_QUESTION, baselineKey, defaultQuestion } from "@/lib/tank/ask";
 import {
@@ -55,14 +55,14 @@ export default function AskPanel({
   return (
     <aside
       aria-labelledby="ask-title"
-      className="space-y-3 rounded-lg border border-violet-200 bg-violet-50/40 p-4"
+      className="space-y-3 rounded-lg border border-blue-200 bg-blue-50/40 p-4"
     >
       <div>
         <h3
           id="ask-title"
           className="flex items-center gap-2 font-semibold text-foam"
         >
-          <MessageCircle className="size-4 text-violet-600" aria-hidden />
+          <Sparkles className="size-4 text-blue-600" aria-hidden />
           Try a direct AI chat
         </h3>
         <p className="mt-1 text-sm text-mist-hi">

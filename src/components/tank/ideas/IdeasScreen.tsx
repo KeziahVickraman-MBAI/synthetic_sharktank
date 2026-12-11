@@ -7,7 +7,7 @@
 // industry, changes the shortlist or sends anything to the server.
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUp, MessageCircle, EyeOff, Lightbulb, Plus, Settings2, Shuffle, Star } from "lucide-react";
+import { ArrowUp, Sparkles, EyeOff, Lightbulb, Plus, Settings2, Shuffle, Star } from "lucide-react";
 import { INDUSTRIES_MAX, type Industry } from "../../../../config/tank/industries";
 import { MAX_SHORTLIST } from "@/lib/tank/actions";
 import { lockReason } from "@/lib/tank/flow";
@@ -279,8 +279,8 @@ export default function IdeasScreen() {
             <Button variant={view === "map" ? "secondary" : "ghost"} aria-pressed={view === "map"} onClick={() => setView("map")}>Idea map</Button>
             <Button variant={view === "cards" ? "secondary" : "ghost"} aria-pressed={view === "cards"} onClick={() => setView("cards")}>Cards</Button>
           </div>
-          <Button variant="outline" onClick={compareWithChat} aria-controls="ai-chat-comparison" className="border-violet-300 bg-violet-50 text-violet-700 hover:bg-violet-100 whitespace-normal text-left">
-            <MessageCircle aria-hidden />
+          <Button variant="outline" onClick={compareWithChat} aria-controls="ai-chat-comparison" className="border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 whitespace-normal text-left">
+            <Sparkles aria-hidden />
             Compared to just chatting with AI?
           </Button>
         </div>
