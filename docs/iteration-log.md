@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-12: "Resources and model training" section on the landing page
+- Version: app only; no prompt changed
+- Tester: Keziah, with Claude Code
+- Input: landing page, desktop (1280 px) and phone (390 px)
+- Active modules: landing page (src/components/tank/landing/Resources.tsx)
+- Sample outputs: screenshots of the metrics, model choice, Shark roles and persona sections checked by eye
+- What we noticed: how the scores are worked out, why these models, and how the Sharks are built were spread across code comments and docs/sharks.md. A reader of the app could not check them.
+- What we changed and why: a folded section at the very bottom of the landing page (link "Resources" in the header, or /#resources). It holds five parts: metrics and scores (novelty and shelf index formulas, R, the four boxes, the Shark totals and penalty, call-outs, design scores); model choice; Shark roles and rationale; Shark personas and why they are needed; and references. Counts and source lists are read from the data files (shelf, case book, knowledge graph), so the page cannot drift from what the app uses.
+- Linked concept: novelty is measured, not claimed (stage 3); DVF and the Contrarian (stage 5)
+
+---
+
 ## 2026-12-12: "Ask an AI yourself" on the shelf chart, and GPT connected
 - Version: new prompt tank_ask v1.0; tank_normalise v1.0 reused; GPT (OpenAI) added as a callable model, not an idea lane
 - Tester: Keziah, with Claude Code

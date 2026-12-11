@@ -10,6 +10,7 @@ import EnterButtons from "@/components/tank/landing/EnterButtons";
 import HeroShark from "@/components/tank/landing/HeroShark";
 import MethodFold from "@/components/tank/landing/MethodFold";
 import ModelLanes from "@/components/tank/landing/ModelLanes";
+import { ModelChoice, References, ScoresExplained, SharkPersonas, SharkRoles } from "@/components/tank/landing/Resources";
 
 const TAKEAWAYS = [
   {
@@ -75,6 +76,9 @@ export default function Landing() {
           </a>
           <a href="#more" className="flex min-h-11 items-center transition-colors hover:text-foam">
             The Sharks and models
+          </a>
+          <a href="#resources" className="hidden min-h-11 items-center transition-colors hover:text-foam sm:flex">
+            Resources
           </a>
         </nav>
       </header>
@@ -204,6 +208,27 @@ export default function Landing() {
               <div className="mt-8">
                 <ModelLanes />
               </div>
+            </More>
+          </MethodFold>
+        </section>
+
+        {/* ---------- Resources and model training: last on the page, folded like the method ---------- */}
+        <section aria-label="Resources and model training" className={`${WRAP} pb-12 lg:pb-16`}>
+          <MethodFold id="resources" title="Resources and model training" note="How every score is worked out, which models we use and why, how the Sharks are built, and every source.">
+            <More id="scores" title="Metrics and scores" note="What novelty and the shelf index mean, and how every score is calculated.">
+              <ScoresExplained />
+            </More>
+            <More id="model-choice" title="Model choice" note="Which models do what, and why these ones.">
+              <ModelChoice />
+            </More>
+            <More id="shark-roles" title="Shark roles and rationale" note="Why these four Sharks, and what each one owns.">
+              <SharkRoles />
+            </More>
+            <More id="shark-personas" title="Shark personas and why they are needed" note="How the personas are grounded in real decisions, without fine-tuning.">
+              <SharkPersonas />
+            </More>
+            <More id="references" title="References and resources" note="Frameworks, models, the product shelf and every Shark source, with links.">
+              <References />
             </More>
           </MethodFold>
         </section>
