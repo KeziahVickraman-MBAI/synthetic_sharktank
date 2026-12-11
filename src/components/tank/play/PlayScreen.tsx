@@ -103,7 +103,7 @@ export default function PlayScreen() {
             <>
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <h2 id="hand-title" className="text-xl">
-                  {chosen ? "Your what-if is chosen" : "Pick one card"}
+                  {chosen ? "Your what-if is chosen (only one is used)" : "Pick one card (only one is used)"}
                 </h2>
                 <Button variant="ghost" disabled={dealing || deckEmpty} onClick={deal} title={deckEmpty ? "That was the whole deck." : undefined}>
                   {dealing ? <Ping /> : <Layers aria-hidden />}

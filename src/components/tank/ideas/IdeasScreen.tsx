@@ -172,8 +172,8 @@ export default function IdeasScreen() {
       <div className="space-y-12">
         <StageHeader stage="generate" />
         <div className="dt-prose space-y-6">
-          <h2 className="text-3xl">Four industries, three ideas in each.</h2>
-          <p className="text-mist-hi">The industries are picked to fit your brief. Every idea is pushed through your what-if{session.brief?.provocation ? `, “${session.brief.provocation.title}”,` : ""} and a distant analogy.</p>
+          <h2 className="text-3xl">Where could your product go?</h2>
+          <p className="text-mist-hi">We look at a few kinds of device that suit the people in your brief, and sketch a handful of ideas for each. Every idea is nudged by your what-if{session.brief?.provocation ? `, “${session.brief.provocation.title}”,` : ""} and by a borrowed idea from an unrelated field, so you get more than the obvious answer.</p>
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {modelLine}
