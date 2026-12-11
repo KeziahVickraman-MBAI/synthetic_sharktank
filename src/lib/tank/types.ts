@@ -197,6 +197,8 @@ export interface Idea extends IdeaContent {
   created_at: string;
   /** Stage 3 (Ideas): the id of the industry (kind of AI-native device) this idea was made for (config/tank/industries.ts). */
   industry?: string | null;
+  /** Stage 4b: the idea rewritten into the six shelf fields (prompts/tank_normalise), for comparison with real products. */
+  shelf_fields?: ShelfFields | null;
   /** Stage 3 (Ideas): the versions this idea had before "Augment with AI" replaced them, oldest first. */
   earlier?: IdeaVersion[];
 }
@@ -417,6 +419,64 @@ export interface NoveltyState {
   baseline_radius: number; // typical baseline distance from the baseline centre: the yardstick for the index
 }
 
+// ---------- Stage 4b: the product shelf (novelty against real products) ----------
+
+/** The six fixed fields every idea and every shelf product is rewritten into, so they are compared by function, not wording. */
+export const SHELF_FIELDS = ["where_it_lives", "form", "input", "output", "ai_job", "revenue"] as const;
+export type ShelfField = (typeof SHELF_FIELDS)[number];
+export type ShelfFields = Record<ShelfField, string>;
+export const SHELF_FIELD_LABELS: Record<ShelfField, string> = {
+  where_it_lives: "Where it lives",
+  form: "Form",
+  input: "How information goes in",
+  output: "How information comes back",
+  ai_job: "What job the AI does",
+  revenue: "How it makes money",
+};
+
+/** A real product on sale (or recently withdrawn), hand-checked against its source. */
+export interface ShelfProduct {
+  id: string;
+  industry: string; // config/tank/industries.ts id
+  name: string;
+  maker: string;
+  price: string; // as found, with currency and where, e.g. "US$179 (plaud.ai)"
+  /** exited = no longer sold; acquired = bought by a larger firm but still sold under it. */
+  status: "on_sale" | "exited" | "acquired";
+  /** For an exited or acquired product: what happened, in one line. */
+  exit_note?: string;
+  what_it_does: string;
+  /** What needs a paid plan, if anything. */
+  subscription?: string;
+  fields: ShelfFields;
+  sources: { label: string; url: string }[];
+  checked_on: string; // YYYY-MM-DD
+}
+
+/** How close one field of an idea is to the same field of a product. */
+export type FieldMatch = "same" | "close" | "different";
+
+export interface ShelfPoint {
+  /** False when the idea's industry has no shelf yet: no number is shown, only the fallback label. */
+  covered: boolean;
+  nearest: string | null; // shelf product id
+  dist: number | null; // combined distance to the nearest product (mean of the six field distances)
+  index: number | null; // 0-100, scaled against the typical distance between neighbouring shelf products
+  fields: Record<ShelfField, { dist: number; match: FieldMatch }> | null;
+  /** Set when the Contrarian Shark names a product the idea resembles that is not on the shelf. */
+  shelf_incomplete?: string | null;
+}
+
+export interface ShelfState {
+  engine: string;
+  computed_at: string;
+  /** Typical combined distance from a shelf product to its nearest product by another maker: the yardstick. */
+  reference: number;
+  /** The same, per field: the yardstick for "same / close / different". */
+  field_reference: Record<ShelfField, number>;
+  points: Record<string, ShelfPoint>; // by idea id
+}
+
 // ---------- Stage 6: Shark panel ----------
 
 // The three lenses of design thinking, in the order the panel scores and shows them (DVF).
@@ -544,6 +604,8 @@ export interface TankSession {
   runs: GenRun[];
   ideas: Idea[];
   novelty: NoveltyState | null;
+  /** Stage 4b: novelty against real products (src/lib/tank/shelf.ts). Missing until measured. */
+  shelf?: ShelfState | null;
   panel: PanelState | null;
   winner: Winner | null;
   events: TankEvent[];

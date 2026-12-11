@@ -1,0 +1,1040 @@
+{
+  "engine": "bge-small-en-v1.5",
+  "measured_at": "2026-12-11T17:20:55.232Z",
+  "reference": 0.1455,
+  "field_reference": {
+    "where_it_lives": 0.086,
+    "form": 0.1742,
+    "input": 0.1191,
+    "output": 0.1084,
+    "ai_job": 0.1499,
+    "revenue": 0.1342
+  },
+  "rival_pairs": [
+    {
+      "a": "plaud-note-pro",
+      "b": "limitless-pendant",
+      "dist": 0.1834,
+      "a_name": "Plaud Note Pro",
+      "b_name": "Limitless Pendant"
+    },
+    {
+      "a": "plaud-note",
+      "b": "soundcore-work",
+      "dist": 0.2072,
+      "a_name": "Plaud Note",
+      "b_name": "soundcore Work"
+    },
+    {
+      "a": "plaud-notepin",
+      "b": "limitless-pendant",
+      "dist": 0.1505,
+      "a_name": "Plaud NotePin",
+      "b_name": "Limitless Pendant"
+    },
+    {
+      "a": "plaud-notepin-s",
+      "b": "soundcore-work",
+      "dist": 0.188,
+      "a_name": "Plaud NotePin S",
+      "b_name": "soundcore Work"
+    },
+    {
+      "a": "soundcore-work",
+      "b": "plaud-notepin-s",
+      "dist": 0.188,
+      "a_name": "soundcore Work",
+      "b_name": "Plaud NotePin S"
+    },
+    {
+      "a": "bee",
+      "b": "limitless-pendant",
+      "dist": 0.1669,
+      "a_name": "Bee",
+      "b_name": "Limitless Pendant"
+    },
+    {
+      "a": "limitless-pendant",
+      "b": "plaud-notepin",
+      "dist": 0.1505,
+      "a_name": "Limitless Pendant",
+      "b_name": "Plaud NotePin"
+    },
+    {
+      "a": "skylight-calendar-2",
+      "b": "hearth-display",
+      "dist": 0.1144,
+      "a_name": "Skylight Calendar 2 (15\")",
+      "b_name": "Hearth Display (27\")"
+    },
+    {
+      "a": "skylight-calendar-max",
+      "b": "hearth-display",
+      "dist": 0.0994,
+      "a_name": "Skylight Calendar Max (27\")",
+      "b_name": "Hearth Display (27\")"
+    },
+    {
+      "a": "hearth-display",
+      "b": "skylight-calendar-max",
+      "dist": 0.0994,
+      "a_name": "Hearth Display (27\")",
+      "b_name": "Skylight Calendar Max (27\")"
+    },
+    {
+      "a": "cozyla-calendar-2",
+      "b": "echo-show-15",
+      "dist": 0.1593,
+      "a_name": "Cozyla Calendar+ 2",
+      "b_name": "Echo Show 15 (with Alexa+)"
+    },
+    {
+      "a": "echo-show-15",
+      "b": "skylight-calendar-max",
+      "dist": 0.1322,
+      "a_name": "Echo Show 15 (with Alexa+)",
+      "b_name": "Skylight Calendar Max (27\")"
+    },
+    {
+      "a": "dakboard-touch-22",
+      "b": "skylight-calendar-max",
+      "dist": 0.1386,
+      "a_name": "DAKboard Wall Display Touch 22",
+      "b_name": "Skylight Calendar Max (27\")"
+    },
+    {
+      "a": "yoto-player",
+      "b": "toniebox-2",
+      "dist": 0.1558,
+      "a_name": "Yoto Player (and Yoto Mini)",
+      "b_name": "Toniebox 2"
+    },
+    {
+      "a": "toniebox-2",
+      "b": "yoto-player",
+      "dist": 0.1558,
+      "a_name": "Toniebox 2",
+      "b_name": "Yoto Player (and Yoto Mini)"
+    },
+    {
+      "a": "miko-3",
+      "b": "moxie",
+      "dist": 0.1358,
+      "a_name": "Miko 3",
+      "b_name": "Moxie"
+    },
+    {
+      "a": "curio-plush",
+      "b": "bondu",
+      "dist": 0.1455,
+      "a_name": "Curio AI plush (Gabbo, Grem and others)",
+      "b_name": "Bondu"
+    },
+    {
+      "a": "bondu",
+      "b": "curio-plush",
+      "dist": 0.1455,
+      "a_name": "Bondu",
+      "b_name": "Curio AI plush (Gabbo, Grem and others)"
+    },
+    {
+      "a": "moxie",
+      "b": "miko-3",
+      "dist": 0.1358,
+      "a_name": "Moxie",
+      "b_name": "Miko 3"
+    },
+    {
+      "a": "timekettle-t1",
+      "b": "vasco-v4",
+      "dist": 0.0731,
+      "a_name": "Timekettle Fluentalk T1",
+      "b_name": "Vasco Translator V4"
+    },
+    {
+      "a": "timekettle-w4-plus",
+      "b": "pixel-buds-translate",
+      "dist": 0.1593,
+      "a_name": "Timekettle W4 Plus",
+      "b_name": "Pixel Buds with Google Translate"
+    },
+    {
+      "a": "vasco-v4",
+      "b": "pocketalk-s2",
+      "dist": 0.0557,
+      "a_name": "Vasco Translator V4",
+      "b_name": "Pocketalk S2"
+    },
+    {
+      "a": "pocketalk-s2",
+      "b": "vasco-v4",
+      "dist": 0.0557,
+      "a_name": "Pocketalk S2",
+      "b_name": "Vasco Translator V4"
+    },
+    {
+      "a": "airpods-live-translation",
+      "b": "pixel-buds-translate",
+      "dist": 0.0736,
+      "a_name": "AirPods Live Translation",
+      "b_name": "Pixel Buds with Google Translate"
+    },
+    {
+      "a": "pixel-buds-translate",
+      "b": "airpods-live-translation",
+      "dist": 0.0736,
+      "a_name": "Pixel Buds with Google Translate",
+      "b_name": "AirPods Live Translation"
+    }
+  ],
+  "ideas": [
+    {
+      "idea": "AI Voice Note Recorder",
+      "industry": "voice-memory",
+      "set": "baseline",
+      "novelty": 18,
+      "shelf": 17,
+      "dist": 0.133,
+      "nearest": "plaud-note",
+      "nearest_name": "Plaud Note",
+      "top3": [
+        {
+          "id": "plaud-note",
+          "name": "Plaud Note",
+          "dist": 0.133
+        },
+        {
+          "id": "plaud-note-pro",
+          "name": "Plaud Note Pro",
+          "dist": 0.1391
+        },
+        {
+          "id": "soundcore-work",
+          "name": "soundcore Work",
+          "dist": 0.1668
+        }
+      ],
+      "fields": {
+        "where_it_lives": {
+          "dist": 0.1604,
+          "match": "different"
+        },
+        "form": {
+          "dist": 0.2558,
+          "match": "close"
+        },
+        "input": {
+          "dist": 0.0968,
+          "match": "same"
+        },
+        "output": {
+          "dist": 0.0474,
+          "match": "same"
+        },
+        "ai_job": {
+          "dist": 0.1101,
+          "match": "same"
+        },
+        "revenue": {
+          "dist": 0.1277,
+          "match": "same"
+        }
+      }
+    },
+    {
+      "idea": "Doc Slip",
+      "industry": "voice-memory",
+      "set": "platform",
+      "novelty": 87,
+      "shelf": 48,
+      "dist": 0.2457,
+      "nearest": "plaud-note-pro",
+      "nearest_name": "Plaud Note Pro",
+      "top3": [
+        {
+          "id": "plaud-note-pro",
+          "name": "Plaud Note Pro",
+          "dist": 0.2457
+        },
+        {
+          "id": "plaud-note",
+          "name": "Plaud Note",
+          "dist": 0.2568
+        },
+        {
+          "id": "limitless-pendant",
+          "name": "Limitless Pendant",
+          "dist": 0.2858
+        }
+      ],
+      "fields": {
+        "where_it_lives": {
+          "dist": 0.1582,
+          "match": "different"
+        },
+        "form": {
+          "dist": 0.1781,
+          "match": "close"
+        },
+        "input": {
+          "dist": 0.1711,
+          "match": "close"
+        },
+        "output": {
+          "dist": 0.2547,
+          "match": "different"
+        },
+        "ai_job": {
+          "dist": 0.4186,
+          "match": "different"
+        },
+        "revenue": {
+          "dist": 0.2932,
+          "match": "different"
+        }
+      }
+    },
+    {
+      "idea": "Holdfast",
+      "industry": "voice-memory",
+      "set": "platform",
+      "novelty": 89,
+      "shelf": 72,
+      "dist": 0.3334,
+      "nearest": "plaud-notepin-s",
+      "nearest_name": "Plaud NotePin S",
+      "top3": [
+        {
+          "id": "plaud-notepin-s",
+          "name": "Plaud NotePin S",
+          "dist": 0.3334
+        },
+        {
+          "id": "limitless-pendant",
+          "name": "Limitless Pendant",
+          "dist": 0.3359
+        },
+        {
+          "id": "plaud-notepin",
+          "name": "Plaud NotePin",
+          "dist": 0.3376
+        }
+      ],
+      "fields": {
+        "where_it_lives": {
+          "dist": 0.3373,
+          "match": "different"
+        },
+        "form": {
+          "dist": 0.2678,
+          "match": "different"
+        },
+        "input": {
+          "dist": 0.3257,
+          "match": "different"
+        },
+        "output": {
+          "dist": 0.4302,
+          "match": "different"
+        },
+        "ai_job": {
+          "dist": 0.3511,
+          "match": "different"
+        },
+        "revenue": {
+          "dist": 0.2882,
+          "match": "different"
+        }
+      }
+    },
+    {
+      "idea": "Lockgate",
+      "industry": "voice-memory",
+      "set": "platform",
+      "novelty": 79,
+      "shelf": 61,
+      "dist": 0.296,
+      "nearest": "plaud-note",
+      "nearest_name": "Plaud Note",
+      "top3": [
+        {
+          "id": "plaud-note",
+          "name": "Plaud Note",
+          "dist": 0.296
+        },
+        {
+          "id": "plaud-note-pro",
+          "name": "Plaud Note Pro",
+          "dist": 0.3003
+        },
+        {
+          "id": "limitless-pendant",
+          "name": "Limitless Pendant",
+          "dist": 0.318
+        }
+      ],
+      "fields": {
+        "where_it_lives": {
+          "dist": 0.2879,
+          "match": "different"
+        },
+        "form": {
+          "dist": 0.2865,
+          "match": "different"
+        },
+        "input": {
+          "dist": 0.2943,
+          "match": "different"
+        },
+        "output": {
+          "dist": 0.3603,
+          "match": "different"
+        },
+        "ai_job": {
+          "dist": 0.2488,
+          "match": "different"
+        },
+        "revenue": {
+          "dist": 0.298,
+          "match": "different"
+        }
+      }
+    },
+    {
+      "idea": "AI Family Calendar Display",
+      "industry": "family-organiser",
+      "set": "baseline",
+      "novelty": 22,
+      "shelf": 34,
+      "dist": 0.1962,
+      "nearest": "skylight-calendar-2",
+      "nearest_name": "Skylight Calendar 2 (15\")",
+      "top3": [
+        {
+          "id": "skylight-calendar-2",
+          "name": "Skylight Calendar 2 (15\")",
+          "dist": 0.1962
+        },
+        {
+          "id": "echo-show-15",
+          "name": "Echo Show 15 (with Alexa+)",
+          "dist": 0.2013
+        },
+        {
+          "id": "skylight-calendar-max",
+          "name": "Skylight Calendar Max (27\")",
+          "dist": 0.2032
+        }
+      ],
+      "fields": {
+        "where_it_lives": {
+          "dist": 0.1262,
+          "match": "close"
+        },
+        "form": {
+          "dist": 0.0786,
+          "match": "same"
+        },
+        "input": {
+          "dist": 0.3728,
+          "match": "different"
+        },
+        "output": {
+          "dist": 0.184,
+          "match": "different"
+        },
+        "ai_job": {
+          "dist": 0.2059,
+          "match": "close"
+        },
+        "revenue": {
+          "dist": 0.2095,
+          "match": "different"
+        }
+      }
+    },
+    {
+      "idea": "Switchyard",
+      "industry": "family-organiser",
+      "set": "platform",
+      "novelty": 76,
+      "shelf": 60,
+      "dist": 0.2918,
+      "nearest": "plaud-note-pro",
+      "nearest_name": "Plaud Note Pro",
+      "top3": [
+        {
+          "id": "plaud-note-pro",
+          "name": "Plaud Note Pro",
+          "dist": 0.2918
+        },
+        {
+          "id": "limitless-pendant",
+          "name": "Limitless Pendant",
+          "dist": 0.2974
+        },
+        {
+          "id": "plaud-note",
+          "name": "Plaud Note",
+          "dist": 0.2993
+        }
+      ],
+      "fields": {
+        "where_it_lives": {
+          "dist": 0.2841,
+          "match": "different"
+        },
+        "form": {
+          "dist": 0.3594,
+          "match": "different"
+        },
+        "input": {
+          "dist": 0.2342,
+          "match": "different"
+        },
+        "output": {
+          "dist": 0.3377,
+          "match": "different"
+        },
+        "ai_job": {
+          "dist": 0.2562,
+          "match": "different"
+        },
+        "revenue": {
+          "dist": 0.2792,
+          "match": "different"
+        }
+      }
+    },
+    {
+      "idea": "Beadline",
+      "industry": "family-organiser",
+      "set": "platform",
+      "novelty": 100,
+      "shelf": 76,
+      "dist": 0.3498,
+      "nearest": "limitless-pendant",
+      "nearest_name": "Limitless Pendant",
+      "top3": [
+        {
+          "id": "limitless-pendant",
+          "name": "Limitless Pendant",
+          "dist": 0.3498
+        },
+        {
+          "id": "plaud-note-pro",
+          "name": "Plaud Note Pro",
+          "dist": 0.3593
+        },
+        {
+          "id": "plaud-note",
+          "name": "Plaud Note",
+          "dist": 0.361
+        }
+      ],
+      "fields": {
+        "where_it_lives": {
+          "dist": 0.4764,
+          "match": "different"
+        },
+        "form": {
+          "dist": 0.34,
+          "match": "different"
+        },
+        "input": {
+          "dist": 0.347,
+          "match": "different"
+        },
+        "output": {
+          "dist": 0.4917,
+          "match": "different"
+        },
+        "ai_job": {
+          "dist": 0.2337,
+          "match": "different"
+        },
+        "revenue": {
+          "dist": 0.2098,
+          "match": "different"
+        }
+      }
+    },
+    {
+      "idea": "Bagcast",
+      "industry": "family-organiser",
+      "set": "platform",
+      "novelty": 83,
+      "shelf": 66,
+      "dist": 0.312,
+      "nearest": "skylight-calendar-2",
+      "nearest_name": "Skylight Calendar 2 (15\")",
+      "top3": [
+        {
+          "id": "skylight-calendar-2",
+          "name": "Skylight Calendar 2 (15\")",
+          "dist": 0.312
+        },
+        {
+          "id": "hearth-display",
+          "name": "Hearth Display (27\")",
+          "dist": 0.3152
+        },
+        {
+          "id": "bee",
+          "name": "Bee",
+          "dist": 0.3273
+        }
+      ],
+      "fields": {
+        "where_it_lives": {
+          "dist": 0.4243,
+          "match": "different"
+        },
+        "form": {
+          "dist": 0.2837,
+          "match": "different"
+        },
+        "input": {
+          "dist": 0.3225,
+          "match": "different"
+        },
+        "output": {
+          "dist": 0.3077,
+          "match": "different"
+        },
+        "ai_job": {
+          "dist": 0.2957,
+          "match": "different"
+        },
+        "revenue": {
+          "dist": 0.2379,
+          "match": "different"
+        }
+      }
+    },
+    {
+      "idea": "AI Storytelling Speaker",
+      "industry": "kids-learning",
+      "set": "baseline",
+      "novelty": 17,
+      "shelf": 47,
+      "dist": 0.2442,
+      "nearest": "curio-plush",
+      "nearest_name": "Curio AI plush (Gabbo, Grem and others)",
+      "top3": [
+        {
+          "id": "curio-plush",
+          "name": "Curio AI plush (Gabbo, Grem and others)",
+          "dist": 0.2442
+        },
+        {
+          "id": "bondu",
+          "name": "Bondu",
+          "dist": 0.2506
+        },
+        {
+          "id": "miko-3",
+          "name": "Miko 3",
+          "dist": 0.2555
+        }
+      ],
+      "fields": {
+        "where_it_lives": {
+          "dist": 0.2225,
+          "match": "different"
+        },
+        "form": {
+          "dist": 0.346,
+          "match": "different"
+        },
+        "input": {
+          "dist": 0.2463,
+          "match": "different"
+        },
+        "output": {
+          "dist": 0.224,
+          "match": "different"
+        },
+        "ai_job": {
+          "dist": 0.2186,
+          "match": "close"
+        },
+        "revenue": {
+          "dist": 0.208,
+          "match": "different"
+        }
+      }
+    },
+    {
+      "idea": "Quillo",
+      "industry": "kids-learning",
+      "set": "platform",
+      "novelty": 80,
+      "shelf": 49,
+      "dist": 0.2494,
+      "nearest": "bondu",
+      "nearest_name": "Bondu",
+      "top3": [
+        {
+          "id": "bondu",
+          "name": "Bondu",
+          "dist": 0.2494
+        },
+        {
+          "id": "curio-plush",
+          "name": "Curio AI plush (Gabbo, Grem and others)",
+          "dist": 0.2621
+        },
+        {
+          "id": "miko-3",
+          "name": "Miko 3",
+          "dist": 0.2835
+        }
+      ],
+      "fields": {
+        "where_it_lives": {
+          "dist": 0.2106,
+          "match": "different"
+        },
+        "form": {
+          "dist": 0.2578,
+          "match": "close"
+        },
+        "input": {
+          "dist": 0.2227,
+          "match": "different"
+        },
+        "output": {
+          "dist": 0.3365,
+          "match": "different"
+        },
+        "ai_job": {
+          "dist": 0.1755,
+          "match": "close"
+        },
+        "revenue": {
+          "dist": 0.2932,
+          "match": "different"
+        }
+      }
+    },
+    {
+      "idea": "Inklight",
+      "industry": "kids-learning",
+      "set": "platform",
+      "novelty": 80,
+      "shelf": 53,
+      "dist": 0.2658,
+      "nearest": "moxie",
+      "nearest_name": "Moxie",
+      "top3": [
+        {
+          "id": "moxie",
+          "name": "Moxie",
+          "dist": 0.2658
+        },
+        {
+          "id": "miko-3",
+          "name": "Miko 3",
+          "dist": 0.2666
+        },
+        {
+          "id": "yoto-player",
+          "name": "Yoto Player (and Yoto Mini)",
+          "dist": 0.3167
+        }
+      ],
+      "fields": {
+        "where_it_lives": {
+          "dist": 0.0495,
+          "match": "same"
+        },
+        "form": {
+          "dist": 0.3377,
+          "match": "different"
+        },
+        "input": {
+          "dist": 0.3708,
+          "match": "different"
+        },
+        "output": {
+          "dist": 0.3063,
+          "match": "different"
+        },
+        "ai_job": {
+          "dist": 0.3062,
+          "match": "different"
+        },
+        "revenue": {
+          "dist": 0.2241,
+          "match": "different"
+        }
+      }
+    },
+    {
+      "idea": "Bobmark",
+      "industry": "kids-learning",
+      "set": "platform",
+      "novelty": 80,
+      "shelf": 69,
+      "dist": 0.3236,
+      "nearest": "curio-plush",
+      "nearest_name": "Curio AI plush (Gabbo, Grem and others)",
+      "top3": [
+        {
+          "id": "curio-plush",
+          "name": "Curio AI plush (Gabbo, Grem and others)",
+          "dist": 0.3236
+        },
+        {
+          "id": "moxie",
+          "name": "Moxie",
+          "dist": 0.3275
+        },
+        {
+          "id": "bondu",
+          "name": "Bondu",
+          "dist": 0.3329
+        }
+      ],
+      "fields": {
+        "where_it_lives": {
+          "dist": 0.4321,
+          "match": "different"
+        },
+        "form": {
+          "dist": 0.4781,
+          "match": "different"
+        },
+        "input": {
+          "dist": 0.2363,
+          "match": "different"
+        },
+        "output": {
+          "dist": 0.3451,
+          "match": "different"
+        },
+        "ai_job": {
+          "dist": 0.2354,
+          "match": "different"
+        },
+        "revenue": {
+          "dist": 0.2146,
+          "match": "different"
+        }
+      }
+    },
+    {
+      "idea": "AI Translator Device",
+      "industry": "language",
+      "set": "baseline",
+      "novelty": 23,
+      "shelf": 34,
+      "dist": 0.1967,
+      "nearest": "timekettle-t1",
+      "nearest_name": "Timekettle Fluentalk T1",
+      "top3": [
+        {
+          "id": "timekettle-t1",
+          "name": "Timekettle Fluentalk T1",
+          "dist": 0.1967
+        },
+        {
+          "id": "vasco-v4",
+          "name": "Vasco Translator V4",
+          "dist": 0.2098
+        },
+        {
+          "id": "pocketalk-s2",
+          "name": "Pocketalk S2",
+          "dist": 0.2223
+        }
+      ],
+      "fields": {
+        "where_it_lives": {
+          "dist": 0.2474,
+          "match": "different"
+        },
+        "form": {
+          "dist": 0.2895,
+          "match": "different"
+        },
+        "input": {
+          "dist": 0.284,
+          "match": "different"
+        },
+        "output": {
+          "dist": 0.0146,
+          "match": "same"
+        },
+        "ai_job": {
+          "dist": 0.177,
+          "match": "close"
+        },
+        "revenue": {
+          "dist": 0.168,
+          "match": "close"
+        }
+      }
+    },
+    {
+      "idea": "Talkspan",
+      "industry": "language",
+      "set": "platform",
+      "novelty": 69,
+      "shelf": 59,
+      "dist": 0.286,
+      "nearest": "timekettle-t1",
+      "nearest_name": "Timekettle Fluentalk T1",
+      "top3": [
+        {
+          "id": "timekettle-t1",
+          "name": "Timekettle Fluentalk T1",
+          "dist": 0.286
+        },
+        {
+          "id": "airpods-live-translation",
+          "name": "AirPods Live Translation",
+          "dist": 0.2962
+        },
+        {
+          "id": "vasco-v4",
+          "name": "Vasco Translator V4",
+          "dist": 0.2974
+        }
+      ],
+      "fields": {
+        "where_it_lives": {
+          "dist": 0.3144,
+          "match": "different"
+        },
+        "form": {
+          "dist": 0.3797,
+          "match": "different"
+        },
+        "input": {
+          "dist": 0.2596,
+          "match": "different"
+        },
+        "output": {
+          "dist": 0.1716,
+          "match": "different"
+        },
+        "ai_job": {
+          "dist": 0.2423,
+          "match": "different"
+        },
+        "revenue": {
+          "dist": 0.3482,
+          "match": "different"
+        }
+      }
+    },
+    {
+      "idea": "Stepline",
+      "industry": "language",
+      "set": "platform",
+      "novelty": 66,
+      "shelf": 64,
+      "dist": 0.3058,
+      "nearest": "bondu",
+      "nearest_name": "Bondu",
+      "top3": [
+        {
+          "id": "bondu",
+          "name": "Bondu",
+          "dist": 0.3058
+        },
+        {
+          "id": "miko-3",
+          "name": "Miko 3",
+          "dist": 0.3117
+        },
+        {
+          "id": "echo-show-15",
+          "name": "Echo Show 15 (with Alexa+)",
+          "dist": 0.322
+        }
+      ],
+      "fields": {
+        "where_it_lives": {
+          "dist": 0.3705,
+          "match": "different"
+        },
+        "form": {
+          "dist": 0.4022,
+          "match": "different"
+        },
+        "input": {
+          "dist": 0.2106,
+          "match": "different"
+        },
+        "output": {
+          "dist": 0.3043,
+          "match": "different"
+        },
+        "ai_job": {
+          "dist": 0.2983,
+          "match": "different"
+        },
+        "revenue": {
+          "dist": 0.2488,
+          "match": "different"
+        }
+      }
+    },
+    {
+      "idea": "Scenedial",
+      "industry": "language",
+      "set": "platform",
+      "novelty": 56,
+      "shelf": 56,
+      "dist": 0.2759,
+      "nearest": "moxie",
+      "nearest_name": "Moxie",
+      "top3": [
+        {
+          "id": "moxie",
+          "name": "Moxie",
+          "dist": 0.2759
+        },
+        {
+          "id": "miko-3",
+          "name": "Miko 3",
+          "dist": 0.2899
+        },
+        {
+          "id": "bondu",
+          "name": "Bondu",
+          "dist": 0.3079
+        }
+      ],
+      "fields": {
+        "where_it_lives": {
+          "dist": 0.0495,
+          "match": "same"
+        },
+        "form": {
+          "dist": 0.3284,
+          "match": "different"
+        },
+        "input": {
+          "dist": 0.379,
+          "match": "different"
+        },
+        "output": {
+          "dist": 0.2433,
+          "match": "different"
+        },
+        "ai_job": {
+          "dist": 0.3269,
+          "match": "different"
+        },
+        "revenue": {
+          "dist": 0.3282,
+          "match": "different"
+        }
+      }
+    }
+  ]
+}

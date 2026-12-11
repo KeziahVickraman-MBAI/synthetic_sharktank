@@ -19,6 +19,34 @@ Template:
 
 ---
 
+## 2026-12-12: Novelty against real products, measured (before and after the reviewer's chart)
+- Version: product shelf v1 (config/tank/shelf.ts, 25 products, 4 industries), shelf maths (src/lib/tank/shelf.ts), prompts/tank_normalise v1.0; measured with scripts/measure-shelf.cjs
+- Tester: the team with Claude; product facts checked against fetched pages on 2026-12-12 (sources listed per product)
+- Input: the example run's Ideas board, Sample run mode (4 industries: 4 "What any AI suggests" cards and 12 ideas)
+- Method, fixed before measuring: every idea and product is rewritten into six fields (where it lives, form, input, output, AI job, revenue). Each field is embedded on its own with bge-small-en-v1.5 and compared by cosine distance; the six are averaged. The shelf index uses the same 0 to 100 curve as the novelty index, scaled against the typical distance between a shelf product and its nearest rival from another maker (0.1455), so **20 means "as close as two rival products are to each other"**. The idea fields were written by hand from each idea's own text before any product was researched.
+- Check: the across-the-page values reproduce the app's numbers exactly (Beadline 100, Holdfast 89, Doc Slip 87; AI cards 17 to 23).
+
+![Measured two-axis chart: AI cards bottom-left, all twelve ideas above 48 on the shelf axis](screenshots/2026-12-12-measured-two-axis-chart.png)
+
+| Idea | Reviewer's guess (up the page) | Measured shelf index | Nearest product | Moved? |
+|---|---|---|---|---|
+| Doc Slip | low ("looks new, already sold") | 48 | Plaud Note Pro | Up, to just under the middle line |
+| Talkspan | middle | 59 | Timekettle T1 | Up, just over the middle line |
+| Holdfast | high (white space) | 72 | Plaud NotePin S (near-tie with two others) | Stayed high |
+| Beadline | high (white space) | 76 | Limitless Pendant (a near-tie: nothing is close) | Stayed high |
+
+- Why Doc Slip moved up but stayed lowest: its **form and input are close to the Plaud Note Pro** (field distances 0.178 and 0.171), but its **AI job is the most different field** (0.419): it keeps only the medicine instructions and deletes the audio. The measure agrees with the reviewer's reading ("same form, different job"), but it scores the different job as real distance, so Doc Slip lands at 48 rather than at the bottom.
+- Why Talkspan moved up: a two-faced speaker on the dinner table is a different form and place from every handheld or earbud translator on the shelf. **Caution:** the measure compares form and function, not language coverage. Talkspan's pitch says Pocketalk does not cover these dialects, but Pocketalk and Vasco both list Cantonese. Hokkien and Teochew were not checked. The pitch needs that claim narrowed.
+- Beadline: the reviewer linked it to the Skylight chore chart. Measured, Beadline is 86 from Skylight (adding "for each family member" to Skylight's fields moves it only to 85). The field measure does not see the conceptual link "a chart per person in the kitchen". That judgement has to come from the Shelf check and the Contrarian Shark, labelled as an Assumption.
+- Where the "What any AI suggests" cards landed (the independent check): AI Voice Note Recorder 17 (below the rival line: as close to the Plaud Note as two rivals are). AI Family Calendar Display 34 and AI Translator Device 34. AI Storytelling Speaker 47: **not near the bottom**, because the shelf has no AI story speaker (the candidates found could not be verified and were left off). So the check passes for one industry clearly, partly for two, and points to a gap in the kids' shelf for the fourth.
+- Corrections to the reviewer's facts, found while checking: Skylight's chore chart is free on every Skylight Calendar (stars and rewards, Sidekick AI import and the photo screensaver need Calendar Plus, US$79 a year). Bee was bought by Amazon but is still sold, so it is marked "acquired", not "exited". The Plaud Note Pro attaches through a magnetic case, at US$179 to 189. Timekettle WT2 Edge Cantonese support could not be confirmed and is left off; the SCMP "US$210, 36 languages" device was the 2019 WT2 Plus.
+- Limits: one embedding model; short phrases; idea fields written by hand in sample mode (a model writes them in a live run); "nearest" is a near-tie when an idea is far from everything (Holdfast, Beadline), so the Shelf check should say "nothing close" instead of naming one.
+- Data: docs/measurements/2026-12-12-shelf.json
+- What we changed and why: Phases 1 and 2 of the shelf plan. No screens yet.
+- Linked concept: novelty against the market, not only against other AI answers; evidence versus assumption
+
+---
+
 ## 2026-12-12: AI review of the example run: novelty needs a second reference point
 - Version: deployed build, example run taken all the way to Ideas
 - Tester: an AI reviewer (feedback pasted in by the team), working from the example run
