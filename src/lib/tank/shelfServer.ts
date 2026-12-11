@@ -23,7 +23,7 @@ import { computeShelf, fieldText, shelfTexts, type ShelfIdea } from "./shelf";
 import { getTank, logTankEvent, mutateTank } from "./store";
 import { ideaText, SHELF_FIELDS, type Idea, type ShelfFields, type ShelfPoint, type ShelfState, type TankSession } from "./types";
 
-const COVERED = new Set<string>(SHELF_INDUSTRIES);
+export const COVERED = new Set<string>(SHELF_INDUSTRIES);
 const FIELD = z.string().min(1).max(200);
 export const NormaliseOutput = z.object({
   ideas: z.array(z.object({ id: z.string(), where_it_lives: FIELD, form: FIELD, input: FIELD, output: FIELD, ai_job: FIELD, revenue: FIELD })),
@@ -86,7 +86,7 @@ async function describe(s: TankSession): Promise<Map<string, ShelfFields>> {
 }
 
 /** Vectors for every text, from the semantic model only. Null when it is not running. */
-async function vectorsFor(texts: string[]): Promise<{ engine: string; vec: (t: string) => number[] } | null> {
+export async function vectorsFor(texts: string[]): Promise<{ engine: string; vec: (t: string) => number[] } | null> {
   const health = await backendHealth();
   if (!health?.embed_engine) return null;
   const known = cache.get(health.embed_engine) ?? new Map<string, number[]>();

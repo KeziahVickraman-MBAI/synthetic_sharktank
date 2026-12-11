@@ -26,6 +26,14 @@ export type ProviderInfo = { id: string; label: string; vendor: string; letter: 
 export const LEGACY_PROVIDER: Readonly<Record<string, ProviderInfo>> = {
   gpt: { id: "gpt", label: "GPT (earlier run)", vendor: "OpenAI, no longer a lane", letter: "G", shape: "square" },
 };
+/**
+ * Every model the "Ask an AI yourself" box can call: the three idea lanes plus GPT (OpenAI). GPT is
+ * NOT an idea lane; it only answers that comparison.
+ */
+export const ASK_MODELS = ["claude", "gpt", "glm", "kimi"] as const;
+export type AskModelId = (typeof ASK_MODELS)[number];
+export const isAskModel = (v: unknown): v is AskModelId => typeof v === "string" && (ASK_MODELS as readonly string[]).includes(v);
+export const askModelLabel = (m: AskModelId) => (m === "gpt" ? "GPT" : providerInfo(m).label);
 export const isProviderId = (v: unknown): v is ProviderId => typeof v === "string" && (PROVIDER_IDS as string[]).includes(v);
 /** A lane's name, letter and shape. Never throws: an id from an older session gets a readable stand-in. */
 export const providerInfo = (id: ProviderId | string | null | undefined): ProviderInfo =>
@@ -40,6 +48,9 @@ export interface ProviderStatus {
   note: string; // plain-English state, e.g. "Add HF_TOKEN to .env.local"
 }
 
+/** The same, for a model the "Ask an AI yourself" box can call (GPT included). */
+export type AskModelStatus = Omit<ProviderStatus, "id"> & { id: AskModelId };
+
 export interface BackendHealth {
   ok: boolean;
   embed_engine: string | null; // e.g. "bge-small-en-v1.5"; null when the model could not load
@@ -48,6 +59,8 @@ export interface BackendHealth {
 
 export interface TankStatus {
   providers: ProviderStatus[];
+  /** The "Ask an AI yourself" models: the lanes plus GPT. */
+  ask_models?: AskModelStatus[];
   live_count: number;
   forced_demo: boolean; // MOCK_AI=true
   backend: BackendHealth | null; // null = the Python service is not running
@@ -594,6 +607,41 @@ export interface TankEvent {
   detail?: unknown;
 }
 
+// ---------- Ideas page: "Ask an AI yourself" ----------
+
+/** One answer to a plain question, placed on the two-axis chart. x and y are null when it could not be measured. */
+export interface AskIdea {
+  name: string;
+  pitch: string;
+  description: string;
+  form: string;
+  /** Distance from what any AI suggests (novelty index, 0-100), on this session's yardstick. */
+  x: number | null;
+  /** Distance from the closest real product (shelf index, 0-100). */
+  y: number | null;
+  /** The closest shelf product's id. */
+  nearest: string | null;
+}
+
+export interface AskRun {
+  id: string;
+  at: string;
+  model: AskModelId;
+  /** The model id that answered ("demo" in a sample run). */
+  served_model: string;
+  question: string;
+  demo: boolean;
+  /** Which "what any AI suggests" ideas the across axis used (ask.ts baselineKey). */
+  baseline_key: string;
+  /** The embedding engine the answers were placed with; null when they could not be placed. */
+  engine: string | null;
+  /** Copied from a dated measurement because the engine was off (sample runs only). */
+  measured_on?: string | null;
+  /** Why the answers have no position, in words; null when placed. */
+  note: string | null;
+  ideas: AskIdea[];
+}
+
 export interface TankSession {
   id: string;
   kind: "tank";
@@ -626,6 +674,8 @@ export interface TankSession {
   open_model?: OpenModelId;
   /** "Compare GLM and Kimi": the two lanes on the same brief, side by side (src/lib/tank/openCompare.ts). */
   open_compare?: OpenCompare | null;
+  /** Ideas page, "Ask an AI yourself": plain questions to one model, placed on the shelf chart. Newest last. Not on the board. */
+  ask?: AskRun[] | null;
   /**
    * Stage 3 (Ideas): ideas that left the board (shuffled away, or their industry removed), kept so
    * "Your choices" can put them back. Newest last, at most ARCHIVE_MAX (src/lib/tank/ideaBoard.ts).

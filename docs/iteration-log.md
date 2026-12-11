@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-12: "Ask an AI yourself" on the shelf chart, and GPT connected
+- Version: new prompt tank_ask v1.0; tank_normalise v1.0 reused; GPT (OpenAI) added as a callable model, not an idea lane
+- Tester: Keziah, with Claude Code
+- Input: the example brief (sample run, session tank_20261211_539bce), plain question "I want to sell an AI gadget to busy parents in Singapore. What should I make?"
+- Active modules: Ideas stage, shelf chart
+- Sample outputs: sample answers placed with bge-small-en-v1.5: Family Voice Recorder 25 across / 28 up (Me-too, nearest Plaud NotePin), AI Note Pendant 44 / 28 (Me-too), AI Reminder Speaker 38 / 52 (Obvious, not yet sold), Smart Family Hub Display 58 / 37 (Fresh idea, already sold, nearest Echo Show 15). Our 12 ideas: 10 Truly new, 2 Fresh idea, already sold.
+- What we noticed: the chart only showed the AI suggestions the app itself generated. A viewer could not test the claim "a plain question gets an average answer" with their own words or with the chatbot they use.
+- What we changed and why: a box beside the chart takes a plain question (prefilled from the brief, editable), sends it to Claude, GPT, GLM or Kimi with nothing added, and plots the answers as purple diamonds. Each answer is described in the six shelf fields by the same model that describes the board's ideas, then embedded and measured exactly like the board: across against this session's "what any AI suggests" ideas, up against the hand-checked shelf. The answers never join the idea board, every call is in the run log, and a run drops off the chart if the board's AI suggestions change. GPT needs OPENAI_API_KEY (and OPENAI_MODEL if the default is not offered) on the server; keys stay server-side.
+- Linked concept: regression to the mean (stage 3)
+
+![Ask an AI yourself beside the shelf chart, with four sample answers plotted](screenshots/2026-12-12-app-ask-an-ai.png)
+
 ## 2026-12-12: The product shelf, wired into the app (Ideas page and idea panel)
 - Version: shelf step (src/lib/tank/shelfServer.ts, POST /api/tank/shelf), runs after the novelty measurement; prompts/tank_normalise v1.0 now live
 - Tester: Keziah (with Claude Code), example brief in sample mode

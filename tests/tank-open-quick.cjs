@@ -118,9 +118,29 @@ test('the Kimi lane is its own lane on the same router: its own model id, the Sh
   assert.equal('open_model' in entry, false, 'the old per-session open_model is no longer logged');
 });
 
-test('a retired lane is refused in a live run with a plain message, not a crash', async () => {
+test('an unknown lane is refused in a live run with a plain message, not a crash', async () => {
   fakeRouter();
-  await assert.rejects(() => ask('low', `s-gpt-${Date.now()}`, 'gpt'), /not a model lane in this version/);
+  await assert.rejects(() => ask('low', `s-gemini-${Date.now()}`, 'gemini'), /not a model lane in this version/);
+});
+
+test('GPT (ask-an-AI only) without OPENAI_API_KEY says how to connect it', async () => {
+  fakeRouter();
+  const before = process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  try {
+    await assert.rejects(() => ask('medium', `s-gpt-${Date.now()}`, 'gpt'), /GPT is not connected\. .*OPENAI_API_KEY/);
+  } finally {
+    if (before !== undefined) process.env.OPENAI_API_KEY = before;
+  }
+});
+
+test('GPT gets a strict schema: every object closed, every property required', () => {
+  const { strictSchema } = require('../src/lib/tank/llm.ts');
+  const out = strictSchema({ type: 'object', properties: { ideas: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, form: { type: 'string' } } } } } });
+  assert.equal(out.additionalProperties, false);
+  assert.deepEqual(out.required, ['ideas']);
+  assert.equal(out.properties.ideas.items.additionalProperties, false);
+  assert.deepEqual(out.properties.ideas.items.required, ['name', 'form']);
 });
 
 // ---------- the live run is quick wherever the person waits ----------

@@ -1,6 +1,8 @@
 // The ONE place the Deep Tank journey calls a model. Server-side only.
 // Three lanes: Claude (Anthropic SDK), GLM (Z.ai) and Kimi (Moonshot). GLM and Kimi are both
 // called through the Hugging Face router with HF_TOKEN (config/tank/openModels.ts).
+// GPT (OpenAI, OPENAI_API_KEY) can also be called, but it is NOT an idea lane: it answers the
+// "Ask an AI yourself" comparison on the Ideas chart (askServer.ts).
 // Every call: loads a versioned prompt file -> fills variables -> calls the model with a JSON
 // schema -> checks the reply with zod -> retries once with the error as feedback -> writes
 // every attempt (prompt, model, output, timing) to the run log.
@@ -18,7 +20,7 @@ import { z } from "zod";
 import { HF_ROUTER, OPEN_MODELS, isOpenModel, openModelInfo, openTries, temperatureFor, type OpenModelId } from "../../../config/tank/openModels";
 import { loadPrompt, render } from "../prompts";
 import { appendRunLog, newId } from "../store";
-import { PROVIDERS, providerInfo, type ProviderId, type ProviderStatus, type TankSession } from "./types";
+import { PROVIDERS, providerInfo, type AskModelId, type AskModelStatus, type ProviderId, type ProviderStatus, type TankSession } from "./types";
 
 export class TankLLMError extends Error {}
 
@@ -36,8 +38,14 @@ const hfBase = () => (env("HF_BASE_URL") || HF_ROUTER).replace(/\/$/, "");
 /** The GLM and Kimi lanes point at a server on this computer (it answers one request at a time), not a cloud router. */
 export const openLaneIsLocal = () => /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(hfBase());
 
+/** OpenAI (GPT): the model id, configurable because OpenAI renames its models often. */
+export const GPT_DEFAULT_MODEL = "gpt-6.2-astra";
+const openaiBase = () => (env("OPENAI_BASE_URL") || "https://api.openai.com/v1").replace(/\/$/, "");
+const gptLane = () => ({ model: env("OPENAI_MODEL") || GPT_DEFAULT_MODEL, base: openaiBase(), key: env("OPENAI_API_KEY") });
+
 /** Where each lane points. Model ids are configurable; see .env.local.example. */
-function lane(id: ProviderId) {
+function lane(id: AskModelId) {
+  if (id === "gpt") return gptLane();
   if (id === "claude") {
     if (CLAUDE_VIA_CLI()) return { model: env("CLAUDE_CLI_MODEL") || "sonnet", base: "", key: "" };
     return { model: env("ANTHROPIC_MODEL") || "claude-opus-5-5", base: "", key: env("ANTHROPIC_API_KEY") };
@@ -90,6 +98,31 @@ export async function openModelStates(): Promise<OpenModelState[]> {
     if (served?.ids && !served.ids.includes(model)) return { ...base, live: false, note: `No Inference Provider on the Hugging Face router serves ${model}. Set ${m.envVar} to a model that one does.` };
     return { ...base, live: true, note: served?.ids ? `Connected: ${model} through the Hugging Face router.` : `HF_TOKEN set; the router could not be asked which models it serves, so ${model} is assumed.` };
   });
+}
+
+let gptProbe: { at: number; key: string; ids: string[] | null; error: string | null } | null = null;
+
+/** GPT: live when OPENAI_API_KEY is set and OpenAI lists the model (or could not be asked). Checked at most every 10 minutes. */
+export async function gptStatus(): Promise<AskModelStatus> {
+  const { model, base, key } = gptLane();
+  const out = (live: boolean, note: string): AskModelStatus => ({ id: "gpt", label: "GPT", model, live: live && !FORCED_DEMO(), note: FORCED_DEMO() ? "Demo mode is forced (MOCK_AI=true)." : note });
+  if (!key) return out(false, "Not connected. Add OPENAI_API_KEY to the server's environment and restart.");
+  if (!gptProbe || gptProbe.key !== key || Date.now() - gptProbe.at > 600_000) {
+    let ids: string[] | null = null;
+    let error: string | null = null;
+    try {
+      ids = await listModels(base, key, 8000);
+    } catch (e) {
+      error = (e as Error).message;
+    }
+    gptProbe = { at: Date.now(), key, ids, error };
+  }
+  if (gptProbe.error === "401" || gptProbe.error === "403") return out(false, "OpenAI rejected OPENAI_API_KEY. Check the key.");
+  if (gptProbe.ids && !gptProbe.ids.includes(model)) {
+    const gpts = gptProbe.ids.filter((m) => /^gpt-/.test(m)).sort().slice(-3);
+    return out(false, `OpenAI does not offer ${model} to this key. Set OPENAI_MODEL to one it does${gpts.length ? `, e.g. ${gpts.join(", ")}` : ""}.`);
+  }
+  return out(true, gptProbe.ids ? `Connected: ${model}.` : `OPENAI_API_KEY set; OpenAI could not be asked which models it offers, so ${model} is assumed.`);
 }
 
 // The nested-session guard variables must not leak into the CLI we start.
@@ -165,7 +198,8 @@ export async function pickProvider(mode: TankSession["mode"], prefer: ProviderId
 export interface CallArgs<T extends z.ZodType> {
   sessionId: string;
   mode: TankSession["mode"]; // "demo" always returns demo()
-  provider: ProviderId;
+  /** An idea lane, or "gpt" (only for the ask-an-AI comparison). */
+  provider: AskModelId;
   stage: string; // label in the run log, e.g. "generate:platform"
   promptId: string;
   vars: Record<string, string>;
@@ -217,6 +251,21 @@ export function cleanSchema(schema: z.ZodType): Record<string, unknown> {
     );
   };
   return walk(z.toJSONSchema(schema)) as Record<string, unknown>;
+}
+
+/** OpenAI's strict JSON Schema mode wants every object closed and every property required. */
+export function strictSchema(schema: Record<string, unknown>): Record<string, unknown> {
+  const walk = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(walk);
+    if (!node || typeof node !== "object") return node;
+    const o = Object.fromEntries(Object.entries(node as Record<string, unknown>).map(([k, v]) => [k, walk(v)]));
+    if (o.type === "object" && o.properties && typeof o.properties === "object") {
+      o.additionalProperties = false;
+      o.required = Object.keys(o.properties as object);
+    }
+    return o;
+  };
+  return walk(schema) as Record<string, unknown>;
 }
 
 /** Small models sometimes wrap JSON in a code fence or add a sentence around it. */
@@ -374,10 +423,10 @@ export async function callModel<T extends z.ZodType>(a: CallArgs<T>): Promise<Ca
   // GLM and Kimi (the Hugging Face lanes): how hot. Claude keeps its own defaults.
   const isOpen = isOpenModel(a.provider);
   const temperature = isOpen ? (a.temperature ?? temperatureFor(a.stage)) : null;
-  const label = info.label;
+  const label = a.provider === "gpt" ? "GPT" : info.label;
 
   if (!demo) {
-    const status = (await providerStatuses()).find((p) => p.id === a.provider);
+    const status: AskModelStatus | undefined = a.provider === "gpt" ? await gptStatus() : (await providerStatuses()).find((p) => p.id === a.provider);
     if (!status) throw new TankLLMError(`${label} is not a model lane in this version of the app. Choose Claude, GLM or Kimi.`);
     if (!status.live) throw new TankLLMError(`${label} is not connected. ${status.note}`);
   }
@@ -427,6 +476,9 @@ export async function callModel<T extends z.ZodType>(a: CallArgs<T>): Promise<Ca
       } else if (a.provider === "claude") {
         const ms = Math.min(240_000, left);
         reply = CLAUDE_VIA_CLI() ? await askClaudeCLI(cfg.model, system, userText, schema, ms) : await askClaude(cfg.model, system, userText, effort, schema, ms);
+      } else if (a.provider === "gpt") {
+        // OpenAI: the same Chat Completions protocol. Its newer models only accept their own temperature.
+        reply = await askOpenAICompatible(cfg, system, userText, strictSchema(schema), Math.min(240_000, left), null, false);
       } else {
         // A quick job (the Sharks): answer straight away, no thinking pass.
         reply = await askOpenAICompatible(cfg, system, userText, schema, Math.min(300_000, left), temperature, effort === "low");
@@ -464,7 +516,7 @@ export async function callModel<T extends z.ZodType>(a: CallArgs<T>): Promise<Ca
   }
 
   if (/authentication|api key|apikey|401|invalid x-api-key/i.test(lastError)) {
-    throw new TankLLMError(`${label} rejected the ${isOpen ? "HF_TOKEN" : "API key"}. Check it in .env.local and restart the server.`);
+    throw new TankLLMError(`${label} rejected the ${isOpen ? "HF_TOKEN" : a.provider === "gpt" ? "OPENAI_API_KEY" : "API key"}. Check it in the server's environment and restart.`);
   }
   throw new TankLLMError(`${label} could not finish "${a.stage}". ${lastError} Full details are in the run log.`);
 }

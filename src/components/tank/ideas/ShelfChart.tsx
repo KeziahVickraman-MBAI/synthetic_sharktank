@@ -5,11 +5,14 @@
 // Both are 0-100 on the same curve. The dotted line at 20 is "as close as two rival products are
 // to each other". The split at 50 is a proposal, drawn as one and labelled as one.
 // Ideas in an industry with no shelf get no dot, only a line saying so.
+// Beside it, "Ask an AI yourself" (AskPanel): a plain question's answers land as purple diamonds.
 import { useState } from "react";
 import { shelfProduct } from "../../../../config/tank/shelf";
+import { plottedRuns } from "@/lib/tank/ask";
 import { NO_SHELF_LABEL } from "@/lib/tank/shelf";
-import type { Idea, TankSession } from "@/lib/tank/types";
+import { askModelLabel, type Idea, type TankSession } from "@/lib/tank/types";
 import { cn } from "@/lib/utils";
+import AskPanel, { ASK_COLOR } from "./AskPanel";
 import { checkedOn } from "./ShelfCheck";
 
 const W = 640;
@@ -40,6 +43,16 @@ interface Dot {
   nearest: string;
 }
 
+/** One answer from "Ask an AI yourself". */
+interface AskDot {
+  key: string;
+  name: string;
+  by: string;
+  nx: number;
+  sy: number;
+  nearest: string;
+}
+
 export default function ShelfChart({ session, ideas, selectedId, onSelect }: { session: TankSession; ideas: Idea[]; selectedId: string | null; onSelect: (idea: Idea) => void }) {
   const [hover, setHover] = useState<string | null>(null);
   const shelf = session.shelf;
@@ -55,6 +68,10 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
     else if (p?.index != null && n) dots.push({ idea, nx: Math.round(n.index), sy: p.index, nearest: shelfProduct(p.nearest)?.name ?? "?" });
   }
   if (!dots.length && !uncovered.length) return null;
+  const asked: AskDot[] = plottedRuns(session).flatMap((r) =>
+    r.ideas.flatMap((i, k) => (i.x != null && i.y != null ? [{ key: `ask:${r.id}:${k}`, name: i.name, by: askModelLabel(r.model), nx: i.x, sy: i.y, nearest: shelfProduct(i.nearest)?.name ?? "?" }] : [])),
+  );
+  const askFocus = asked.find((a) => a.key === hover);
   const obvious = dots.filter((d) => d.idea.set === "baseline");
   const ours = dots.filter((d) => d.idea.set !== "baseline");
   const focus = dots.find((d) => d.idea.id === (hover ?? selectedId));
@@ -102,6 +119,33 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
     );
   };
 
+  const diamond = (a: AskDot) => {
+    const on = a.key === hover;
+    const r = on ? 9 : 7;
+    const cx = x(a.nx);
+    const cy = y(a.sy);
+    return (
+      <g
+        key={a.key}
+        tabIndex={0}
+        aria-label={`Asked ${a.by}: ${a.name}: ${a.nx} from what any AI suggests, ${a.sy} from the closest product (${a.nearest})`}
+        className="outline-none"
+        onMouseEnter={() => setHover(a.key)}
+        onMouseLeave={() => setHover(null)}
+        onFocus={() => setHover(a.key)}
+        onBlur={() => setHover(null)}
+      >
+        <circle cx={cx} cy={cy} r={14} fill="transparent" />
+        <path d={`M${cx} ${cy - r} L${cx + r} ${cy} L${cx} ${cy + r} L${cx - r} ${cy} Z`} fill={ASK_COLOR} stroke="var(--color-navy)" strokeWidth={2} />
+        {on && (
+          <text x={cx + 12} y={cy + 4} fontSize={12} fontWeight={600} fill="var(--color-mist-hi)">
+            {a.name}
+          </text>
+        )}
+      </g>
+    );
+  };
+
   return (
     <section id="shelf-chart" aria-labelledby="shelf-chart-title" className="scroll-mt-[120px] space-y-3 rounded-xl border border-line bg-navy p-5">
       <div className="space-y-1">
@@ -117,7 +161,12 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-full bg-cyan" /> Our ideas ({ours.length})
         </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block size-2 rotate-45" style={{ background: ASK_COLOR }} /> Asked directly ({asked.length})
+        </span>
       </div>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,720px)_minmax(18rem,1fr)]">
+        <div className="space-y-3">
       {dots.length > 0 && (
         <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[720px]" role="group" aria-label="Ideas by distance from AI suggestions (across) and from real products (up)">
           {QUADRANTS.map((q) => (
@@ -152,6 +201,7 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
             Distance from the closest real product →
           </text>
           {[...obvious, ...ours].map(dot)}
+          {asked.map(diamond)}
         </svg>
       )}
       {dots.length > 0 && (
@@ -160,13 +210,15 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
             const inIt = dots.filter((d) => quadrantOf(d.nx, d.sy).id === q.id);
             const mine = inIt.filter((d) => d.idea.set !== "baseline").length;
             const theirs = inIt.length - mine;
+            const fromYou = asked.filter((a) => quadrantOf(a.nx, a.sy).id === q.id).length;
             return (
               <li key={q.id} className="flex gap-2.5 rounded-lg border border-line p-2.5" style={{ background: q.fill }}>
                 <span aria-hidden className="mt-1 inline-block size-3 shrink-0 rounded-sm" style={{ background: q.swatch }} />
                 <span className="text-sm">
                   <span className="font-semibold text-foam">{q.title}</span>{" "}
                   <span className="text-mist">
-                    ({mine} of ours{theirs ? `, ${theirs} AI ${theirs === 1 ? "suggestion" : "suggestions"}` : ""})
+                    ({mine} of ours{theirs ? `, ${theirs} AI ${theirs === 1 ? "suggestion" : "suggestions"}` : ""}
+                    {fromYou ? `, ${fromYou} asked directly` : ""})
                   </span>
                   <span className="mt-0.5 block text-mist-hi">{q.meaning}</span>
                 </span>
@@ -175,9 +227,16 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
           })}
         </ul>
       )}
+        </div>
+        <AskPanel session={session} boxOf={(a, b) => quadrantOf(a, b).title} />
+      </div>
       <p className="text-xs text-mist">The boxes split at {SPLIT} on both axes. That split is a proposal, not yet agreed.</p>
       <p className="min-h-5 text-sm text-foam" aria-live="polite">
-        {focus ? (
+        {askFocus ? (
+          <>
+            <span className="font-semibold">{askFocus.name}</span> (asked {askFocus.by}): <span className="dt-num">{askFocus.nx}</span> across, <span className="dt-num">{askFocus.sy}</span> up: <span className="font-semibold">{quadrantOf(askFocus.nx, askFocus.sy).title}</span>. Closest product: {askFocus.nearest}.
+          </>
+        ) : focus ? (
           <>
             <span className="font-semibold">{focus.idea.name}</span>: <span className="dt-num">{focus.nx}</span> across, <span className="dt-num">{focus.sy}</span> up: <span className="font-semibold">{quadrantOf(focus.nx, focus.sy).title}</span>. Closest product: {focus.nearest}.
           </>
@@ -213,6 +272,18 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
                 <td className="dt-num py-1 pr-3">{d.sy}</td>
                 <td className="py-1 pr-3">{quadrantOf(d.nx, d.sy).title}</td>
                 <td className="py-1 text-mist-hi">{d.nearest}</td>
+              </tr>
+            ))}
+            {[...asked].sort((a, b) => a.sy - b.sy).map((a) => (
+              <tr key={a.key} className="border-t border-line">
+                <td className="py-1 pr-3 text-foam">
+                  {a.name}
+                  <span className="text-mist"> (asked {a.by})</span>
+                </td>
+                <td className="dt-num py-1 pr-3">{a.nx}</td>
+                <td className="dt-num py-1 pr-3">{a.sy}</td>
+                <td className="py-1 pr-3">{quadrantOf(a.nx, a.sy).title}</td>
+                <td className="py-1 text-mist-hi">{a.nearest}</td>
               </tr>
             ))}
           </tbody>
