@@ -37,6 +37,8 @@ Template:
 
 ![Top of the Ideas page with the shelf summary and the Shelf number on each card](screenshots/2026-12-12-app-ideas-top-shelf.png)
 
+- Second follow-up: the four boxes are now shaded and named, with a key under the chart that says what each means and how many ideas sit in it. Truly new (green): no AI would suggest it and nothing like it is on sale, 10 of our 12. Fresh idea, already sold (amber): partner or differentiate, 2 of ours (Doc Slip 48, Quillo 49, both on the line). Obvious, not yet sold (blue): none. Me-too (red): all 4 AI suggestions. The split at 50 is still marked as a proposal.
+
 ![The shelf chart on the Ideas page](screenshots/2026-12-12-app-shelf-chart.png)
 
 ![Doc Slip's side panel: closest thing you can buy](screenshots/2026-12-12-app-closest-product-panel.png)

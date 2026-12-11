@@ -19,6 +19,17 @@ const PW = W - M.left - M.right;
 const PH = H - M.top - M.bottom;
 const SPLIT = 50; // proposed, not agreed
 const RIVAL = 20;
+
+/** The four boxes the split makes, each with its meaning for the store owner. Soft fills; the text stays in ink. */
+const QUADRANTS = [
+  { id: "new", hi: true, far: true, title: "Truly new", fill: "var(--color-strong-soft)", swatch: "var(--color-strong)", ink: "var(--color-strong)", meaning: "No AI would suggest it and nothing like it is on sale. The open space worth a prototype." },
+  { id: "gap", hi: true, far: false, title: "Obvious, not yet sold", fill: "var(--color-cyan-soft)", swatch: "var(--color-cyan)", ink: "var(--color-cyan)", meaning: "Every AI suggests it, but nothing on sale does it yet. A gap, though rivals will find it too." },
+  { id: "sold", hi: false, far: true, title: "Fresh idea, already sold", fill: "var(--color-split)", swatch: "#c08a1e", ink: "var(--color-split-ink)", meaning: "AIs would not think of it, but a similar product exists. Check the closest product: partner or differentiate." },
+  { id: "metoo", hi: false, far: false, title: "Me-too", fill: "var(--color-weak-soft)", swatch: "var(--color-weak)", ink: "var(--color-weak)", meaning: "Obvious to any AI and already on sale. Avoid unless you can win on price or channel." },
+] as const;
+type Quadrant = (typeof QUADRANTS)[number];
+const quadrantOf = (nx: number, sy: number): Quadrant => QUADRANTS.find((q) => q.far === nx >= SPLIT && q.hi === sy >= SPLIT)!;
+
 const x = (v: number) => M.left + (v / 100) * PW;
 const y = (v: number) => M.top + PH - (v / 100) * PH;
 
@@ -109,6 +120,14 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
       </div>
       {dots.length > 0 && (
         <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[720px]" role="group" aria-label="Ideas by distance from AI suggestions (across) and from real products (up)">
+          {QUADRANTS.map((q) => (
+            <rect key={q.id} x={x(q.far ? SPLIT : 0)} y={y(q.hi ? 100 : SPLIT)} width={x(q.far ? 100 : SPLIT) - x(q.far ? SPLIT : 0)} height={y(q.hi ? SPLIT : 0) - y(q.hi ? 100 : SPLIT)} fill={q.fill} />
+          ))}
+          {QUADRANTS.map((q) => (
+            <text key={q.id} x={q.far ? x(100) - 8 : x(0) + 8} y={q.hi ? y(100) + 18 : y(0) - 10} textAnchor={q.far ? "end" : "start"} fontSize={12} fontWeight={600} fill={q.ink}>
+              {q.title}
+            </text>
+          ))}
           {[0, 25, 50, 75, 100].map((t) => (
             <g key={t} fontSize={11} fill="var(--color-mist)">
               <line x1={x(0)} x2={x(100)} y1={y(t)} y2={y(t)} stroke="var(--color-line)" />
@@ -126,13 +145,6 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
           <text x={x(100) - 4} y={y(RIVAL) - 6} textAnchor="end" fontSize={11} fill="var(--color-coral)">
             as close as two rival products
           </text>
-          <text x={x(SPLIT) + 4} y={y(100) + 12} fontSize={11} fill="var(--color-mist)">
-            proposed split at {SPLIT} (not agreed)
-          </text>
-          <g fontSize={11} fill="var(--color-mist)">
-            <text x={x(100) - 4} y={y(100) + 28} textAnchor="end">new to AIs and to the shelf</text>
-            <text x={x(100) - 4} y={y(0) - 8} textAnchor="end">new to AIs, already on sale</text>
-          </g>
           <text x={M.left + PW / 2} y={H - 10} textAnchor="middle" fontSize={12} fill="var(--color-mist-hi)">
             Distance from what any AI suggests →
           </text>
@@ -142,10 +154,32 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
           {[...obvious, ...ours].map(dot)}
         </svg>
       )}
+      {dots.length > 0 && (
+        <ul className="grid max-w-[720px] gap-2 sm:grid-cols-2" aria-label="What each box means">
+          {[QUADRANTS[1], QUADRANTS[0], QUADRANTS[3], QUADRANTS[2]].map((q) => {
+            const inIt = dots.filter((d) => quadrantOf(d.nx, d.sy).id === q.id);
+            const mine = inIt.filter((d) => d.idea.set !== "baseline").length;
+            const theirs = inIt.length - mine;
+            return (
+              <li key={q.id} className="flex gap-2.5 rounded-lg border border-line p-2.5" style={{ background: q.fill }}>
+                <span aria-hidden className="mt-1 inline-block size-3 shrink-0 rounded-sm" style={{ background: q.swatch }} />
+                <span className="text-sm">
+                  <span className="font-semibold text-foam">{q.title}</span>{" "}
+                  <span className="text-mist">
+                    ({mine} of ours{theirs ? `, ${theirs} AI ${theirs === 1 ? "suggestion" : "suggestions"}` : ""})
+                  </span>
+                  <span className="mt-0.5 block text-mist-hi">{q.meaning}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="text-xs text-mist">The boxes split at {SPLIT} on both axes. That split is a proposal, not yet agreed.</p>
       <p className="min-h-5 text-sm text-foam" aria-live="polite">
         {focus ? (
           <>
-            <span className="font-semibold">{focus.idea.name}</span>: <span className="dt-num">{focus.nx}</span> across, <span className="dt-num">{focus.sy}</span> up. Closest product: {focus.nearest}.
+            <span className="font-semibold">{focus.idea.name}</span>: <span className="dt-num">{focus.nx}</span> across, <span className="dt-num">{focus.sy}</span> up: <span className="font-semibold">{quadrantOf(focus.nx, focus.sy).title}</span>. Closest product: {focus.nearest}.
           </>
         ) : (
           <span className="text-mist">Hover or select a dot.</span>
@@ -164,6 +198,7 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
               <th className="py-1 pr-3 font-normal">Idea</th>
               <th className="py-1 pr-3 font-normal">From AIs</th>
               <th className="py-1 pr-3 font-normal">From the shelf</th>
+              <th className="py-1 pr-3 font-normal">Box</th>
               <th className="py-1 font-normal">Closest product</th>
             </tr>
           </thead>
@@ -176,6 +211,7 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
                 </td>
                 <td className="dt-num py-1 pr-3">{d.nx}</td>
                 <td className="dt-num py-1 pr-3">{d.sy}</td>
+                <td className="py-1 pr-3">{quadrantOf(d.nx, d.sy).title}</td>
                 <td className="py-1 text-mist-hi">{d.nearest}</td>
               </tr>
             ))}
