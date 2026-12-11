@@ -28,7 +28,7 @@ import IdeaGraph from "./IdeaGraph";
 import IdeaPanel from "./IdeaPanel";
 import { industryStyle } from "./industryColor";
 import IndustryFilter from "./IndustryFilter";
-import ShelfChart from "./ShelfChart";
+import ShelfChart, { ShelfSummary } from "./ShelfChart";
 import { AddIndustryDialog, RemoveIndustryDialog } from "./IndustryDialogs";
 import { useStored } from "./useStored";
 
@@ -232,6 +232,7 @@ export default function IdeasScreen() {
             : (spreadLine(session) ?? "Measuring how far your ideas are from the obvious answers.")}{" "}
           <span className="text-mist">Each number is an idea&rsquo;s novelty out of 100.</span>
         </p>
+        <ShelfSummary session={session} />
         {modelLine}
         {/* The shortlist: every kept idea, whatever the map is showing. */}
         <div role="group" aria-labelledby="ideas-kept" className="flex flex-wrap items-center gap-2">

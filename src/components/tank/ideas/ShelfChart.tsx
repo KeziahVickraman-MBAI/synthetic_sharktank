@@ -92,7 +92,7 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
   };
 
   return (
-    <section aria-labelledby="shelf-chart-title" className="space-y-3 rounded-xl border border-line bg-navy p-5">
+    <section id="shelf-chart" aria-labelledby="shelf-chart-title" className="scroll-mt-[120px] space-y-3 rounded-xl border border-line bg-navy p-5">
       <div className="space-y-1">
         <h2 id="shelf-chart-title" className="text-lg font-semibold text-foam">
           New to the AIs, and new to the shelf?
@@ -186,5 +186,36 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
         {shelf.measured_on ? `Sample run: numbers copied from the measurement of ${checkedOn(shelf.measured_on)} (${shelf.engine}); the embedding engine is not running.` : `Measured with ${shelf.engine}.`} Products hand-checked; each one shows its own “checked on” date.
       </p>
     </section>
+  );
+}
+
+/** One line at the top of the Ideas page: where the ideas landed against real products, with a jump to the chart. */
+export function ShelfSummary({ session }: { session: TankSession }) {
+  const pts = session.shelf?.points;
+  if (!pts) return null;
+  const range = (set: "baseline" | "platform") => {
+    const xs = session.ideas.filter((i) => (set === "baseline" ? i.set === "baseline" : i.set !== "baseline")).map((i) => pts[i.id]?.index).filter((v): v is number => v != null);
+    return xs.length ? [Math.min(...xs), Math.max(...xs)] : null;
+  };
+  const ours = range("platform");
+  const obvious = range("baseline");
+  if (!ours) return null;
+  const num = (v: number) => <span className="dt-num font-semibold">{v}</span>;
+  const span = (r: number[]) => (r[0] === r[1] ? num(r[0]) : <>{num(r[0])} to {num(r[1])}</>);
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-cyan/30 bg-cyan-soft px-3 py-2 text-[15px] text-foam">
+      <span>
+        <span className="font-semibold">Against real products:</span> your ideas sit {span(ours)} from the closest thing on sale
+        {obvious ? (
+          <>
+            , what any AI suggests sits {span(obvious)}
+          </>
+        ) : null}
+        . <span className="text-mist">20 = as close as two rival products.</span>
+      </span>
+      <a href="#shelf-chart" className="font-medium text-cyan underline-offset-2 hover:underline">
+        See the chart ↓
+      </a>
+    </p>
   );
 }

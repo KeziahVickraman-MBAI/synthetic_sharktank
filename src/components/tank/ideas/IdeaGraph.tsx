@@ -88,6 +88,7 @@ const CLOSE_MS = 160; // time to move from the card onto the preview
 export function IdeaNode({ idea, session, selected, onSelect, onKeep, isKeeping, isBuilding }: { idea: Idea; session: TankSession; selected: boolean; onSelect: (idea: Idea) => void } & NodeActions) {
   const obvious = idea.set === "baseline";
   const index = session.novelty?.points[idea.id]?.index;
+  const shelfIndex = session.shelf?.points[idea.id]?.index;
   const keeping = isKeeping?.(idea.id) ?? false;
   const building = isBuilding?.(idea.id) ?? false;
   const star = !obvious && !!onKeep;
@@ -149,6 +150,13 @@ export function IdeaNode({ idea, session, selected, onSelect, onKeep, isKeeping,
               <span aria-hidden>Novelty</span>
               <NoveltyBadge index={index} />
             </span>
+            {shelfIndex != null && (
+              <span className="inline-flex items-baseline gap-1" title="Distance from the closest product on sale, out of 100 (20 = as close as two rival products)">
+                <span aria-hidden>Shelf</span>
+                <span className="dt-num text-sm font-semibold text-foam">{shelfIndex}</span>
+                <span className="sr-only">: distance from the closest product on sale, out of 100.</span>
+              </span>
+            )}
             {!obvious && (
               <>
                 <ModelMark provider={idea.provider} size={14} className="text-mist" />

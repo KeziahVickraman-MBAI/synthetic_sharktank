@@ -33,6 +33,10 @@ Template:
 - Not yet: Contrarian Shark v2.4 using the shelf and "shelf incomplete", and the partnership block (Phase 5). The 50 split is still a proposal.
 - Caveat: with the engine off, the novelty index (across) falls back to the word-based measure while the shelf (up) uses the dated copy, so the two axes come from different engines. Run `npm run backend` for demos.
 
+- Follow-up (same day): the chart was too hard to find below the map. Two changes: a summary line at the top of the Ideas page ("Against real products: your ideas sit 48 to 76 from the closest thing on sale, what any AI suggests sits 17 to 47", with "See the chart" jumping to it), and a "Shelf" number on every idea card next to "Novelty".
+
+![Top of the Ideas page with the shelf summary and the Shelf number on each card](screenshots/2026-12-12-app-ideas-top-shelf.png)
+
 ![The shelf chart on the Ideas page](screenshots/2026-12-12-app-shelf-chart.png)
 
 ![Doc Slip's side panel: closest thing you can buy](screenshots/2026-12-12-app-closest-product-panel.png)
