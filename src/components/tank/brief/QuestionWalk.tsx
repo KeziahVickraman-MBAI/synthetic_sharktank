@@ -1,6 +1,6 @@
 "use client";
 // Stage 1, one question at a time: the question in large type, its help line, one answer box,
-// a progress row, Back and Next. Enter continues (Shift+Enter for a new line) on a keyboard.
+// a progress row with Back and Next at its top right. Enter continues (Shift+Enter for a new line) on a keyboard.
 import { useState } from "react";
 import { motion } from "motion/react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { rise } from "@/components/ui/motion";
+import ExampleButton from "./ExampleButton";
 
 export interface SaveState {
   state: "idle" | "saving" | "saved" | "error";
@@ -46,7 +47,6 @@ export default function QuestionWalk({
   const total = BRIEF_QUESTIONS.length;
   const value = draft[q.id];
   const [nudge, setNudge] = useState(false);
-  const [confirmExample, setConfirmExample] = useState(false);
   const firstOpen = BRIEF_QUESTIONS.findIndex((x) => !answered(draft[x.id]));
   const reachable = (i: number) => firstOpen === -1 || i <= firstOpen;
   const hasTyped = BRIEF_QUESTIONS.some((x) => draft[x.id].trim());
@@ -58,53 +58,50 @@ export default function QuestionWalk({
   };
 
   return (
-    <section aria-label="Questionnaire" className="dt-prose space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <div className="flex items-center gap-4">
-          <p className="dt-num text-sm text-mist-hi" aria-live="polite">
-            Question {step + 1} of {total}
-          </p>
-          <ol className="flex gap-1.5">
-            {BRIEF_QUESTIONS.map((x, i) => (
-              <li key={x.id}>
-                <button
-                  type="button"
-                  disabled={!reachable(i)}
-                  onClick={() => onStep(i)}
-                  aria-current={i === step ? "step" : undefined}
-                  aria-label={`Question ${i + 1}: ${x.label}${answered(draft[x.id]) ? " (answered)" : ""}`}
-                  className="flex h-11 w-8 items-center disabled:cursor-not-allowed sm:w-10"
-                >
-                  <span className={cn("block h-1 w-full rounded-full", i === step ? "bg-cyan" : answered(draft[x.id]) ? "bg-mist-hi" : "bg-line-strong")} />
-                </button>
-              </li>
-            ))}
-          </ol>
-        </div>
-        {!editingOne &&
-          (confirmExample ? (
-            <span className="flex flex-wrap items-center gap-2 text-sm text-mist-hi">
-              This replaces your answers.
-              <Button size="sm" variant="outline" disabled={exampleBusy} onClick={onExample}>
-                Replace with the example
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setConfirmExample(false)}>
-                Keep mine
-              </Button>
-            </span>
-          ) : (
-            <Button size="sm" variant="ghost" disabled={exampleBusy} onClick={() => (hasTyped ? setConfirmExample(true) : onExample())}>
-              Use the example brief
+    <section aria-label="Questionnaire" className="space-y-6">
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div className="flex items-center gap-4">
+            <p className="dt-num text-sm whitespace-nowrap text-mist-hi" aria-live="polite">
+              Question {step + 1} of {total}
+            </p>
+            <ol className="flex gap-1.5">
+              {BRIEF_QUESTIONS.map((x, i) => (
+                <li key={x.id}>
+                  <button
+                    type="button"
+                    disabled={!reachable(i)}
+                    onClick={() => onStep(i)}
+                    aria-current={i === step ? "step" : undefined}
+                    aria-label={`Question ${i + 1}: ${x.label}${answered(draft[x.id]) ? " (answered)" : ""}`}
+                    className="flex h-11 w-8 items-center disabled:cursor-not-allowed sm:w-10"
+                  >
+                    <span className={cn("block h-1 w-full rounded-full", i === step ? "bg-cyan" : answered(draft[x.id]) ? "bg-mist-hi" : "bg-line-strong")} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {!editingOne && <ExampleButton hasTyped={hasTyped} busy={exampleBusy} label="Use the example brief" onExample={onExample} />}
+            <Button variant="ghost" disabled={step === 0 || editingOne} onClick={() => onStep(step - 1)}>
+              <ArrowLeft aria-hidden />
+              Back
             </Button>
-          ))}
+            <Button variant="primary" onClick={next}>
+              {editingOne ? "Done" : step === total - 1 ? "Review my answers" : "Next"}
+              <ArrowRight aria-hidden />
+            </Button>
+          </div>
+        </div>
+        {exampleError && (
+          <p role="alert" className="text-right text-sm text-coral">
+            {exampleError}
+          </p>
+        )}
       </div>
-      {exampleError && (
-        <p role="alert" className="text-sm text-coral">
-          {exampleError}
-        </p>
-      )}
 
-      <motion.div key={q.id} variants={rise} initial="hidden" animate="show" className="space-y-4">
+      <motion.div key={q.id} variants={rise} initial="hidden" animate="show" className="dt-prose space-y-4">
         <label htmlFor="brief-answer" className="block text-3xl leading-tight font-semibold tracking-tight text-foam sm:text-4xl">
           {q.label}
         </label>
@@ -143,17 +140,6 @@ export default function QuestionWalk({
           </p>
         )}
       </motion.div>
-
-      <div className="flex items-center justify-between gap-3">
-        <Button variant="ghost" disabled={step === 0 || editingOne} onClick={() => onStep(step - 1)}>
-          <ArrowLeft aria-hidden />
-          Back
-        </Button>
-        <Button variant="primary" onClick={next}>
-          {editingOne ? "Done" : step === total - 1 ? "Review my answers" : "Next"}
-          <ArrowRight aria-hidden />
-        </Button>
-      </div>
     </section>
   );
 }

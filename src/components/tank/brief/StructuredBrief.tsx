@@ -156,7 +156,7 @@ export default function StructuredBrief({ brief, locked, onEditAnswers }: { brie
   const { session } = useTank();
   const [showJson, setShowJson] = useState(false);
   return (
-    <section aria-labelledby="brief-title" className="space-y-5">
+    <section aria-labelledby="brief-title" className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 id="brief-title" className="text-2xl">

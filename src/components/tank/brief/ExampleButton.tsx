@@ -1,33 +1,34 @@
 "use client";
-// The "use the example" button for the read-back and the product profile, so a demo can start from any screen.
-// Asks before replacing answers the person has typed.
+// The "use the example" button for the Brief screens, so a demo can start from any of them. It sits
+// in the top-right row of buttons; the screen shows any error. Asks before replacing typed answers.
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 
-export default function ExampleButton({ hasTyped, busy, error, onExample }: { hasTyped: boolean; busy: boolean; error: string | null; onExample: () => void }) {
+export default function ExampleButton({ hasTyped, busy, label = "Use the example", onExample }: { hasTyped: boolean; busy: boolean; label?: string; onExample: () => void }) {
   const [confirm, setConfirm] = useState(false);
-  return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
-      {confirm ? (
-        <span className="flex flex-wrap items-center gap-2 text-sm text-mist-hi">
-          This replaces your answers.
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => { setConfirm(false); onExample(); }}>
-            Replace with the example
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>
-            Keep mine
-          </Button>
-        </span>
-      ) : (
-        <Button size="sm" variant="secondary" disabled={busy} onClick={() => (hasTyped ? setConfirm(true) : onExample())}>
-          {busy ? "Loading…" : "Use the example brief and profile"}
+  if (confirm)
+    return (
+      <span className="flex flex-wrap items-center gap-2 text-sm text-mist-hi">
+        This replaces your answers.
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          onClick={() => {
+            setConfirm(false);
+            onExample();
+          }}
+        >
+          Replace
         </Button>
-      )}
-      {error && (
-        <p role="alert" className="w-full text-right text-sm text-coral">
-          {error}
-        </p>
-      )}
-    </div>
+        <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>
+          Keep mine
+        </Button>
+      </span>
+    );
+  return (
+    <Button size="sm" variant="ghost" disabled={busy} onClick={() => (hasTyped ? setConfirm(true) : onExample())}>
+      {busy ? "Loading…" : label}
+    </Button>
   );
 }
