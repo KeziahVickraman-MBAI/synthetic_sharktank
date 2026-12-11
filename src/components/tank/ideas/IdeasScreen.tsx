@@ -40,7 +40,7 @@ export default function IdeasScreen() {
   // The industries hidden from the map (localStorage). Hidden, not shown, so a new industry starts shown.
   const [storedHidden, setStoredHidden] = useStored("local", hiddenKey(session.id));
   const [showModels, setShowModels] = useState(false);
-  const [view, setView] = useState<"cards" | "map">("cards");
+  const [view, setView] = useState<"cards" | "map">("map");
   const [direction, setDirection] = useState("all");
   const [error, setError] = useState<string | null>(null);
   const [panelError, setPanelError] = useState<string | null>(null);
@@ -260,9 +260,13 @@ export default function IdeasScreen() {
             </select>
           </label>}
           <div role="group" aria-label="Idea view" className="flex gap-2">
-            <Button variant={view === "cards" ? "secondary" : "ghost"} aria-pressed={view === "cards"} onClick={() => setView("cards")}>Cards</Button>
             <Button variant={view === "map" ? "secondary" : "ghost"} aria-pressed={view === "map"} onClick={() => setView("map")}>Idea map</Button>
+            <Button variant={view === "cards" ? "secondary" : "ghost"} aria-pressed={view === "cards"} onClick={() => setView("cards")}>Cards</Button>
           </div>
+          <details className="max-w-xl text-sm text-mist-hi">
+            <summary className="min-h-11 cursor-pointer py-3 font-medium">Compared to just chatting with AI?</summary>
+            <p className="pb-3 leading-relaxed">Your chosen what-if pushes the ideas in new directions. The baseline answers show what the models suggest without that prompt, and novelty scores estimate how far your ideas differ. Open “Compare originality and market evidence” below to inspect the comparison or try your own AI question.</p>
+          </details>
         </div>
       )}
       {view === "cards" && <IdeaCards session={session} industries={industries.filter((i) => direction === "all" || !industries.some((d) => d.id === direction) || i.id === direction)} onSelect={select} onKeep={star} isKeeping={cardActions.isKeeping} onShuffle={shuffleIdeas} onRemove={setRemoving} working={working} canRemove={industries.length > 1} />}
