@@ -152,14 +152,14 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
   };
 
   return (
-    <section id="shelf-chart" aria-labelledby="shelf-chart-title" className="scroll-mt-[120px] space-y-3 rounded-xl border border-line bg-navy p-5">
-      <div className="space-y-1">
+    <section id="shelf-chart" aria-labelledby="shelf-chart-title" className="scroll-mt-[120px] space-y-5 rounded-xl border border-line bg-navy p-4 sm:p-6">
+      <div className="space-y-2">
         <h2 id="shelf-chart-title" className="text-lg font-semibold text-foam">
           Your ideas vs AI chat
         </h2>
         <p className="text-sm text-mist-hi">Further right: less like the baseline. Further up: less like reference products. Select a dot to explore.</p>
       </div>
-      <div className="flex flex-wrap items-center gap-4 text-sm text-mist-hi" aria-hidden>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-mist-hi" aria-hidden>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-full bg-faded" /> Baseline ({obvious.length})
         </span>
@@ -170,8 +170,8 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
           <span className="inline-block size-2 rotate-45" style={{ background: ASK_COLOR }} /> AI chat ({asked.length})
         </span>
       </div>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,720px)_minmax(18rem,1fr)]">
-        <div className="space-y-3">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-8">
+        <div className="min-w-0 space-y-3">
       {dots.length > 0 && (
         <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[720px]" role="group" aria-label="Ideas by distance from AI suggestions (across) and from real products (up)">
           {QUADRANTS.map((q) => (
@@ -237,7 +237,9 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
         </details>
       )}
         </div>
-        <AskPanel session={session} boxOf={(a, b) => quadrantOf(a, b).title} />
+        <div className="min-w-0 xl:pt-5">
+          <AskPanel session={session} boxOf={(a, b) => quadrantOf(a, b).title} />
+        </div>
       </div>
       <p className="min-h-5 text-sm text-foam" aria-live="polite">
         {askFocus ? (

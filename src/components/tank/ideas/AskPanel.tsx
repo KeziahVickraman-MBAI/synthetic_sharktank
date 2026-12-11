@@ -55,7 +55,7 @@ export default function AskPanel({
   return (
     <aside
       aria-labelledby="ask-title"
-      className="space-y-3 rounded-lg border border-blue-200 bg-blue-50/40 p-4"
+      className="space-y-4 rounded-xl border border-blue-200 bg-blue-50/40 p-4"
     >
       <div>
         <h3
@@ -65,7 +65,7 @@ export default function AskPanel({
           <Sparkles className="size-4 text-blue-600" aria-hidden />
           Try a direct AI chat
         </h3>
-        <p className="mt-1 text-sm text-mist-hi">
+        <p className="mt-2 text-sm leading-5 text-mist-hi">
           Choose a model and ask. Its answers appear as purple diamonds.
         </p>
       </div>
@@ -73,7 +73,7 @@ export default function AskPanel({
       <div
         role="radiogroup"
         aria-label="Which model to ask"
-        className="flex flex-wrap gap-1.5"
+        className="grid grid-cols-4 gap-2"
       >
         {ASK_MODELS.map((m) => {
           const st = states.find((s) => s.id === m);
@@ -88,7 +88,7 @@ export default function AskPanel({
               title={demo ? "Sample run: the answers are scripted" : st?.note}
               onClick={() => setModel(m)}
               className={cn(
-                "min-h-9 rounded-md border px-3 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+                "min-h-10 min-w-0 rounded-lg border px-2 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-45",
                 model === m
                   ? "border-foam bg-foam text-navy"
                   : "border-line-strong text-foam hover:bg-ocean",
@@ -116,12 +116,12 @@ export default function AskPanel({
         maxLength={MAX_QUESTION}
         value={question}
         onChange={(e) => setQuestion(e.target.value)}
-        className="text-sm"
+        className="min-h-36 resize-y text-sm leading-5"
       />
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
-          className="text-xs text-mist underline-offset-2 hover:underline"
+          className="inline-flex min-h-10 items-center text-sm text-mist underline-offset-2 hover:underline"
           onClick={() => setQuestion(defaultQuestion(session.brief))}
         >
           Use my brief
@@ -129,6 +129,7 @@ export default function AskPanel({
         <Button
           variant="primary"
           size="sm"
+          className="min-h-10 px-4"
           disabled={asking || question.trim().length < 5 || !usable(model)}
           onClick={ask}
         >
@@ -136,7 +137,7 @@ export default function AskPanel({
         </Button>
       </div>
       {demo && (
-        <p className="text-xs text-mist">
+        <p className="border-t border-blue-200/70 pt-3 text-xs leading-5 text-mist">
           Sample mode: all models return the same scripted answers.
         </p>
       )}
