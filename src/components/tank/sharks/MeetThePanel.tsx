@@ -57,7 +57,7 @@ function Emerging({ shark }: { shark: TankShark }) {
 export function SharkIntro({ emerge = true }: { emerge?: boolean }) {
   return (
     <div className="space-y-4">
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="workspace-stack grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {TANK_SHARKS.map((sh) => (
           <li key={sh.id}>{sh.contrarian && emerge ? <Emerging shark={sh} /> : <IntroTile shark={sh} />}</li>
         ))}
@@ -170,7 +170,7 @@ export function PanelRecord() {
       <div className="mt-6 space-y-6">
         <div className="space-y-3">
           <h3 className="text-lg">Three lenses, {TOTAL_MAX} points</h3>
-          <ul className="grid gap-4 md:grid-cols-3">
+          <ul className="workspace-stack grid gap-4 md:grid-cols-3">
             {LENS_FRAMEWORKS.map((l) => (
               <li key={l.id} className="rounded-xl bg-ocean p-4 text-sm">
                 <p className="font-semibold text-foam">{l.label}</p>

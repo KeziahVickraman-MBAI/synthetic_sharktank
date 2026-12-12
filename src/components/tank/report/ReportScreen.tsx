@@ -127,7 +127,7 @@ function Concept({ m, challenge }: { m: ReportModel; challenge: string | null })
         </p>
       )}
       <p>{i.description}</p>
-      <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
+      <dl className="workspace-fields grid gap-x-8 gap-y-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
         <dt className="text-mist">Version</dt>
         <dd className="dt-num">{versionOf(i)}</dd>
         <dt className="text-mist">Materials</dt>
@@ -368,7 +368,7 @@ function Pair({ session, m }: { session: TankSession; m: ReportModel }) {
   return (
     <Section id="report-pair" n={4} title="The matched pair">
       <p className="text-mist-hi">Print the platform design next to the obvious one. Holding both makes the difference hard to argue with.</p>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="workspace-stack grid gap-4 sm:grid-cols-2">
         <Side title="The platform design" side={m.pair.winner} />
         {base && !m.pair.same ? <Side title="The baseline design" side={base} /> : <Panel tone="inset" className="text-mist">{m.pair.same ? "The winning concept is itself a baseline idea, so there is no separate design to print beside it." : "No baseline design has been chosen yet."}</Panel>}
       </div>
@@ -405,7 +405,7 @@ function Journey({ session, m }: { session: TankSession; m: ReportModel }) {
   const b = session.brief;
   return (
     <Section id="report-journey" n={5} title="How we got here">
-      <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
+      <dl className="workspace-fields grid gap-x-8 gap-y-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
         <dt className="text-mist">Run</dt>
         <dd>{j.mode === "demo" ? "Demo run: scripted sample output, no model was called." : "Live run: ideas came from the connected models."}</dd>
         {j.generated.map((g) => (

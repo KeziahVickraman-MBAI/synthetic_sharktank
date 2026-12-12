@@ -99,7 +99,7 @@ export default function WildCard() {
         )
       ) : (
         <>
-          <motion.ul key={sets.length} variants={stagger} initial="hidden" animate="show" className="grid gap-4 md:grid-cols-3">
+          <motion.ul key={sets.length} variants={stagger} initial="hidden" animate="show" className="workspace-stack grid gap-4 md:grid-cols-3">
             {latest.map((p) => (
               <motion.li key={p.id} variants={rise}>
                 {card(p)}
@@ -122,7 +122,7 @@ export default function WildCard() {
           {earlier.length > 0 && (
             <details>
               <summary className="inline-flex min-h-11 items-center text-[15px] font-medium text-mist-hi hover:text-foam">Earlier personas ({earlier.length})</summary>
-              <ul className="mt-4 grid gap-4 md:grid-cols-3">
+              <ul className="workspace-stack mt-4 grid gap-4 md:grid-cols-3">
                 {earlier.map((p) => (
                   <li key={p.id}>{card(p)}</li>
                 ))}

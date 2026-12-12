@@ -29,7 +29,7 @@ export default function EarlierIdeas({ session, ideas, selectedId, onSelect, ...
           <p className="dt-label">
             {g.title} <span className="dt-num">({g.ideas.length})</span>
           </p>
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <ul className="workspace-stack grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {g.ideas.map((idea) => (
               <li key={idea.id}>
                 <IdeaNode idea={idea} session={session} selected={selectedId === idea.id} onSelect={onSelect} {...actions} />

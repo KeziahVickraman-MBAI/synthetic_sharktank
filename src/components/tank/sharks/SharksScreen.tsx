@@ -170,7 +170,7 @@ export default function SharksScreen() {
         <>
           <section className="space-y-4">
             <h2 className="text-2xl">The ideas going in</h2>
-            <ul className="grid gap-4 md:grid-cols-2">
+            <ul className="workspace-stack grid gap-4 md:grid-cols-2">
               {shortlist(session).map((idea) => (
                 <ShortlistRow key={idea.id} idea={idea} session={session} />
               ))}

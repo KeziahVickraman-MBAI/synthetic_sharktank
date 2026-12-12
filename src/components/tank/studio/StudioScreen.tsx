@@ -115,7 +115,7 @@ function ModelPicker({ groups, selectedId, onSelect }: { groups: { title: string
   const shown = groups.filter((g) => g.ideas.length);
   if (!shown.length) return null;
   return (
-    <div className="lg:hidden">
+    <div className="workspace-studio-picker">
       <Label htmlFor="prototype-model" className="text-sm">
         Model to inspect
       </Label>
@@ -274,7 +274,7 @@ export default function StudioScreen() {
       )}
 
       {/* Keep scoring visible beside the viewer on desktop, below it on smaller screens. */}
-      <div className="grid gap-4 lg:grid-cols-[160px_minmax(0,1fr)_320px] lg:items-start lg:gap-x-5 lg:gap-y-6 xl:grid-cols-[190px_minmax(0,1fr)_350px] xl:gap-x-6">
+      <div className="workspace-studio grid gap-4 lg:grid-cols-[160px_minmax(0,1fr)_320px] lg:items-start lg:gap-x-5 lg:gap-y-6 xl:grid-cols-[190px_minmax(0,1fr)_350px] xl:gap-x-6">
         {/* ---------- left: what can be prototyped (a select on narrow screens) ---------- */}
         <nav aria-label="Ideas to prototype" className="min-w-0 space-y-3 lg:row-span-2 lg:space-y-5">
           <Link href={`/tank/${session.id}/generate`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-medium text-mist transition-colors hover:text-foam">
@@ -291,7 +291,7 @@ export default function StudioScreen() {
             onSelect={setChosen}
           />
           {short.length === 0 && <p className="text-sm text-mist lg:hidden">Nothing is kept yet. Keep an idea on the Ideas screen.</p>}
-          <div className="hidden space-y-5 lg:block">
+          <div className="workspace-studio-list space-y-5">
             <IdeaGroup title="Your kept designs" count={`${short.length} of ${MAX_SHORTLIST} kept`} hint="Nothing is kept yet. Keep an idea on the Ideas screen." ideas={short} selectedId={selected?.id ?? null} onSelect={setChosen} />
             <details>
               <summary className="min-h-11 cursor-pointer py-2 text-sm text-mist-hi">Browse other designs and baseline</summary>
@@ -304,7 +304,7 @@ export default function StudioScreen() {
         </nav>
 
         {/* ---------- centre: the viewer ---------- */}
-        <div className="min-w-0 lg:col-start-2 lg:row-start-1">
+        <div className="workspace-viewer min-w-0 lg:col-start-2 lg:row-start-1">
           {selected ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -327,7 +327,7 @@ export default function StudioScreen() {
               {model?.hash || liveBytes ? (
                 <>
                   <Viewer
-                    className="mt-4 h-[360px] sm:h-[460px] lg:h-[520px]"
+                    className="workspace-viewer-canvas mt-4 h-[360px] sm:h-[460px] lg:h-[520px]"
                     fitKey={selected.id}
                     highlight={highlight}
                     look={showing}

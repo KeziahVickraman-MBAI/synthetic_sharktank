@@ -16,7 +16,7 @@ export function StageHeader({ stage, title, intro, children, className }: { stag
     // The same short block on every stage: where you are, the course concept in a few words, the
     // title, ONE instruction sentence, and "Why this step?" for the fuller explanation. The stage's
     // own work (and its one main action) starts right after.
-    <div className={cn("flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between", className)}>
+    <div className={cn("workspace-heading flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between", className)}>
       <div className="max-w-[820px]">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="dt-label">{step >= 0 ? `Step ${step + 1} of ${STAGE_IDS.length}` : "Earlier screen"}</span>
@@ -69,7 +69,7 @@ export function StageNext({ from, label, note, pending, className }: { from: Sta
       </p>
     );
   return (
-    <div className={cn("sticky bottom-0 z-30 -mx-6 flex flex-col items-start gap-2 border-t border-line bg-abyss/95 px-6 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between lg:-mx-8 lg:px-8 print:hidden", className)}>
+    <div className={cn("workspace-next sticky bottom-0 z-30 -mx-6 flex flex-col items-start gap-2 border-t border-line bg-abyss/95 px-6 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between lg:-mx-8 lg:px-8 print:hidden", className)}>
       <p className="text-sm text-mist">{pending ?? note ?? `Next: stage ${info.n}, ${info.title.toLowerCase()}. ${info.verb}.`}</p>
       <Button asChild variant={pending ? "secondary" : "primary"}>
         <Link href={stagePath(session.id, next)}>

@@ -182,7 +182,7 @@ export default function StructuredBrief({ brief, locked, onEditAnswers }: { brie
           The brief is locked because ideas have been generated from it. Start a new session to change it.
         </p>
       )}
-      <div className={showJson ? "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]" : "dt-prose"}>
+      <div className={showJson ? "workspace-stack grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]" : "dt-prose"}>
         {showJson && (
           <div className="min-w-0 lg:order-last">
             <JsonPanel brief={brief} />

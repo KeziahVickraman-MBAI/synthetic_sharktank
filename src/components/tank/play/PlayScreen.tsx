@@ -64,7 +64,7 @@ export default function PlayScreen() {
           <Lock className="mt-1 size-4 shrink-0" aria-hidden />
           These ideas use the what-if below. Try another in a separate exploration; your current ideas, prototypes and feedback stay saved here.
         </p>
-        <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="workspace-stack grid items-start gap-6 lg:grid-cols-2">
           <div className="min-w-0">
             <p className="dt-label mb-3">Your what-if</p>
             {chosen ? <StaticRuleCard card={chosen} /> : <Panel>No what-if was chosen.</Panel>}
@@ -140,7 +140,7 @@ export default function PlayScreen() {
                   {dealing ? "Dealing your cards" : "Deal again"}
                 </Button>
               </div>
-              <motion.ul key={session.play.deals} variants={stagger} initial="hidden" animate="show" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <motion.ul key={session.play.deals} variants={stagger} initial="hidden" animate="show" className="workspace-stack grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {hand.map((c) => (
                   <motion.li key={c.id} variants={rise}>
                     <RuleCard card={c} chosen={chosen?.id === c.id} dimmed={!!chosen && chosen.id !== c.id} busy={picking} onPick={pick} />

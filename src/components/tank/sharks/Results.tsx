@@ -94,7 +94,7 @@ export function Callouts({ session }: { session: TankSession }) {
   if (!callouts.length) return null;
   return (
     <section className="space-y-4" aria-label="Call-outs">
-      <ul className="grid gap-4 md:grid-cols-3">
+      <ul className="workspace-stack grid gap-4 md:grid-cols-3">
         {callouts.map((c) => (
           <li key={c.id} className="rounded-xl border border-line bg-navy p-4">
             <p className="dt-label">{c.label}</p>
@@ -145,7 +145,7 @@ export function Disagreements({ session, panel }: Props) {
                 {lensLabel(x.lens)} of {nameOf(session, x.idea_id)}
                 <span className="dt-num ml-2 text-sm font-normal text-mist">{x.gap} points apart</span>
               </p>
-              <div className="mt-3 grid gap-3 md:grid-cols-2">
+              <div className="workspace-stack mt-3 grid gap-3 md:grid-cols-2">
                 <SplitSide panel={panel} split={x} side="low" />
                 <SplitSide panel={panel} split={x} side="high" />
               </div>
@@ -258,7 +258,7 @@ export function VerdictTabs({ session, panel }: Props) {
           </p>
         </div>
       </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="workspace-stack grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {TANK_SHARKS.map((sh) => {
           const e = evalOf(panel, r.idea_id, sh.id);
           return e ? <VerdictCard key={sh.id} e={e} splits={splits} /> : null;

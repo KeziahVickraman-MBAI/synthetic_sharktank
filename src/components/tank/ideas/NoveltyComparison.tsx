@@ -23,7 +23,7 @@ export default function NoveltyComparison({ session, onSelect }: { session: Tank
       <h2 id="novelty-comparison-title" className="text-lg font-semibold text-foam">Your ideas vs AI chat</h2>
       <p className="text-sm text-mist-hi">One measure: novelty. Further right means less like this run’s baseline AI answers.</p>
     </div>
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-8">
+    <div className="workspace-stack grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-8">
       <div className="min-w-0 space-y-5">
         {!session.novelty && <p role="status" className="text-sm text-mist">Novelty scores will appear when measurement finishes.</p>}
         {groups.map((group) => <div key={group.label} className="space-y-2">

@@ -238,7 +238,7 @@ export default function IdeasScreen() {
             onToggle={(id) => setHidden(toggleIndustry(hidden, id, ids))}
             onSelectAll={() => setHidden(selectAll())}
             onClearAll={() => setHidden(clearAll(ids))}
-            className="-mx-6 border-b border-line bg-abyss px-6 py-3 md:sticky md:top-[101px] md:z-20 lg:-mx-8 lg:px-8"
+            className="workspace-filter -mx-6 border-b border-line bg-abyss px-6 py-3 md:sticky md:top-[101px] md:z-20 lg:-mx-8 lg:px-8"
           />
           {visible.length > 0 ? (
             <div className={shufflingAll ? "pointer-events-none opacity-50" : undefined} aria-busy={shufflingAll}>

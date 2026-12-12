@@ -237,7 +237,7 @@ export default function IdeaGraph({ session, industries, selectedId, onSelect, o
   return (
     <>
       {/* ---------- 768px and wider: the graph ---------- */}
-      <div className="hidden md:block">
+      <div className="workspace-wide-only">
       {overflow && (
         <p className="mb-2 flex items-center gap-2 text-sm text-mist">
           <ArrowLeftRight className="size-4 shrink-0" aria-hidden />
@@ -306,7 +306,7 @@ export default function IdeaGraph({ session, industries, selectedId, onSelect, o
       </div>
 
       {/* ---------- narrower than 768px: a list grouped by industry ---------- */}
-      <div className="space-y-8 md:hidden">
+      <div className="workspace-phone-only space-y-8">
         {industries.map((industry) => (
           <section key={industry.id} aria-label={industry.name} className="space-y-2" style={industryStyle(session, industry.id)}>
             <IndustryHead industry={industry} onShuffleIdeas={onShuffleIdeas} onRemove={onRemove} canRemove={canRemove} shuffling={shuffling === industry.id} working={working} />

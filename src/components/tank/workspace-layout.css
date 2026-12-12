@@ -1,0 +1,92 @@
+/* Respond to the workspace, not just the browser: Phone remains a coherent
+   single-column view on a laptop. Narrow devices always get safe touch layouts. */
+.tank-workspace {
+  container: workspace / inline-size;
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  flex: 1;
+}
+.tank-workspace[data-layout="laptop"] { max-width: 1280px; }
+.tank-workspace[data-layout="phone"] { max-width: 520px; }
+.workspace-layout-choice { flex-shrink: 0; }
+.workspace-layout-choice select {
+  min-height: 44px;
+  max-width: 140px;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.5rem;
+  background: var(--color-navy);
+  color: var(--color-foam);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.workspace-phone-only { display: none; }
+.workspace-wide-only { display: block; }
+.workspace-status { display: flex; }
+.workspace-topbar { flex-wrap: wrap; }
+.workspace-studio { display: grid; grid-template-columns: minmax(0, 1fr) 320px; }
+.workspace-studio > nav { grid-column: 1 / -1; grid-row: 1; }
+.workspace-studio > .workspace-viewer { grid-column: 1; grid-row: 2; }
+.workspace-studio > #model-tools { grid-column: 2; grid-row: 2; }
+.workspace-studio-list { display: none; }
+.workspace-studio-picker { display: block; }
+.workspace-viewer-canvas { height: 460px; }
+
+@container workspace (min-width: 1380px) {
+  .workspace-studio { grid-template-columns: 180px minmax(0, 1fr) 330px; }
+  .workspace-studio > nav { grid-column: 1; grid-row: 1; }
+  .workspace-studio > .workspace-viewer { grid-column: 2; grid-row: 1; }
+  .workspace-studio > #model-tools { grid-column: 3; grid-row: 1; }
+  .workspace-studio-list { display: block; }
+  .workspace-studio-picker { display: none; }
+}
+
+@container workspace (max-width: 1023px) {
+  .workspace-status { display: none; }
+}
+
+@container workspace (max-width: 767px) {
+  .workspace-wide-only, .workspace-status { display: none; }
+  .workspace-phone-only { display: block; }
+  .workspace-topbar { padding: 0.5rem 1rem 0; gap: 0.5rem; flex-wrap: nowrap; }
+  .workspace-brand { font-size: 0.8125rem; line-height: 1.25; }
+  .workspace-topbar > a { gap: 0.5rem; min-width: 0; }
+  .workspace-topbar > a > svg { flex-shrink: 0; }
+  .workspace-stage-menu { margin-inline: 1rem; }
+  .tank-workspace .workspace-main { padding: 1.25rem 1rem 1.5rem; }
+  .workspace-heading { flex-direction: column; align-items: stretch; }
+  .workspace-heading h1 { font-size: 1.5rem; line-height: 1.25; }
+  .workspace-stack { grid-template-columns: minmax(0, 1fr); }
+  .workspace-fields { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+  .workspace-fields dd { margin-bottom: 0.75rem; }
+  .workspace-studio { grid-template-columns: minmax(0, 1fr); }
+  .workspace-studio > nav,
+  .workspace-studio > .workspace-viewer,
+  .workspace-studio > #model-tools { grid-column: auto; grid-row: auto; }
+  .workspace-studio-list { display: none; }
+  .workspace-studio-picker { display: block; }
+  .workspace-viewer-canvas { height: 340px; }
+  .workspace-filter { position: static; margin-inline: -1rem; padding-inline: 1rem; }
+  .workspace-next { margin-inline: -1rem; padding: 0.75rem 1rem; flex-direction: column; align-items: stretch; }
+  .workspace-next > a { width: 100%; justify-content: center; }
+  .workspace-next > p { font-size: 0.8125rem; }
+  .workspace-chart-hint { display: block; }
+  .workspace-main input, .workspace-main textarea, .workspace-main select { font-size: 16px; }
+}
+
+html[data-workspace-layout="phone"] [data-slot="dialog-content"] { max-width: min(520px, calc(100vw - 2rem)); }
+html[data-workspace-layout="phone"] .workspace-idea-panel {
+  left: 50%; right: auto; translate: -50% 0;
+  width: min(520px, 100%); max-width: min(520px, 100%);
+}
+html[data-workspace-layout="phone"] [data-slot="dialog-content"] :is(input, textarea, select) { font-size: 16px; }
+@media (max-width: 767px) {
+  html.tank [data-slot="dialog-content"] :is(input, textarea, select) { font-size: 16px; }
+}
+
+@media print {
+  .tank-workspace, .tank-workspace[data-layout] { max-width: none; container-type: normal; }
+  .workspace-layout-choice { display: none; }
+}

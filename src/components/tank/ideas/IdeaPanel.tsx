@@ -48,7 +48,7 @@ export default function IdeaPanel({ session, idea, onClose, onKeep, onAugment, k
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="top-0 right-0 left-auto h-dvh max-h-none w-full max-w-md translate-x-0 translate-y-0 rounded-none border-y-0 border-r-0 sm:p-6">
+      <DialogContent className="workspace-idea-panel top-0 right-0 left-auto h-dvh max-h-none w-full max-w-md translate-x-0 translate-y-0 rounded-none border-y-0 border-r-0 sm:p-6">
         <p className="dt-label">{obvious ? "Baseline answer" : (industry?.name ?? "Idea")}</p>
         <div className="mt-3 flex items-start gap-4">
           <IdeaThumb idea={idea} size={72} className={idea.shortlisted ? undefined : "[&_.dt-sonar-ring]:hidden"} />

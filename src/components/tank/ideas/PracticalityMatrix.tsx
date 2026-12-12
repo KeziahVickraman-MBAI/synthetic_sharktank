@@ -11,7 +11,7 @@ export default function PracticalityMatrix({ session, onSelect }: { session: Tan
   return <section aria-labelledby={`${marker}-title`} className="space-y-4 rounded-xl border border-line bg-navy p-4 sm:p-6 print:break-inside-avoid">
     <header><h2 id={`${marker}-title`} className="text-xl font-semibold">Novelty × practicality</h2><p className="mt-1 text-sm text-mist">Across: further from “What any AI suggests”. Up: easier to deliver within your brief. All ideas stay visible here.</p></header>
     <p className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-mist"><span>● Blue: your ideas</span><span>● Grey: What any AI suggests</span><span>○ AI estimate → ● Shark score</span></p>
-    <p className="text-xs text-mist sm:hidden">Swipe the chart to see both sides, or read the positions below.</p>
+    <p className="workspace-chart-hint text-xs text-mist sm:hidden">Swipe the chart to see both sides, or read the positions below.</p>
     <div className="overflow-x-auto print:overflow-visible"><svg viewBox="0 0 720 455" role="img" aria-labelledby={`${marker}-title ${marker}-desc`} className="w-full min-w-[600px] print:min-w-0">
       <desc id={`${marker}-desc`}>Novelty and practicality from 0 to 100. Boundaries at 50 are navigation guides, not validated pass marks. An arrow shows the change from the AI estimate to the Shark score. Every value is also listed below.</desc>
       <defs><marker id={`${marker}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#2458d9" /></marker></defs>
@@ -28,7 +28,7 @@ export default function PracticalityMatrix({ session, onSelect }: { session: Tan
     </svg></div>
     <p className="text-xs text-mist">AI estimates consider budget, size and build limits. Shark score = average viability and feasibility × 10. The 50-point boundaries are guides, not proof an idea should be built or discarded.{session.mode === "demo" && " Sample mode: estimates and Shark verdicts are scripted."}</p>
     <h3 className="text-sm font-semibold">All ideas and positions</h3>
-    <ul className="grid gap-x-6 text-sm sm:grid-cols-2">{rows.map(r => <li key={r.idea.id} className="border-t border-line py-2">
+    <ul className="workspace-stack grid gap-x-6 text-sm sm:grid-cols-2">{rows.map(r => <li key={r.idea.id} className="border-t border-line py-2">
       {onSelect ? <button className="min-h-11 text-left font-semibold text-cyan underline underline-offset-4" onClick={() => onSelect(r.idea)}>{r.idea.name}</button> : <strong>{r.idea.name}</strong>}
       <p className="text-mist-hi">{r.idea.set === "baseline" ? "What any AI suggests · " : ""}Novelty {r.novelty ?? "pending"} · {r.label}: {r.practicality === null ? "pending" : `${r.practicality}/100`}{r.box ? ` · ${r.box}` : ""}</p>
       {r.shark !== null && r.estimate && <p className="text-mist">AI estimate {r.estimate.score} → Shark score {r.shark} ({r.shark - r.estimate.score >= 0 ? "+" : ""}{r.shark - r.estimate.score} points).</p>}

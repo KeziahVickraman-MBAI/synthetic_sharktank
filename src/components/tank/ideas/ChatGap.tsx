@@ -48,7 +48,7 @@ export default function ChatGap({ vs, plainInBaseline }: { vs: ChatComparison; p
           {plainInBaseline > 0 ? ` The baseline on the chart includes ${plainInBaseline} answers a plain chat gave to your brief.` : ""}
         </p>
       </div>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="workspace-stack grid gap-5 sm:grid-cols-2">
         {gap != null && (
           <Row
             title="Distance to the nearest chat answer"

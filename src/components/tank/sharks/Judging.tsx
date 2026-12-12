@@ -249,7 +249,7 @@ export default function Judging({
         })}
       </div>
 
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="workspace-stack grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {TANK_SHARKS.map((sh) => {
           const ready = done.includes(sh.id);
           return (

@@ -35,7 +35,7 @@ export default function IdeaCards({ session, industries, onSelect, onKeep, isKee
             </div>
           </details>
         </div>
-        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="workspace-stack grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {industryIdeas(session, industry.id).map((idea) => <li key={idea.id} className={`flex flex-col rounded-xl border bg-navy p-5 ${idea.shortlisted ? "border-cyan" : "border-line"}`}>
             <div className="flex items-center gap-3">
               <IdeaThumb idea={idea} size={48} className="shrink-0 [&_.dt-sonar-ring]:hidden" />
