@@ -10,6 +10,7 @@ import { AskOutput, SAMPLE_ANSWERS, defaultQuestion, plainBaseline } from "./ask
 import { EXAMPLE_INDUSTRY_IDS, IDEAS_PER_INDUSTRY, INDUSTRIES, INDUSTRIES_MAX, INDUSTRIES_SHOWN, industryById, industryIn, type Industry } from "../../../config/tank/industries";
 import { briefText, playText } from "./brief";
 import { EXAMPLE_AUGMENTS, EXAMPLE_BY_INDUSTRY } from "./demo/example";
+import { moonshots } from "./practicality";
 import { UserError } from "./errors";
 import { lockReason } from "./flow";
 import { PlatformDraftOutput } from "./generate";
@@ -45,11 +46,11 @@ export function seededRng(seed: string): Rng {
 
 /** An idea something else still depends on is never shuffled away. */
 export const isHeld = (s: TankSession, idea: Idea) =>
-  idea.shortlisted || !!s.panel?.option_ids.includes(idea.id) || s.panel?.control_id === idea.id || s.winner?.idea_id === idea.id || s.winner?.baseline_id === idea.id;
+  moonshots(s).some(r => r.idea.id === idea.id) || idea.shortlisted || !!s.panel?.option_ids.includes(idea.id) || s.panel?.control_id === idea.id || s.winner?.idea_id === idea.id || s.winner?.baseline_id === idea.id;
 
 /** The areas on screen now, as deck entries. */
 export const industryOf = (s: Pick<TankSession, "custom_industries">, id: string | null | undefined): Industry | null => industryIn(s.custom_industries, id);
-export const shownIndustries = (s: TankSession): Industry[] => (s.industries ?? []).map((id) => industryOf(s, id)).filter((x): x is Industry => !!x);
+export const shownIndustries = (s: TankSession): Industry[] => [...new Set([...(s.industries ?? []), ...moonshots(s).flatMap(r => r.idea.industry ? [r.idea.industry] : [])])].map((id) => industryOf(s, id)).filter((x): x is Industry => !!x);
 
 // ---------- which industries ----------
 
@@ -478,7 +479,6 @@ function removeIdeas(s: TankSession, gone: readonly Idea[], why: ArchivedIdea["w
   if (!gone.length) return;
   s.ideas = s.ideas.filter((x) => !gone.includes(x));
   if (s.novelty) for (const x of gone) delete s.novelty.points[x.id];
-  if (s.shelf) for (const x of gone) delete s.shelf.points[x.id];
   const copies = gone.map((idea) => ({ idea: { ...idea, model3d: null, shortlisted: false }, removed_at: at, why }));
   s.ideas_archive = [...(s.ideas_archive ?? []).filter((a) => !gone.some((x) => x.id === a.idea.id)), ...copies].slice(-ARCHIVE_MAX);
 }
@@ -650,7 +650,6 @@ export function applyAugment(s: TankSession, a: { ideaId: string; instruction: s
   Object.assign(idea, next, { industry: idea.industry ?? null, earlier: [...(idea.earlier ?? []), was], shortlisted: idea.shortlisted, planted: idea.planted, seed: idea.seed, pruned: idea.pruned, parents: idea.parents, card: idea.card, model3d: null });
   delete idea.open_model; // only sessions saved with the old shared "open" lane had it
   if (s.novelty) delete s.novelty.points[idea.id];
-  if (s.shelf) delete s.shelf.points[idea.id];
   s.prompt_versions_used[PROMPT_AUGMENT] = a.prompt_version;
   s.events.push({
     at,
@@ -719,7 +718,6 @@ export function applyRevertIdea(s: TankSession, a: { ideaId: string; replacedAt:
   Object.assign(idea, { name: v.name, pitch: v.pitch, description: v.description, materials: v.materials, dimensions: v.dimensions, form: v.form, analogy: v.analogy, provider: v.provider, model: v.model, instruction: v.instruction, change: null, driver: "human", model3d: null });
   idea.earlier = [...earlier.filter((_, i) => i !== k), leaving];
   if (s.novelty) delete s.novelty.points[idea.id];
-  if (s.shelf) delete s.shelf.points[idea.id];
   s.events.push({ at, type: "idea_reverted", detail: { id: idea.id, industry: idea.industry ? named(s, idea.industry) : null, from: leaving.name, to: idea.name } });
   return idea;
 }

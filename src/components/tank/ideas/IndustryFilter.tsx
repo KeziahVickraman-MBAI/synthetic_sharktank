@@ -10,10 +10,12 @@ import { Button } from "@/components/ui/button";
 import { IndustryIcon } from "./icons";
 import { industryStyle } from "./industryColor";
 
-export default function IndustryFilter({ industries, board, hidden, onToggle, onSelectAll, onClearAll, className }: { industries: Industry[]; /** The board order the colours come from. */ board: { industries?: string[] | null }; hidden: readonly string[]; onToggle: (id: string) => void; onSelectAll: () => void; onClearAll: () => void; className?: string }) {
+export default function IndustryFilter({ industries, board, hidden, onToggle, onSelectAll, onClearAll, className, protectedIds = [] }: { industries: Industry[]; /** The board order the colours come from. */ board: { industries?: string[] | null }; hidden: readonly string[]; protectedIds?: readonly string[]; onToggle: (id: string) => void; onSelectAll: () => void; onClearAll: () => void; className?: string }) {
   const shown = industries.length - industries.filter((x) => hidden.includes(x.id)).length;
   return (
-    <div role="group" aria-labelledby="industries-shown" className={cn("space-y-2", className)}>
+    <details className={cn("space-y-2", className)}><summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">Industries ({industries.length})</summary>
+      <p className="text-xs text-mist">Filter the map. Moonshot directions always stay visible; the matrix lists every idea.</p>
+      <div role="group" aria-labelledby="industries-shown">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2 id="industries-shown" className="text-[15px] font-semibold text-foam">
           Industries shown
@@ -25,8 +27,8 @@ export default function IndustryFilter({ industries, board, hidden, onToggle, on
           <Button size="sm" variant="ghost" className="min-h-11" onClick={onSelectAll} disabled={shown === industries.length}>
             Select all
           </Button>
-          <Button size="sm" variant="ghost" className="min-h-11" onClick={onClearAll} disabled={shown === 0}>
-            Clear all
+          <Button size="sm" variant="ghost" className="min-h-11" onClick={onClearAll} disabled={shown === protectedIds.length}>
+            Hide optional industries
           </Button>
         </span>
       </div>
@@ -38,8 +40,9 @@ export default function IndustryFilter({ industries, board, hidden, onToggle, on
               <button
                 type="button"
                 aria-pressed={on}
+                disabled={protectedIds.includes(industry.id)}
                 onClick={() => onToggle(industry.id)}
-                title={on ? `Hide ${industry.name} from the map` : `Show ${industry.name} on the map`}
+                title={protectedIds.includes(industry.id) ? "This direction contains a moonshot and stays visible" : on ? `Hide ${industry.name} from the map` : `Show ${industry.name} on the map`}
                 className={cn(
                   "inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors duration-200 ease-out motion-reduce:transition-none",
                   on ? "border-foam bg-[var(--ind-soft)] text-foam hover:bg-ocean" : "border-dashed border-line-strong bg-navy text-mist hover:bg-ocean hover:text-foam",
@@ -50,12 +53,12 @@ export default function IndustryFilter({ industries, board, hidden, onToggle, on
                   {on && <Check className="size-3" strokeWidth={3} />}
                 </span>
                 <IndustryIcon name={industry.icon} className={cn("size-4 shrink-0", on && "text-[var(--ind)]")} />
-                {industry.name}
+                {industry.name}{protectedIds.includes(industry.id) && <span className="text-xs font-normal">· Moonshot</span>}
               </button>
             </li>
           );
         })}
       </ul>
-    </div>
+    </div></details>
   );
 }

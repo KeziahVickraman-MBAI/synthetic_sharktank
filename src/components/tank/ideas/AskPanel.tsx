@@ -1,10 +1,7 @@
 "use client";
-// Beside the shelf chart: "Try a direct AI chat". Type a question the way you would in a chat window,
-// pick Claude, GPT, GLM or Kimi, and the answers land on the chart as purple diamonds, measured
-// exactly like the board's ideas (src/lib/tank/askServer.ts).
+// Direct AI chat compares Claude or GPT answers against the same novelty baseline.
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
-import { shelfProduct } from "../../../../config/tank/shelf";
 import { MAX_QUESTION, baselineKey, defaultQuestion } from "@/lib/tank/ask";
 import {
   ASK_MODELS,
@@ -16,16 +13,13 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { useTank } from "../TankProvider";
-import { checkedOn } from "./ShelfCheck";
 
 export const ASK_COLOR = "#7c3aed";
 
 export default function AskPanel({
   session,
-  boxOf,
 }: {
   session: TankSession;
-  boxOf?: (x: number, y: number) => string; // the two-axis chart passes its box names
 }) {
   const { status, call, busy } = useTank();
   const demo = session.mode === "demo";
@@ -66,14 +60,14 @@ export default function AskPanel({
           Try a direct AI chat
         </h3>
         <p className="mt-2 text-sm leading-5 text-mist-hi">
-          Choose a model and ask. Its answers appear as purple diamonds.
+          Choose a model and ask. Compare its answers and novelty with your ideas.
         </p>
       </div>
 
       <div
         role="radiogroup"
         aria-label="Which model to ask"
-        className="grid grid-cols-4 gap-2"
+        className="grid grid-cols-2 gap-2"
       >
         {ASK_MODELS.map((m) => {
           const st = states.find((s) => s.id === m);
@@ -133,7 +127,7 @@ export default function AskPanel({
           disabled={asking || question.trim().length < 5 || !usable(model)}
           onClick={ask}
         >
-          {asking ? `Asking ${askModelLabel(model)}…` : "Ask and plot"}
+          {asking ? `Asking ${askModelLabel(model)}…` : "Ask and compare"}
         </Button>
       </div>
       {demo && (
@@ -175,14 +169,12 @@ export default function AskPanel({
                     <li
                       key={k}
                       className="flex justify-between gap-2"
-                      title={`${i.pitch}${i.nearest ? ` Closest product: ${shelfProduct(i.nearest)?.name ?? i.nearest}.` : ""}`}
+                      title={i.pitch}
                     >
                       <span className="text-mist-hi">{i.name}</span>
-                      {i.x != null && i.y != null ? (
+                      {i.x != null ? (
                         <span className="shrink-0 text-xs text-mist">
-                          <span className="dt-num">{i.x}</span>,{" "}
-                          <span className="dt-num">{i.y}</span>
-                          {boxOf ? ` · ${boxOf(i.x, i.y)}` : ""}
+                          Novelty <span className="dt-num">{i.x}</span>
                         </span>
                       ) : (
                         <span className="shrink-0 text-xs text-mist">
@@ -196,7 +188,7 @@ export default function AskPanel({
                 {r.measured_on && (
                   <p className="text-xs text-mist">
                     Positions copied from the measurement of{" "}
-                    {checkedOn(r.measured_on)}; the embedding engine is not
+                    {r.measured_on}; the embedding engine is not
                     running.
                   </p>
                 )}

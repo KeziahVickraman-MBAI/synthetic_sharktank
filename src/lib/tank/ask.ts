@@ -1,8 +1,7 @@
 // Ideas page, "Ask an AI yourself": the pure part. The owner types a plain question, one model
-// (Claude, GPT, GLM or Kimi) answers with a few product ideas, and each answer is placed on the same
-// two axes as the board's ideas:
-//   across  the novelty index against THIS session's "what any AI suggests" ideas (novelty.ts)
-//   up      the shelf index against the hand-checked products (shelf.ts)
+// (Claude or GPT) answers with a few product ideas. Each uses the same novelty baseline
+// as the board: this session’s "what any AI suggests" answers (novelty.ts).
+// Product references are separate from scoring.
 // The model calls and the embedding are in askServer.ts. The answers never join the idea board.
 import { z } from "zod";
 import {
@@ -189,9 +188,9 @@ export const sampleFields = (name: string) =>
  */
 export const SAMPLE_MEASURED_ON = "2026-12-12";
 export const SAMPLE_BASELINE_KEY = "024650111d62d7c9,155df9a4a9b68380,95a4a740a68ee958,e1bb1fd8387c7575";
-export const SAMPLE_POINTS: Record<string, { x: number; y: number; nearest: string; engine: string }> = {
-  "Family Voice Recorder": { x: 25, y: 28, nearest: "plaud-notepin", engine: "bge-small-en-v1.5" },
-  "Smart Family Hub Display": { x: 58, y: 37, nearest: "echo-show-15", engine: "bge-small-en-v1.5" },
-  "AI Reminder Speaker": { x: 38, y: 52, nearest: "limitless-pendant", engine: "bge-small-en-v1.5" },
-  "AI Note Pendant": { x: 44, y: 28, nearest: "limitless-pendant", engine: "bge-small-en-v1.5" },
+export const SAMPLE_POINTS: Record<string, { x: number; engine: string }> = {
+  "Family Voice Recorder": { x: 25, engine: "bge-small-en-v1.5" },
+  "Smart Family Hub Display": { x: 58, engine: "bge-small-en-v1.5" },
+  "AI Reminder Speaker": { x: 38, engine: "bge-small-en-v1.5" },
+  "AI Note Pendant": { x: 44, engine: "bge-small-en-v1.5" },
 };

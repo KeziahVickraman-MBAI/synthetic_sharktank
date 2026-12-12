@@ -1,10 +1,9 @@
-// Ideas page, "Ask an AI yourself": POST { id, model, question } asks one model (Claude, GPT, GLM or
-// Kimi) the plain question, places its answers on the shelf chart, and returns the updated session.
+// Direct chat: Claude or GPT, measured against the same novelty baseline as the ideas.
 import type { NextRequest } from "next/server";
 import { tankHandle, UserError } from "@/lib/tank/api";
 import { runAsk } from "@/lib/tank/askServer";
 
-export const maxDuration = 300; // one answer, one description, one embedding
+export const maxDuration = 300; // one answer, followed by novelty measurement
 
 export async function POST(req: NextRequest) {
   return tankHandle(async () => {

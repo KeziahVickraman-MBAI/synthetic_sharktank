@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-12: Fewer decisions, practicality matrix and save-the-plan flow
+
+- **Baseline:** `042126e`. **Input:** fresh example run, optional follow-up questions skipped, first dealt what-if selected; Doc Slip, Switchyard, Inklight and Talkspan kept. Example still opens at Brief.
+- **Changes:** removed shelf-distance scoring, its API, normalisation prompt and chart. Product references now appear separately with Evidence/Assumption labels and source links. Added novelty × practicality, one short batch estimate call, labelled AI estimates and later Shark positions with movement arrows. All baseline ideas remain grey references; a plain-text list contains every position. Moonshots survive filtering and shuffling and remain in “Worth showcasing”, including unkept ideas.
+- **Flow:** “Generate my ideas” starts generation directly; custom industries and model settings live behind “Change industries”. Ideas asks for up to four choices. Design review is optional; the two paths are “Review this design” and “Skip to Sharks”. Mobile has a six-stage menu. After crowning, “Save the plan” leads to the primary PDF action; research/developer exports are collapsed. Direct AI chat offers **Claude and GPT only**, enforced by the server.
+- **Click count, homepage to first ideas:** **7 before → 6 after** on the shortest example path. Before: See an example run (1), Skip follow-up questions and build brief (2), Continue to Explore (3), Deal what-if cards (4), pick a card (5), Continue to Ideas (6), Show ideas (7). After: the first five are unchanged; Generate my ideas (6) opens Ideas and starts generation automatically. This is a source trace, not an observed browser click count. Text entry, waiting, optional detail and scrolling are excluded.
+- **Sample movement (0–100 practicality):** Doc Slip **72 → 63 (−9)**; Switchyard **38 → 63 (+25)**; Inklight **35 → 47 (+12)**; Talkspan **44 → 67 (+23)**. The initial moonshots stay in the showcase even when Shark feedback lifts them into “Build this”. Each run logs `practicality_estimated` and `practicality_moved` with idea IDs and signed changes.
+- **Verified:** full HTTP sample journey from session creation through brief, what-if, 16 ideas, novelty, estimates, four kept ideas, Sharks and crowning. Both permitted chat models return four sample answers with novelty; GLM/Kimi requests return 400. Component rendering verifies the matrix without any product-score state, accessible positions, arrows, grey baseline points, missing estimates, invalidated estimates and preserved moonshots. Printable report renders all five sections without undefined/NaN values; its CSS is in the production bundle. TypeScript, lint, production build and tests pass (261 passed, 5 existing skips). The build retains two pre-existing Claude CLI filesystem-tracing warnings.
+- **Not completed:** desktop and 390px browser walkthroughs/screenshots, observed click counts, and actual PDF generation/pagination inspection. Both browser and native Chrome access failed (“browser access host is unavailable”, “native pipe startup failed”); a retry returned no browsers/apps. No substitute images are presented as screenshots, and PDF cleanliness is not claimed from markup alone.
+- **Evidence:** [sample measurements](measurements/2026-12-12-cleanup.json), [matrix regression tests](../tests/tank-practicality.cjs). No new stage screenshots could be captured this round.
+
+
 ## 2026-12-12: "Resources and model training" section on the landing page
 - Version: app only; no prompt changed
 - Tester: Keziah, with Claude Code

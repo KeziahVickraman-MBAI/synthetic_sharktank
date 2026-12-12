@@ -4,6 +4,7 @@
 // in plain code (panel.ts), then one call for the recommendation paragraph. The slow calls happen outside mutateTank;
 // the result is applied inside it.
 import "server-only";
+import { matrixMovement } from "./practicality";
 import { TANK_SHARKS } from "../../../config/tank/sharks";
 import { frameworksText } from "../../../config/tank/frameworks";
 import { UserError } from "./errors";
@@ -241,6 +242,7 @@ async function judge(id: string, opts: PanelRunOptions): Promise<TankSession> {
     return await mutateTank(id, (t) => {
       const replaced = !!t.panel;
       t.panel = panel;
+      logTankEvent(t, "practicality_moved", { scale: "0–100", formula: "(viability + feasibility) / 2 × 10", ideas: matrixMovement(t) });
       // A new panel means the earlier choice was made against verdicts that no longer exist.
       const cleared = !!t.winner;
       t.winner = null;

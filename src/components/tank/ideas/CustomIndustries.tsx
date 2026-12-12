@@ -14,7 +14,7 @@ interface Row {
 }
 const EMPTY: Row = { name: "", description: "" };
 
-export default function CustomIndustries({ onSubmit, busy, disabled, replacing, className }: { onSubmit: (rows: Row[]) => void; busy: boolean; disabled: boolean; replacing: boolean; className?: string }) {
+export default function CustomIndustries({ onSubmit, busy, disabled, replacing, className, saving = false }: { onSubmit: (rows: Row[]) => void; busy: boolean; disabled: boolean; replacing: boolean; className?: string; saving?: boolean }) {
   const [rows, setRows] = useState<Row[]>([{ ...EMPTY }]);
   const set = (k: number, patch: Partial<Row>) => setRows((r) => r.map((x, i) => (i === k ? { ...x, ...patch } : x)));
   const filled = rows.filter((r) => r.name.trim());
@@ -59,7 +59,7 @@ export default function CustomIndustries({ onSubmit, busy, disabled, replacing, 
           )}
           <Button type="submit" variant="secondary" disabled={!filled.length}>
             {busy ? <Ping /> : <Sparkles aria-hidden />}
-            {busy ? "Making ideas" : `Use ${filled.length > 1 ? "these industries" : "this industry"}`}
+            {busy ? (saving ? "Saving choices" : "Making ideas") : `Use ${filled.length > 1 ? "these industries" : "this industry"}`}
           </Button>
         </div>
       </fieldset>

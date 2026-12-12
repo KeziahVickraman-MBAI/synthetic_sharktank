@@ -18,10 +18,12 @@ import { Panel } from "@/components/ui/panel";
 import { Ping, Sonar } from "@/components/ui/sonar";
 import OwnRule from "./OwnRule";
 import RuleCard, { StaticRuleCard } from "./RuleCard";
+import CustomIndustries from "../ideas/CustomIndustries";
+import { OpenComparePanel } from "../OpenModelPicker";
 import WildCard, { StaticPersonaCard } from "./WildCard";
 
 export default function PlayScreen() {
-  const { session, call, act, busy } = useTank();
+  const { session, status, call, act, busy } = useTank();
   const router = useRouter();
   const [branching, setBranching] = useState(false);
   const [changeChoice, setChangeChoice] = useState(false);
@@ -170,7 +172,16 @@ export default function PlayScreen() {
           </div>
         </details>
 
-        {(hand.length > 0 || chosen) && <StageNext from="play" />}
+        <details className="border-t border-line pt-3">
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">Change industries</summary>
+          <div className="space-y-5 py-4">
+            <p className="text-sm text-mist">{session.generation_industries?.length ? `Chosen: ${session.generation_industries.map(i => i.name).join(", ")}` : "Four industries will be suggested from your brief."}</p>
+            <CustomIndustries saving onSubmit={industries => run(() => act("generation_settings", { industries }))} busy={busy("generation_settings")} disabled={false} replacing={false} />
+            {!!session.generation_industries?.length && <Button variant="ghost" onClick={() => run(() => act("generation_settings", { industries: [] }))}>Use suggested industries</Button>}
+            <details><summary className="min-h-11 cursor-pointer py-2 text-sm">Model settings</summary><p className="my-3 text-sm text-mist">{session.mode === "demo" ? "Sample run: scripted answers, no model calls." : `${status?.live_count ?? 0} of 3 generation models connected. Available models are used automatically.`}</p><OpenComparePanel result={session.open_compare ?? null} onRun={() => run(() => call("ideas", { action: "compare_open" }))} running={busy("ideas:compare_open")} error={null} /></details>
+          </div>
+        </details>
+        {(hand.length > 0 || chosen) && <StageNext from="play" label="Generate my ideas" note="Your what-if will guide the ideas. Generation starts when you continue." />}
       </div>
     </MotionConfig>
   );

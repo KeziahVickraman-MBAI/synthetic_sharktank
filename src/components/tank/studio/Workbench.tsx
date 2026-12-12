@@ -262,11 +262,11 @@ export default function Workbench({
     <div id="model-tools" className="min-w-0 scroll-mt-28 lg:col-start-3 lg:row-start-1">
       {dims}
       <section aria-labelledby="design-review-title" className="rounded-xl border border-line bg-navy p-4">
-        <h2 id="design-review-title" className="font-semibold text-foam">Score and improve your design</h2>
+        <h2 id="design-review-title" className="font-semibold text-foam">AI design review</h2>
       <Tabs className="mt-3" value={tab} onValueChange={(v) => onTab(v as WorkbenchTab)}>
         <TabsList aria-label="About this model" className="gap-0">
           <TabsTrigger value="scores" className="px-3 text-sm">
-            Scores
+            Review
           </TabsTrigger>
           <TabsTrigger value="parts" className="px-3 text-sm">
             Parts

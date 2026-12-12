@@ -9,11 +9,12 @@ require.extensions['.ts'] = (module, filename) => module._compile(ts.transpileMo
 const { AskOutput, SAMPLE_ANSWERS, SAMPLE_POINTS, baselineKey, defaultQuestion, noveltyAgainst, plottedRuns } = require('../src/lib/tank/ask.ts');
 const { EXAMPLE_ANSWERS } = require('../config/tank/questions.ts');
 const { ASK_MODELS, isAskModel, isProviderId, SHELF_FIELDS } = require('../src/lib/tank/types.ts');
-const { SHELF } = require('../config/tank/shelf.ts');
 
 test('GPT can be asked, but is not an idea lane', () => {
-  assert.deepEqual([...ASK_MODELS], ['claude', 'gpt', 'glm', 'kimi']);
+  assert.deepEqual([...ASK_MODELS], ['claude', 'gpt']);
   assert.ok(isAskModel('gpt'));
+  assert.ok(!isAskModel('glm'));
+  assert.ok(!isAskModel('kimi'));
   assert.ok(!isProviderId('gpt'));
   assert.ok(!isAskModel('gemini'));
 });
@@ -40,13 +41,11 @@ test('a reply must hold at least one idea with every field', () => {
   assert.ok(AskOutput.safeParse({ ideas: [{ name: 'x', pitch: 'y', description: 'z', form: 'w' }] }).success);
 });
 
-test('sample answers: six shelf fields each, a dated position each, nearest product on the shelf, and mostly on the obvious side', () => {
-  const ids = new Set(SHELF.map((p) => p.id));
+test('sample answers retain descriptive fields and baseline novelty positions', () => {
   for (const a of SAMPLE_ANSWERS) {
     for (const f of SHELF_FIELDS) assert.ok(a.fields[f], `${a.name} has no ${f}`);
     const p = SAMPLE_POINTS[a.name];
     assert.ok(p, `${a.name} has no sample position`);
-    assert.ok(ids.has(p.nearest), `${a.name}: ${p.nearest} is not on the shelf`);
   }
   const meanX = SAMPLE_ANSWERS.reduce((t, a) => t + SAMPLE_POINTS[a.name].x, 0) / SAMPLE_ANSWERS.length;
   assert.ok(meanX < 50, `plain answers should sit on the obvious side on average (got ${meanX})`);

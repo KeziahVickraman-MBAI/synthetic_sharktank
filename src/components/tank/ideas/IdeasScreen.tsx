@@ -7,11 +7,11 @@
 // industry, changes the shortlist or sends anything to the server.
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUp, Sparkles, EyeOff, Lightbulb, Plus, Settings2, Shuffle, Star } from "lucide-react";
+import { ArrowUp, Sparkles, EyeOff, Lightbulb, Plus, Shuffle, Star } from "lucide-react";
 import { INDUSTRIES_MAX, type Industry } from "../../../../config/tank/industries";
 import { MAX_SHORTLIST } from "@/lib/tank/actions";
 import { lockReason } from "@/lib/tank/flow";
-import { plainChatFresh, removalEffect, shownIndustries, spreadLine } from "@/lib/tank/ideaBoard";
+import { removalEffect, shownIndustries, spreadLine } from "@/lib/tank/ideaBoard";
 import { clearAll, hiddenKey, normaliseHidden, parseHidden, selectAll, selectedKey, serialiseHidden, toggleIndustry, validSelectedId, visibleIndustries } from "@/lib/tank/industryFilter";
 import { shortlist, type Idea } from "@/lib/tank/types";
 import { StageHeader, StageNext } from "@/components/tank/StageHeader";
@@ -21,26 +21,25 @@ import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { Ping } from "@/components/ui/sonar";
 import ChoiceLog, { restoreKey, revertKey } from "./ChoiceLog";
-import CustomIndustries from "./CustomIndustries";
 import EarlierIdeas from "./EarlierIdeas";
-import { OpenComparePanel } from "@/components/tank/OpenModelPicker";
 import IdeaGraph from "./IdeaGraph";
 import IdeaCards from "./IdeaCards";
 import IdeaPanel from "./IdeaPanel";
 import { industryStyle } from "./industryColor";
 import IndustryFilter from "./IndustryFilter";
 import IdeasWait from "./IdeasWait";
-import ShelfChart, { ShelfSummary } from "./ShelfChart";
+import PracticalityMatrix from "./PracticalityMatrix";
+import AskPanel from "./AskPanel";
+import { estimateFor, moonshots } from "@/lib/tank/practicality";
 import { AddIndustryDialog, RemoveIndustryDialog } from "./IndustryDialogs";
 import { useStored } from "./useStored";
 
 export default function IdeasScreen() {
-  const { session, status, call, act, busy, busyKeys } = useTank();
+  const { session, call, act, busy, busyKeys } = useTank();
   // The idea open in the side panel survives a trip to another stage and back (sessionStorage).
   const [storedSelected, setSelectedId] = useStored("session", selectedKey(session.id));
   // The industries hidden from the map (localStorage). Hidden, not shown, so a new industry starts shown.
   const [storedHidden, setStoredHidden] = useStored("local", hiddenKey(session.id));
-  const [showModels, setShowModels] = useState(false);
   const [view, setView] = useState<"cards" | "map">("map");
   const [direction, setDirection] = useState("all");
   const comparisonRef = useRef<HTMLDetailsElement>(null);
@@ -63,7 +62,6 @@ export default function IdeasScreen() {
   const [panelError, setPanelError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<Industry | null>(null);
-  const [compareError, setCompareError] = useState<string | null>(null);
   const [choiceError, setChoiceError] = useState<string | null>(null);
 
   const industries = shownIndustries(session);
@@ -73,15 +71,6 @@ export default function IdeasScreen() {
   useEffect(() => {
     if (storedHidden !== null && storedHidden !== cleanHidden) setStoredHidden(cleanHidden);
   }, [storedHidden, cleanHidden, setStoredHidden]);
-  // Ask the plain chat question as soon as the page opens, so "Show ideas" does not wait for it. The
-  // reply is not put on screen (a late reply must never overwrite a newer board): the server keeps it.
-  const needsPlain = session.mode === "live" && !!session.brief && !session.industries?.length && !plainChatFresh(session);
-  const prepared = useRef(false);
-  useEffect(() => {
-    if (!needsPlain || prepared.current) return;
-    prepared.current = true;
-    void fetch("/api/tank/ideas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: session.id, action: "prepare" }) }).catch(() => {});
-  }, [needsPlain, session.id]);
   const [mapSection, setMapSection] = useState<HTMLElement | null>(null);
   const setHidden = (next: string[]) => {
     setStoredHidden(serialiseHidden(next));
@@ -104,14 +93,14 @@ export default function IdeasScreen() {
       </div>
     );
 
-  const visible = visibleIndustries(industries, hidden);
+  const moonshotIndustries = new Set(moonshots(session).map(r => r.idea.industry));
+  const visible = visibleIndustries(industries, hidden.filter(id => !moonshotIndustries.has(id)));
   const ids = industries.map((x) => x.id);
   // Sessions from before the industry board hold ideas with no industry: list them rather than hide them.
   const earlier = session.ideas.filter((i) => !i.industry);
   const kept = shortlist(session);
   const selectedId = validSelectedId(storedSelected, session.ideas);
   const selected = session.ideas.find((i) => i.id === selectedId) ?? null;
-  const live = session.mode === "live";
   const working = busyKeys.some((k) => k.startsWith("ideas:"));
   const shufflingAll = busy("ideas:shuffle_industries") || busy("ideas:custom") || busy("ideas:add");
   const shufflingOne = industries.find((x) => busy(`ideas:shuffle:${x.id}`))?.id ?? null;
@@ -126,39 +115,11 @@ export default function IdeasScreen() {
   };
   const start = () => run("ideas:start", { action: "start" }, setError);
   const shuffleIndustries = () => run("ideas:shuffle_industries", { action: "shuffle_industries" }, setError);
-  const useOwn = (rows: { name: string; description: string }[]) => run("ideas:custom", { action: "custom_industries", industries: rows }, setError);
   const addOne = (body: { name: string; description: string } | { catalogue: string }) => run("ideas:add", { action: "add_industry", ...body }, setError);
   const removeOne = (industry: Industry) => {
     setRemoving(null);
     return run(`ideas:remove:${industry.id}`, { action: "remove_industry", industry: industry.id }, setError);
   };
-  const compare = () => run("ideas:compare", { action: "compare_open" }, setCompareError);
-  // "Compare GLM and Kimi", behind "Model settings" so the map comes first.
-  const liveCount = status?.providers.filter((p) => p.live).length ?? 0;
-  const hfLive = !!status?.providers.some((p) => (p.id === "glm" || p.id === "kimi") && p.live);
-  const modelLine = (
-    <p className="text-sm text-mist">
-      {live ? `Live run · ${liveCount} of 3 models (Claude, GLM, Kimi) connected.` : "Sample run: scripted answers from Claude, GLM and Kimi, no model is called."}
-      {showModels ? "" : busy("ideas:compare") ? " Comparing GLM and Kimi; the result will be in Model settings." : session.open_compare ? " A comparison of GLM and Kimi is in Model settings." : ""}
-    </p>
-  );
-  const modelsButton = (
-    <Button variant="ghost" aria-expanded={showModels} aria-controls="model-settings" onClick={() => setShowModels((v) => !v)}>
-      <Settings2 aria-hidden />
-      {showModels ? "Hide model settings" : "Model settings"}
-    </Button>
-  );
-  const modelSettings = showModels && (
-    <section id="model-settings" aria-label="Model settings" className="space-y-4 rounded-xl border border-line bg-navy p-5">
-      <OpenComparePanel
-        result={session.open_compare ?? null}
-        onRun={compare}
-        running={busy("ideas:compare")}
-        error={compareError}
-        unavailable={live && status && !hfLive ? "Neither GLM nor Kimi is connected. Add HF_TOKEN to .env.local and restart." : null}
-      />
-    </section>
-  );
   const shuffleIdeas = (industry: Industry) => run(`ideas:shuffle:${industry.id}`, { action: "shuffle_ideas", industry: industry.id }, setError);
   const augment = (idea: Idea, instruction: string) => run(`ideas:augment:${idea.id}`, { action: "augment", ideaId: idea.id, instruction }, setPanelError);
   // A kept idea's 3D model starts building straight away, so the Prototype has it ready and the
@@ -195,43 +156,13 @@ export default function IdeasScreen() {
   };
   const revert = (ideaId: string, replacedAt: string) => run(revertKey(replacedAt), { action: "revert_idea", ideaId, replacedAt }, setChoiceError);
 
-  // ---------- before the first ideas ----------
-  if (!industries.length && !earlier.length)
-    return (
-      <div className="space-y-12">
-        <StageHeader stage="generate" />
-        <div className="dt-prose space-y-6">
-          <h2 className="text-3xl">Where could your product go?</h2>
-          <p className="text-mist-hi">We look at a few kinds of device that suit the people in your brief, and sketch a handful of ideas for each. Every idea is nudged by your what-if{session.brief?.provocation ? `, “${session.brief.provocation.title}”,` : ""} and by a borrowed idea from an unrelated field, so you get more than the obvious answer.</p>
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              {modelLine}
-              {modelsButton}
-            </div>
-            {modelSettings}
-          </div>
-          {busy("ideas:start") || busy("ideas:custom") ? (
-            <IdeasWait label="Making your ideas" live={live} />
-          ) : (
-            <Button variant="primary" size="lg" onClick={start}>
-              <Lightbulb aria-hidden />
-              Show ideas
-            </Button>
-          )}
-          {!busy("ideas:start") && !busy("ideas:custom") && <CustomIndustries onSubmit={useOwn} busy={false} disabled={working} replacing={false} className="max-w-[640px] border-t border-line pt-6" />}
-          {error && (
-            <p role="alert" className="text-sm text-coral">
-              {error}
-            </p>
-          )}
-        </div>
-      </div>
-    );
+  // The Explore action comes directly here; generation begins without another decision.
+  if (!industries.length && !earlier.length) return <FirstIdeas />;
 
   // ---------- the board ----------
   return (
     <div className="space-y-8">
-      <StageHeader stage="generate" title="Choose the ideas worth taking forward" intro="Read the suggestions and keep up to four. You can refine them later." />
+      <StageHeader stage="generate" title="Choose up to four ideas" intro="Read the suggestions and keep up to four. You can refine them later." />
 
 
       <div className="space-y-3">
@@ -295,14 +226,15 @@ export default function IdeasScreen() {
           </Button>
         </div>
       )}
-      {view === "cards" && <IdeaCards session={session} industries={industries.filter((i) => direction === "all" || !industries.some((d) => d.id === direction) || i.id === direction)} onSelect={select} onKeep={star} isKeeping={cardActions.isKeeping} onShuffle={shuffleIdeas} onRemove={setRemoving} working={working} canRemove={industries.length > 1} />}
+      {view === "cards" && <IdeaCards session={session} industries={industries.filter((i) => moonshotIndustries.has(i.id) || direction === "all" || !industries.some((d) => d.id === direction) || i.id === direction)} onSelect={select} onKeep={star} isKeeping={cardActions.isKeeping} onShuffle={shuffleIdeas} onRemove={setRemoving} working={working} canRemove={industries.length > 1} />}
       {view === "map" && industries.length > 0 && (
         <section ref={setMapSection} aria-label="Idea map" className="scroll-mt-[101px] space-y-4">
           {/* Stays under the stage bar (about 100px tall) while the map scrolls; in the page flow on phones. */}
           <IndustryFilter
             industries={industries}
             board={session}
-            hidden={hidden}
+            protectedIds={industries.filter(i => moonshotIndustries.has(i.id)).map(i => i.id)}
+            hidden={hidden.filter(id => !moonshotIndustries.has(id))}
             onToggle={(id) => setHidden(toggleIndustry(hidden, id, ids))}
             onSelectAll={() => setHidden(selectAll())}
             onClearAll={() => setHidden(clearAll(ids))}
@@ -323,14 +255,15 @@ export default function IdeasScreen() {
           )}
         </section>
       )}
+      <PracticalityMatrix session={session} onSelect={select} />
+      {session.ideas.some(i => !estimateFor(session, i)) && <Button variant="ghost" disabled={busy("practicality")} onClick={() => call("practicality").catch(() => {})}>{busy("practicality") ? "Estimating practicality…" : "Retry AI practicality estimates"}</Button>}
       <details className="rounded-xl border border-line p-4">
-        <summary className="cursor-pointer font-medium text-mist-hi">Explore more directions and model settings</summary>
+        <summary className="cursor-pointer font-medium text-mist-hi">Explore more directions</summary>
         <div className="mt-4 flex flex-wrap gap-3">
           <Button variant="secondary" disabled={working || industries.length >= INDUSTRIES_MAX} onClick={() => setAdding(true)}><Plus aria-hidden /> Add industry</Button>
           <Button variant="secondary" disabled={working} onClick={shuffleIndustries}>{shufflingAll ? <Ping /> : <Shuffle aria-hidden />} Shuffle industries</Button>
-          {modelsButton}
         </div>
-        <div className="mt-3 space-y-3">{modelLine}{modelSettings}</div>
+
       </details>
       <details ref={comparisonRef} id="ai-chat-comparison" tabIndex={-1} className="scroll-mt-[120px] border-t border-line pt-4">
         <summary className="min-h-11 cursor-pointer font-medium text-mist-hi">Compare with AI chat</summary>
@@ -339,14 +272,14 @@ export default function IdeasScreen() {
             <p className="max-w-xl text-sm text-mist">Ask the same question directly. See how its answers compare with your ideas.</p>
             <Button variant="ghost" onClick={backToMap}><ArrowUp aria-hidden /> Back to idea map</Button>
           </div>
-          <ShelfChart session={session} ideas={session.ideas} selectedId={selectedId} onSelect={select} />
+          <AskPanel session={session} />
           <details className="text-sm text-mist">
             <summary className="min-h-11 cursor-pointer py-3">How the comparison works</summary>
             <div className="space-y-3 pb-3">
-              <p>Novelty compares with baseline AI answers; shelf distance compares with reference products.</p>
+              <p>Novelty compares with baseline AI answers. Product references do not affect the scores.</p>
               <a href="/resources#resource-metrics" target="_blank" rel="noopener noreferrer" className="dt-link">See formulas, reference sources and scoring limits</a>
               <p>{spreadLine(session)}</p>
-              <ShelfSummary session={session} />
+
             </div>
           </details>
           <Button variant="ghost" onClick={backToMap}><ArrowUp aria-hidden /> Back to idea map</Button>
@@ -358,7 +291,7 @@ export default function IdeasScreen() {
         <div className="space-y-3 border-t border-line pt-6">
           <p className="text-sm text-mist">This session was made before ideas were grouped by industry. You can add four industries with new ideas; the earlier ideas above stay as they are.</p>
           {busy("ideas:start") ? (
-            <IdeasWait label="Making ideas by industry" live={live} />
+            <IdeasWait label="Making ideas by industry" live={session.mode === "live"} />
           ) : (
             <Button variant="secondary" disabled={working} onClick={start}>
               <Lightbulb aria-hidden />
@@ -393,4 +326,22 @@ export default function IdeasScreen() {
       <StageNext from="generate" label={`Continue with ${kept.length} ${kept.length === 1 ? "idea" : "ideas"}`} note="Next: inspect your prototypes, or go straight to the Sharks from there." />
     </div>
   );
+}
+
+function FirstIdeas() {
+  const { session, call } = useTank();
+  const started = useRef(false);
+  const [error, setError] = useState<string | null>(null);
+  const generate = () => {
+    setError(null);
+    call("ideas", session.generation_industries?.length ? { action: "custom_industries", industries: session.generation_industries } : { action: "start" }, { quiet: true }).catch(e => setError(e.message));
+  };
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    generate();
+    // This is one request on entry; provider updates must not restart generation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <div className="space-y-6"><StageHeader stage="generate" title="Making your ideas" intro="Your what-if is guiding a set of ideas for your brief." />{error ? <div role="alert"><p>{error}</p><Button onClick={generate} className="mt-4">Try generating again</Button></div> : <IdeasWait label="Making your ideas" live={session.mode === "live"} />}</div>;
 }

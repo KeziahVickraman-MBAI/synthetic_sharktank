@@ -29,6 +29,13 @@ export function applyAction(s: TankSession, body: Record<string, unknown>): void
   const started = s.runs.length > 0 || s.ideas.length > 0;
   switch (body.action) {
     // ---------- Stage 1: brief ----------
+    case "generation_settings": {
+      if (started) throw new UserError("Start another exploration to change initial industries.");
+      const rows = Array.isArray(body.industries) ? body.industries.slice(0, 4) : [];
+      s.generation_industries = rows.filter((r): r is Record<string, unknown> => !!r && typeof r === "object").map(r => ({ name: text(r.name, 80), description: text(r.description, 300) })).filter(r => r.name);
+      event(s, "generation_settings", { industries: s.generation_industries });
+      break;
+    }
     case "set_answers": {
       if (started) throw new UserError("The brief is locked once ideas exist. Start a new session to change it.");
       const a = (body.answers ?? {}) as Record<string, unknown>;

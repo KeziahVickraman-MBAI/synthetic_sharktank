@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-12",
+  "session_id": "tank_20261212_8ff9b6",
+  "mode": "demo",
+  "verification": "HTTP sample journey and component rendering; not a browser walkthrough",
+  "clicks": {
+    "path": "Homepage \u2192 example \u2192 skip optional follow-ups \u2192 brief \u2192 deal \u2192 choose what-if \u2192 ideas",
+    "before": 7,
+    "after": 6,
+    "method": "Source trace against 042126e; not a measured browser run"
+  },
+  "movement": [
+    {
+      "idea_id": "i_20261212_565ef3",
+      "name": "Doc Slip",
+      "novelty": 87,
+      "estimate": 72,
+      "shark": 63,
+      "delta": -9
+    },
+    {
+      "idea_id": "i_20261212_59020c",
+      "name": "Switchyard",
+      "novelty": 76,
+      "estimate": 38,
+      "shark": 63,
+      "delta": 25
+    },
+    {
+      "idea_id": "i_20261212_39dc28",
+      "name": "Inklight",
+      "novelty": 80,
+      "estimate": 35,
+      "shark": 47,
+      "delta": 12
+    },
+    {
+      "idea_id": "i_20261212_de7fbd",
+      "name": "Talkspan",
+      "novelty": 69,
+      "estimate": 44,
+      "shark": 67,
+      "delta": 23
+    }
+  ],
+  "chat_models": [
+    "claude",
+    "gpt"
+  ],
+  "checks": {
+    "sample_journey": "passed through crown",
+    "matrix_without_product_data": "passed static React rendering",
+    "desktop_screenshots": "blocked: browser host unavailable; native pipe startup failed",
+    "mobile_390_screenshots": "blocked: no browser available",
+    "pdf": "print markup and stylesheet checked; actual PDF generation and pagination unverified"
+  }
+}

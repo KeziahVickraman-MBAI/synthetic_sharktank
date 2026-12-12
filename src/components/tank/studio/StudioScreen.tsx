@@ -251,8 +251,12 @@ export default function StudioScreen() {
 
   return (
     <div className="space-y-6">
-      <StageHeader stage="studio" intro="Inspect a kept idea, then score its usability, practicality and aesthetics in the design panel. Use the feedback to improve it before the Sharks." />
+      <StageHeader stage="studio" intro="Optional: review a physical design, or go straight to the Sharks." />
 
+      <div className="flex flex-wrap gap-3">
+        <Button variant="primary" disabled={!selected?.model3d?.report} onClick={() => selected && showScores(selected.id)}>Review this design</Button>
+        <Button asChild variant="outline"><Link href={`/tank/${session.id}/sharks`}>Skip to Sharks</Link></Button>
+      </div>
       {engine === false && (
         <Panel tone="solid" role="status" className="flex items-start gap-3 border-coral/50">
           <TriangleAlert className="mt-0.5 size-5 shrink-0 text-coral" aria-hidden />
@@ -409,7 +413,7 @@ export default function StudioScreen() {
           />
         )}
       </div>
-      <StageNext from="studio" />
+      <StageNext from="studio" label="Continue to Sharks" note="The AI design review is optional. Your kept ideas are ready for the panel." />
     </div>
   );
 }

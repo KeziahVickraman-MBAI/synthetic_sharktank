@@ -1,0 +1,23 @@
+.project-print { display: none; }
+@media print {
+  @page { size: A4; margin: 15mm; }
+  html.tank, .tank body { background: white !important; color: #18202c; height: auto; }
+  .tank [data-tank-stage] { max-width: none; width: 100%; padding: 0; }
+  .project-print { display: block; font: 10pt/1.5 Arial, sans-serif; }
+  .project-print header { border-bottom: 2pt solid #2458d9; padding-bottom: 12pt; margin-bottom: 18pt; }
+  .project-print h1 { font-size: 28pt; line-height: 1.15; margin: 12pt 0; }
+  .project-print h2 { font-size: 16pt; margin: 18pt 0 9pt; break-after: avoid; }
+  .project-print h3 { font-size: 12pt; margin: 12pt 0 6pt; break-after: avoid; }
+  .project-print p { margin: 6pt 0; orphans: 3; widows: 3; }
+  .project-print table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt; }
+  .project-print th, .project-print td { border: 1px solid #d7dfe9; padding: 7pt; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  .project-print th { background: #eef3fa; }
+  .project-print thead { display: table-header-group; }
+  .project-print tr, .project-print li { break-inside: avoid; }
+  .project-print .print-page { break-before: page; }
+  .project-print svg { max-height: 100mm; }
+  .project-print section { break-inside: auto; }
+  .project-print a { color: #2458d9; overflow-wrap: anywhere; }
+  .project-print footer { margin-top: 20pt; font-size: 8pt; }
+  .project-print * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

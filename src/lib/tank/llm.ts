@@ -44,7 +44,7 @@ const openaiBase = () => (env("OPENAI_BASE_URL") || "https://api.openai.com/v1")
 const gptLane = () => ({ model: env("OPENAI_MODEL") || GPT_DEFAULT_MODEL, base: openaiBase(), key: env("OPENAI_API_KEY") });
 
 /** Where each lane points. Model ids are configurable; see .env.local.example. */
-function lane(id: AskModelId) {
+function lane(id: AskModelId | ProviderId) {
   if (id === "gpt") return gptLane();
   if (id === "claude") {
     if (CLAUDE_VIA_CLI()) return { model: env("CLAUDE_CLI_MODEL") || "sonnet", base: "", key: "" };
@@ -199,7 +199,7 @@ export interface CallArgs<T extends z.ZodType> {
   sessionId: string;
   mode: TankSession["mode"]; // "demo" always returns demo()
   /** An idea lane, or "gpt" (only for the ask-an-AI comparison). */
-  provider: AskModelId;
+  provider: AskModelId | ProviderId;
   stage: string; // label in the run log, e.g. "generate:platform"
   promptId: string;
   vars: Record<string, string>;
@@ -221,6 +221,7 @@ export interface CallArgs<T extends z.ZodType> {
   deadline?: number;
   /** No attempt starts with less than this left before the deadline. Default MIN_ATTEMPT_MS. */
   minAttemptMs?: number;
+  maxAttempts?: 1 | 2;
 }
 
 /** No attempt starts with less than this much time before its deadline. */
@@ -426,7 +427,7 @@ export async function callModel<T extends z.ZodType>(a: CallArgs<T>): Promise<Ca
   const label = a.provider === "gpt" ? "GPT" : info.label;
 
   if (!demo) {
-    const status: AskModelStatus | undefined = a.provider === "gpt" ? await gptStatus() : (await providerStatuses()).find((p) => p.id === a.provider);
+    const status: AskModelStatus | ProviderStatus | undefined = a.provider === "gpt" ? await gptStatus() : (await providerStatuses()).find((p) => p.id === a.provider);
     if (!status) throw new TankLLMError(`${label} is not a model lane in this version of the app. Choose Claude, GLM or Kimi.`);
     if (!status.live) throw new TankLLMError(`${label} is not connected. ${status.note}`);
   }
@@ -437,7 +438,7 @@ export async function callModel<T extends z.ZodType>(a: CallArgs<T>): Promise<Ca
   let feedback = "";
   let lastError = "";
 
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  for (let attempt = 1; attempt <= (a.maxAttempts ?? 2); attempt++) {
     const left = deadline - Date.now();
     if (!demo && left < (a.minAttemptMs ?? MIN_ATTEMPT_MS)) {
       lastError = attempt === 1 ? "There was not enough time left to ask the model." : `${lastError} There was no time left to try again.`;

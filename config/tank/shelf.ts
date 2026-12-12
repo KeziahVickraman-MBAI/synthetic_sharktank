@@ -1,18 +1,5 @@
-// The product shelf: real products on sale (or recently withdrawn), by industry, hand-checked.
-// Used as the second reference point for novelty (src/lib/tank/shelf.ts): distance from what is
-// already on sale, next to today's distance from what other AIs suggest.
-//
-// Rules for every entry:
-// - Every fact comes from a page that was fetched on `checked_on`; `sources` lists those pages.
-//   Where a maker's own store would not load, the source is a named review or news report.
-// - Prices are as found, with currency and store. They change: the UI always shows "checked on".
-// - `fields` restate the verified facts in the same six fields, by the same rules as
-//   prompts/tank_normalise (5 to 12 plain words, no brand names), so products and ideas are
-//   compared by function, not wording.
-// - Products with no AI are kept as benchmarks when they are what buyers compare against; their
-//   ai_job says so.
-// Only these industries have a shelf. Any other industry shows NO_SHELF_LABEL and no number.
-// Pure data: safe on the server, in the browser and in tests.
+// Hand-checked product-reference catalogue. These descriptions support research, not scoring.
+// Source links and check dates are retained so readers can inspect the recorded evidence.
 import type { ShelfFields, ShelfProduct } from "../../src/lib/tank/types";
 
 export const SHELF_INDUSTRIES = ["voice-memory", "family-organiser", "kids-learning", "language"] as const;
@@ -546,6 +533,6 @@ export const SHELF: ShelfProduct[] = [
 
 /** Shelf products for one industry. */
 export const shelfFor = (industry: string) => SHELF.filter((p) => p.industry === industry);
-/** True when the industry has a hand-checked shelf; ideas in any other industry get no shelf number. */
+/** True when the industry has recorded product references. */
 export const hasShelf = (industry: string | null | undefined) => !!industry && (SHELF_INDUSTRIES as readonly string[]).includes(industry);
 export const shelfProduct = (id: string | null | undefined) => SHELF.find((p) => p.id === id) ?? null;

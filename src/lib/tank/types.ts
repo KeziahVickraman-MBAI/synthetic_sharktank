@@ -27,10 +27,10 @@ export const LEGACY_PROVIDER: Readonly<Record<string, ProviderInfo>> = {
   gpt: { id: "gpt", label: "GPT (earlier run)", vendor: "OpenAI, no longer a lane", letter: "G", shape: "square" },
 };
 /**
- * Every model the "Ask an AI yourself" box can call: the three idea lanes plus GPT (OpenAI). GPT is
+ * Every model the "Ask an AI yourself" box can call: Claude and GPT (OpenAI). GPT is
  * NOT an idea lane; it only answers that comparison.
  */
-export const ASK_MODELS = ["claude", "gpt", "glm", "kimi"] as const;
+export const ASK_MODELS = ["claude", "gpt"] as const;
 export type AskModelId = (typeof ASK_MODELS)[number];
 export const isAskModel = (v: unknown): v is AskModelId => typeof v === "string" && (ASK_MODELS as readonly string[]).includes(v);
 export const askModelLabel = (m: AskModelId) => (m === "gpt" ? "GPT" : providerInfo(m).label);
@@ -189,6 +189,7 @@ export interface IdeaContent {
 }
 
 export interface Idea extends IdeaContent {
+  practicality?: import("./practicality").PracticalityEstimate;
   id: string;
   set: IdeaSet;
   op: IdeaOp;
@@ -210,10 +211,6 @@ export interface Idea extends IdeaContent {
   created_at: string;
   /** Stage 3 (Ideas): the id of the industry (kind of AI-native device) this idea was made for (config/tank/industries.ts). */
   industry?: string | null;
-  /** Stage 4b: the idea rewritten into the six shelf fields (prompts/tank_normalise), for comparison with real products. */
-  shelf_fields?: ShelfFields | null;
-  /** textHash(ideaText) of the version the shelf fields were written for: a reworked idea is described again. */
-  shelf_fields_hash?: string | null;
   /** Stage 3 (Ideas): the versions this idea had before "Augment with AI" replaced them, oldest first. */
   earlier?: IdeaVersion[];
 }
@@ -455,7 +452,7 @@ export interface ChatComparison {
   nearest: Record<string, number>;
 }
 
-// ---------- Stage 4b: the product shelf (novelty against real products) ----------
+// ---------- Product-reference catalogue (not used for scoring) ----------
 
 /** The six fixed fields every idea and every shelf product is rewritten into, so they are compared by function, not wording. */
 export const SHELF_FIELDS = ["where_it_lives", "form", "input", "output", "ai_job", "revenue"] as const;
@@ -487,34 +484,6 @@ export interface ShelfProduct {
   fields: ShelfFields;
   sources: { label: string; url: string }[];
   checked_on: string; // YYYY-MM-DD
-}
-
-/** How close one field of an idea is to the same field of a product. */
-export type FieldMatch = "same" | "close" | "different";
-
-export interface ShelfPoint {
-  /** False when the idea's industry has no shelf yet: no number is shown, only the fallback label. */
-  covered: boolean;
-  nearest: string | null; // shelf product id
-  dist: number | null; // combined distance to the nearest product (mean of the six field distances)
-  index: number | null; // 0-100, scaled against the typical distance between neighbouring shelf products
-  fields: Record<ShelfField, { dist: number; match: FieldMatch }> | null;
-  /** The next-nearest products after `nearest`, closest first (up to two), to show near-ties honestly. */
-  runners_up?: { id: string; dist: number }[];
-  /** Set when the Contrarian Shark names a product the idea resembles that is not on the shelf. */
-  shelf_incomplete?: string | null;
-}
-
-export interface ShelfState {
-  engine: string;
-  computed_at: string;
-  /** Typical combined distance from a shelf product to its nearest product by another maker: the yardstick. */
-  reference: number;
-  /** The same, per field: the yardstick for "same / close / different". */
-  field_reference: Record<ShelfField, number>;
-  points: Record<string, ShelfPoint>; // by idea id
-  /** Set when the numbers were not measured in this session but copied from a dated measurement (sample run, engine off). */
-  measured_on?: string | null;
 }
 
 // ---------- Stage 6: Shark panel ----------
@@ -638,10 +607,7 @@ export interface AskIdea {
   form: string;
   /** Distance from what any AI suggests (novelty index, 0-100), on this session's yardstick. */
   x: number | null;
-  /** Distance from the closest real product (shelf index, 0-100). */
-  y: number | null;
-  /** The closest shelf product's id. */
-  nearest: string | null;
+
 }
 
 export interface AskRun {
@@ -691,14 +657,13 @@ export interface TankSession {
   runs: GenRun[];
   ideas: Idea[];
   novelty: NoveltyState | null;
-  /** Stage 4b: novelty against real products (src/lib/tank/shelf.ts). Missing until measured. */
-  shelf?: ShelfState | null;
   panel: PanelState | null;
   winner: Winner | null;
   events: TankEvent[];
   prompt_versions_used: Record<string, string>;
   /** Stage 3 (Ideas): the ids of the four areas of home life on screen now. Missing until ideas are first made. */
   industries?: string[];
+  generation_industries?: { name: string; description: string }[];
   /** Stage 3 (Ideas): every area shown so far, in order, so a shuffle brings in new ones first. */
   industries_seen?: string[];
   /** Stage 3 (Ideas): industries the owner typed in, kept so every screen can name them (config/tank/industries.ts makeCustomIndustry). */
@@ -707,7 +672,7 @@ export interface TankSession {
   open_model?: OpenModelId;
   /** "Compare GLM and Kimi": the two lanes on the same brief, side by side (src/lib/tank/openCompare.ts). */
   open_compare?: OpenCompare | null;
-  /** Ideas page, "Ask an AI yourself": plain questions to one model, placed on the shelf chart. Newest last. Not on the board. */
+  /** Ideas page, "Ask an AI yourself": plain questions to one model, compared against the novelty baseline. Newest last. Not on the board. */
   ask?: AskRun[] | null;
   /**
    * Stage 3 (Ideas): what a model says to the plain question from the brief (the same prompt as the
@@ -753,10 +718,17 @@ export const ideaText = (i: IdeaContent) => `${i.name}. ${i.pitch} ${i.descripti
  * run. Changes the session in place and returns it. Safe to run on any session, any number of times.
  */
 export function normalizeLegacySession<S extends TankSession>(s: S): S {
+  delete (s as S & { shelf?: unknown }).shelf;
+  for (const run of s.ask ?? []) for (const idea of run.ideas) {
+    delete (idea as AskIdea & { y?: unknown }).y;
+    delete (idea as AskIdea & { nearest?: unknown }).nearest;
+  }
   const sessionModel: OpenModelId = isOpenModel(s.open_model) ? s.open_model : DEFAULT_OPEN_MODEL;
   const lane = (p: unknown, own?: unknown): ProviderId => (p === "open" ? (isOpenModel(own) ? own : sessionModel) : (p as ProviderId));
   const fixIdea = (i: Idea | null | undefined) => {
     if (!i) return;
+    delete (i as Idea & { shelf_fields?: unknown }).shelf_fields;
+    delete (i as Idea & { shelf_hash?: unknown }).shelf_hash;
     i.provider = lane(i.provider, i.open_model);
     if (i.model3d) i.model3d.provider = i.model3d.provider === null ? null : lane(i.model3d.provider, i.open_model);
     for (const v of i.earlier ?? []) v.provider = lane(v.provider, (v as { open_model?: unknown }).open_model ?? i.open_model);

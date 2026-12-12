@@ -193,7 +193,7 @@ const SAY: Record<RuleFeature, (c: Ctx) => string> = {
   warmth: ({ r }) => `There is warmth in ${r.name}, a story a buyer would tell without being asked.`,
   generic: (c) => v(c, [`On a product page ${c.r.name} is one more ${c.label}, and a shopper scrolls straight past it.`, `Every store already lists a ${c.label}, so ${c.r.name} can only compete on price.`, `There is no story in one more ${c.label}.`, `${c.r.name} joins a price war late, with nothing to fight with.`]),
   familiar_twist: ({ r, label }) => `${r.name} is a ${label} with one new trick, the ${r.part}.`,
-  far_from_average: (c) => v(c, [`Nothing on the shelf looks like ${c.r.name}.`, `${c.r.name} is unlike anything on sale, so it can hold its price.`, `Nothing on sale looks like ${c.r.name}, which gives a buyer something to talk about.`, `Nothing on sale looks like ${c.r.what}, so people would stop and look.`]),
+  far_from_average: (c) => v(c, [`Less similar to reference products: ${c.r.name}.`, `${c.r.name} is less similar to reference products; test whether that difference supports its price.`, `Less similar to reference products: ${c.r.name}, which gives a buyer something to talk about.`, `Less similar to reference products: ${c.r.what}, so people would stop and look.`]),
 };
 
 /** What a Shark says on a lens where none of its rules fired. */

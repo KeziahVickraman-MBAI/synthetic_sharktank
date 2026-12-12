@@ -48,20 +48,15 @@ export default function ResourceReport() {
           <Formula>cosine distance(a, b) = 1 − dot(a, b) / (‖a‖ × ‖b‖)</Formula>
           <Formula>novelty = clamp(round(100 × (distance / baseline radius − 0.5) / 2.5), 0, 100)</Formula>
           <p>Example: a radius of 0.10 and an idea distance of 0.20 gives a novelty score of 60. These are relative units, not “60% original.” When the radius is effectively zero, the code returns 0 at the centre and 100 elsewhere; that is a degenerate comparison, not strong evidence of novelty. Without a baseline, novelty cannot be calculated.</p>
-          <section className="rounded-lg border border-line p-4">
-            <h3 className="font-medium text-foam">Archived shelf calculation (older runs only)</h3>
-            <div className="mt-4 space-y-4">
-              <p>The shelf score has been removed from the interface. This calculation is retained only to explain older saved measurements; it is not part of the current novelty comparison.</p>
-          <h3 className="font-semibold text-foam">Shelf: distance from reference products</h3>
-          <p>Ideas and products use the same six fields: where it lives, physical form, input, output, AI job and revenue model. Each field is embedded separately. The product distance is the equally weighted mean of the six cosine distances. The nearest match is searched across the whole catalogue, including withdrawn products retained as historical references.</p>
-          <Formula>D(idea, product) = (d₁ + d₂ + d₃ + d₄ + d₅ + d₆) / 6</Formula>
-          <p>For each catalogue product, find the closest product from a different maker. R is the median of those nearest-rival distances; a maker’s own variants are excluded from this calibration.</p>
-          <Formula>shelf = clamp(round(100 × (nearest product distance / R − 0.5) / 2.5), 0, 100)</Formula>
-          <p>Field labels use the median distance for that field to the same nearest rivals: “same” at or below that reference, “close” up to 1.5 times it, and “different” above that. Up to two runner-up products are stored; differences within 0.01 of the closest distance are reported as near-ties. If R is zero, the shelf index is 0. An industry with no shelf coverage gets no shelf score.</p>
-            </div>
-          </section>
+          <h3 className="font-semibold text-foam">Practicality: AI estimate → Shark score</h3>
+          <Table headings={["Stage", "Calculation", "Meaning"]} rows={[
+            ["Ideas · AI estimate", "One short batch model call scores each idea 0–100 against the brief’s budget, size and build limits. Sample mode uses hand-written estimates.", "A plausibility judgement, not measured engineering performance. Missing estimates remain visible and can be retried."],
+            ["After judging · Shark score", "(average viability + average feasibility) / 2 × 10, rounded to the nearest integer.", "Only currently kept ideas with a current panel verdict move. Arrows and the run log retain the original estimate and point change."],
+            ["Matrix guides", "Novelty ≥ 50 and practicality ≥ 50: Build this. High novelty / low practicality: Moonshot: worth showcasing. Low novelty / high practicality: Safe bet. Both low: Skip.", "The thresholds are editorial guides, not validated pass marks. Moonshots are never automatically removed and are included in the project report."],
+          ]} />
+          <p>Product references do not enter either axis. Named products and source links are Evidence for the recorded product description. Suggested similarity to an idea is an Assumption, not proof of a nearest match or market gap.</p>
           <Table headings={["Other metric", "Calculation / interpretation"]} rows={[
-            ["Chart axes", "A single horizontal novelty scale compares baseline answers, your ideas and direct AI-chat answers. Higher means further from the run’s baseline; the rows are categories, not a second score."],
+            ["Chart axes", "Across: novelty against baseline AI answers. Up: practicality from an AI estimate or current Shark score. Grey dots show the baseline."],
             ["Diversity", "Mean cosine distance across every pair of ideas in a set; 0 for fewer than two ideas."],
             ["Diversity uplift", "Platform-set diversity ÷ baseline-set diversity, rounded to two decimals; null if either set has fewer than two ideas or baseline diversity is effectively zero."],
             ["Set averages", "Mean distance from the baseline centre (four decimals) and mean novelty index (nearest integer), alongside the number of ideas in each set."],
@@ -70,7 +65,7 @@ export default function ResourceReport() {
             ["Earlier divergence map", "Two principal components of the centred vector similarities. Its plotted coordinates are a projection, not the novelty score. The current industry idea map is a navigation layout, not a distance plot."],
           ]} />
           <p>A high score can reflect unusual wording or an incomplete reference set. It does not establish patent novelty, market demand, technical feasibility or absence of competitors. Scores can change when the baseline, catalogue, text or embedding engine changes.</p>
-          <p><Ref href={source("src/lib/tank/novelty.ts")}>Novelty calculations</Ref> · <Ref href={source("src/lib/tank/shelf.ts")}>Shelf calculations</Ref> · <Ref href={source("src/lib/tank/askServer.ts")}>Direct-chat measurement</Ref></p>
+          <p><Ref href={source("src/lib/tank/novelty.ts")}>Novelty calculations</Ref> · <Ref href={source("src/lib/tank/askServer.ts")}>Direct-chat measurement</Ref></p>
         </Topic>
 
         <Topic id="resource-shark-scores" title="2. Shark scores, ranking and disagreement" note="The three scoring lenses, anchors, penalty and tie-break rules.">
@@ -118,7 +113,7 @@ export default function ResourceReport() {
           <p>The same structured brief is used across the idea-generation lanes. The what-if and distant analogy guide the exploratory ideas. Baseline prompts omit that creative intervention. Different models provide alternative suggestions; this is not an ensemble vote or a controlled benchmark proving one vendor is better.</p>
           <Table headings={["Model / service", "Role in this app", "What the choice means"]} rows={[
             ["Claude · Anthropic", "Idea generation and supported helper/judging tasks; also direct AI chat.", "A configured pretrained Claude model. Choosing it changes the generator or judge, not the scoring formulas."],
-            ...OPEN_MODELS.map((m) => [`${m.label} · ${m.vendor}`, `Separate generation lane through the Hugging Face router; also supported for direct chat and judging. Repository default: ${m.fallback}.`, "Model identifiers can be overridden by deployment configuration; the served model recorded in the run log is authoritative."]),
+            ...OPEN_MODELS.map((m) => [`${m.label} · ${m.vendor}`, `Separate generation lane through the Hugging Face router; also supported for judging. Repository default: ${m.fallback}.`, "Model identifiers can be overridden by deployment configuration; the served model recorded in the run log is authoritative."]),
             ["GPT · OpenAI", "Direct AI-chat comparison.", "An additional comparison option, not a fourth main idea-generation lane. Availability depends on the connection configured for this deployment."],
             ["BAAI/bge-small-en-v1.5", "Semantic embeddings used for distance calculations.", "Converts text into vectors; it does not generate the ideas or decide the Shark verdicts."],
           ]} />
@@ -129,9 +124,9 @@ export default function ResourceReport() {
             <li><strong className="text-foam">Reference retrieval:</strong> Shark profiles and relevant published cases are inserted into the prompt at inference time. No weight update happens.</li>
             <li><strong className="text-foam">Evaluation:</strong> generated replies are checked; distances, totals, ranking and geometry checks are calculated by application code.</li>
           </ol>
-          <p>Sample mode uses scripted ideas and verdicts. Novelty prefers semantic embeddings, can reuse still-valid stored vectors, and otherwise uses a labelled 512-dimensional lexical fallback. The archived shelf measurement has no lexical fallback: sample runs can use a dated saved measurement; live runs leave it unavailable if the semantic service cannot measure it. Scores from different engines should not be treated as directly interchangeable.</p>
+          <p>Sample mode uses scripted ideas and verdicts. Novelty prefers semantic embeddings, can reuse still-valid stored vectors, and otherwise uses a labelled 512-dimensional lexical fallback. Scores from different engines should not be treated as directly interchangeable.</p>
           <p>For an audit, retain the session export and run log: model served, prompt versions, mode, timestamps, idea versions, embedding engine, any sample fallback and the reference data matter. Prompt versions can be pinned; otherwise the latest version for that prompt is selected. Repeating a live run can produce different results.</p>
-          <p><Ref href={source("src/lib/tank/llm.ts")}>Model routing and defaults</Ref> · <Ref href={source("config/tank/openModels.ts")}>Open-model settings</Ref> · <Ref href={`${REPO}/tree/main/prompts`}>All versioned prompts</Ref> · <Ref href={source("src/lib/prompts.ts")}>Prompt selection</Ref> · <Ref href={source("src/lib/tank/noveltyServer.ts")}>Novelty fallback</Ref> · <Ref href={source("src/lib/tank/shelfServer.ts")}>Shelf fallback</Ref></p>
+          <p><Ref href={source("src/lib/tank/llm.ts")}>Model routing and defaults</Ref> · <Ref href={source("config/tank/openModels.ts")}>Open-model settings</Ref> · <Ref href={`${REPO}/tree/main/prompts`}>All versioned prompts</Ref> · <Ref href={source("src/lib/prompts.ts")}>Prompt selection</Ref> · <Ref href={source("src/lib/tank/noveltyServer.ts")}>Novelty fallback</Ref></p>
         </Topic>
 
         <Topic id="resource-personas" title="5. Shark roles, personas and rationale" note="Why four viewpoints exist, and exactly what grounds their behaviour.">
@@ -164,7 +159,7 @@ export default function ResourceReport() {
         </Topic>
 
         <Topic id="resource-products" title="6. Products fed to the idea generator" note="The real AI gadgets the Ideas stage learns from, and the videos and platforms they came from.">
-          <p>Before the Ideas stage was built, the team collected real AI gadgets that people can buy today, so that every generated idea reads like a product on a shelf rather than a concept. The {REFERENCE_GROUPS.reduce((n, g) => n + g.products.length, 0)} entries below were summarised by the team from the sources listed first. They guide the ideas prompt; they are not the hand-checked product catalogue used for the archived shelf score, which is listed in section 7.</p>
+          <p>Before the Ideas stage was built, the team collected real AI gadgets that people can buy today, so that every generated idea reads like a product on a shelf rather than a concept. The {REFERENCE_GROUPS.reduce((n, g) => n + g.products.length, 0)} entries below were summarised by the team from the sources listed first. They guide the ideas prompt; the source catalogue in section 7 provides additional product references, separate from scores.</p>
           <h3 className="font-semibold text-foam">Where the products came from</h3>
           <Table headings={["Source", "Type", "What was taken"]} rows={REFERENCE_SOURCES.map((s) => [
             <span key={s.title}>{s.url ? <Ref href={s.url}>{s.title}</Ref> : <span className="text-foam">{s.title}</span>}<span className="block text-xs text-mist">{s.by}{s.published ? ` · published ${s.published}` : ""}</span></span>,
@@ -190,7 +185,7 @@ export default function ResourceReport() {
           <p>Products are as the team recorded them; names, prices and availability can change, and some are concept-stage. <Ref href={source("docs/reference-products.md")}>The team&apos;s notes</Ref> · <Ref href={source("config/tank/referenceProducts.ts")}>The same list as data</Ref> · <Ref href={source("prompts/tank_area_ideas.v1.2.md")}>The ideas prompt that uses it</Ref></p>
         </Topic>
 
-        <Topic id="resource-sources" title="7. Reference library and resources" note="Frameworks, model documentation, every shelf-product source and the implementation.">
+        <Topic id="resource-sources" title="7. Reference library and resources" note="Frameworks, model documentation, every product source and the implementation.">
           <ul className="list-disc space-y-3 pl-5">
             <li><Ref href="https://www.designcouncil.org.uk/resources/the-double-diamond/">Design Council: Double Diamond</Ref> — the process framework. Brief frames the problem; Explore and Ideas open up alternatives; Prototype, Sharks and Plan narrow and test them.</li>
             <li><Ref href="https://designthinking.ideo.com/">IDEO: design thinking</Ref> — desirability, feasibility and viability. The project’s 1–10 anchors and score arithmetic are its own operationalisation. Also referenced in the configuration: Tim Brown, <em>Change by Design</em> (2009).</li>

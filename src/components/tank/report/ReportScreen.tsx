@@ -18,6 +18,10 @@ import { SharkBadge } from "@/components/tank/SharkPortrait";
 import { StageHeader, StageNext } from "@/components/tank/StageHeader";
 import SessionDownload from "./SessionDownload";
 import PlanSummary from "./PlanSummary";
+import ProjectPrint from "./ProjectPrint";
+import Showcase from "./Showcase";
+import PracticalityMatrix from "../ideas/PracticalityMatrix";
+import ProductReferences from "../ideas/ProductReferences";
 import { PLAN_VIEWS } from "@/lib/tank/planViews";
 import { useTank } from "@/components/tank/TankProvider";
 import DivergenceMap from "@/components/tank/map/DivergenceMap";
@@ -497,12 +501,14 @@ export default function ReportScreen() {
   const { session, act, busy } = useTank();
   const m = reportModel(session);
   return (
-    <div className="mx-auto max-w-[1200px] space-y-6">
-      <StageHeader stage="report">
-        {m && (
-          <Button onClick={() => window.print()} className="print:hidden">
+    <>
+    {m && <ProjectPrint session={session} model={m} />}
+    <div className="mx-auto max-w-[1200px] space-y-6 print:hidden">
+      <StageHeader stage="report" title={m?.crowned ? "Save the plan" : "Choose your winner"} intro={m?.crowned ? "Your concept, launch plan and supporting evidence are ready to save." : "Choose the idea you want to develop before saving the final plan."}>
+        {m?.crowned && (
+          <Button variant="primary" onClick={() => window.print()} className="print:hidden">
             <Printer aria-hidden />
-            Print
+            Save project report as PDF
           </Button>
         )}
       </StageHeader>
@@ -524,30 +530,30 @@ export default function ReportScreen() {
               <Decide session={session} m={m} />
             </div>
           )}
-          {/* One row of tabs, no tabs inside them. All three stay mounted, and all three print. */}
+          {/* The screen tabs stay mounted; the dedicated project report handles printing. */}
           <Tabs defaultValue="plan">
-            <TabsList aria-label="The plan, its evidence and the files" className="print:hidden">
+            <TabsList aria-label="The plan and supporting evidence" className="print:hidden">
               <TabsTrigger value="plan">Plan</TabsTrigger>
               <TabsTrigger value="report">
                 <span className="sm:hidden">Evidence</span>
                 <span className="hidden sm:inline">Supporting evidence</span>
               </TabsTrigger>
-              <TabsTrigger value="files">Downloads</TabsTrigger>
             </TabsList>
             <TabsContent value="plan" forceMount className={TAB}>
               <PlanSummary session={session} m={m} />
+              <Showcase session={session} />
             </TabsContent>
             <TabsContent value="report" forceMount className={`${TAB} max-w-[820px] space-y-8`}>
               <Concept m={m} challenge={session.brief?.challenge ?? null} />
               <Scores m={m} />
               <Evidence session={session} m={m} />
+              <PracticalityMatrix session={session} />
+              <section className="space-y-4"><h2 className="text-xl">Product references</h2>{session.ideas.filter(i => i.shortlisted).map(i => <div key={i.id}><h3 className="font-semibold">{i.name}</h3><ProductReferences idea={i} full /></div>)}</section>
               <Pair session={session} m={m} />
               <Journey session={session} m={m} />
             </TabsContent>
-            <TabsContent value="files" forceMount className={`${TAB} max-w-[820px]`}>
-              <Downloads session={session} crowned={m.crowned} />
-            </TabsContent>
           </Tabs>
+          <details className="border-t border-line pt-4"><summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">Research and developer exports</summary><Downloads session={session} crowned={false} /></details>
           {m.crowned && (
             <p className="max-w-[820px] print:hidden">
               <Button variant="ghost" size="sm" disabled={busy("uncrown")} onClick={() => act("uncrown").catch(() => {})}>
@@ -558,6 +564,6 @@ export default function ReportScreen() {
         </>
       )}
       <StageNext from="report" />
-    </div>
+    </div></>
   );
 }

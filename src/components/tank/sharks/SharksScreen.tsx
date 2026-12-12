@@ -239,7 +239,7 @@ export default function SharksScreen() {
         </>
       )}
 
-      <StageNext from="sharks" pending={panel && !session.winner ? "Crown an idea above, or decide on the Plan stage." : null} />
+      <StageNext label={session.winner ? "Save the plan" : "Choose a winner"} from="sharks" pending={panel && !session.winner ? "Crown an idea above, or decide on the Plan stage." : null} />
     </div>
   );
 }

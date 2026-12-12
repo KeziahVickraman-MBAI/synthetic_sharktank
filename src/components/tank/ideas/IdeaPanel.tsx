@@ -1,5 +1,6 @@
 "use client";
 // The one side panel of the Ideas screen: an idea in full, with its two actions (Keep, Augment with AI).
+import ProductReferences from "./ProductReferences";
 import { useState } from "react";
 import { Sparkles, Star } from "lucide-react";
 import { industryIn } from "../../../../config/tank/industries";
@@ -57,6 +58,7 @@ export default function IdeaPanel({ session, idea, onClose, onKeep, onAugment, k
           </div>
         </div>
 
+        <ProductReferences idea={idea} />
         <dl className="mt-6 space-y-4 text-[15px]">
           <div>
             <dt className="dt-label">What it is</dt>

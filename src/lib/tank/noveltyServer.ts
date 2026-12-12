@@ -90,9 +90,7 @@ function measureAgainstChat(s: TankSession, vec: (key: string, text: string) => 
   s.novelty.vs_chat = compareWithChat(ours, answers.map((x) => x.v));
   s.novelty.chat_key = chatKey(s);
 
-  // Re-place the owner's asks on the new across axis. Not with the word-based fallback: its numbers
-  // would not be comparable with the semantic height the answers were given.
-  if (engine === LEXICAL_ENGINE) return;
+  // All answers use the same novelty engine; product measurements are not involved.
   const base = [
     ...baselineIdeas(s).map((i) => vec(i.id, ideaText(i))),
     ...plainBaseline(s).map((a, k) => vec(`plain:${k}`, askText(a))),
@@ -100,7 +98,7 @@ function measureAgainstChat(s: TankSession, vec: (key: string, text: string) => 
   if (!base.length) return;
   const key = baselineKey(s);
   for (const run of s.ask ?? []) {
-    if (!run.engine || run.engine !== engine) continue;
+    run.engine = engine;
     run.ideas = run.ideas.map((a, k) => {
       const v = vec(`ask:${run.id}:${k}`, askText(a));
       return v ? { ...a, x: noveltyAgainst(unitVec(v), base) } : a;

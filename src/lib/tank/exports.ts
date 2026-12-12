@@ -3,6 +3,8 @@
 // a string or a plain object out. No fs, no environment, no fetch, no "server-only", so this file
 // is safe in the browser, on the server and in tests. exportsServer.ts only gathers the inputs.
 // Rule for every export: no key, token, outside file path or environment value.
+import { matrixRows, matrixMovement, moonshots } from "./practicality";
+import { closestProducts } from "./productReferences";
 import { z } from "zod";
 import { SHARK_DISCLAIMER, TANK_SHARKS, modelledOnLine } from "../../../config/tank/sharks";
 import { typicalBaseline } from "./actions";
@@ -399,6 +401,18 @@ export function reportMarkdown(s: TankSession, now: string): string {
   if (m.pair.same) p("The winning concept is itself a baseline idea, so there is no separate design to print beside it.");
   else if (m.pair.baseline) side("The baseline design to print beside it", m.pair.baseline);
   else p("No baseline design has been chosen to print beside it.");
+
+  p("## Novelty × practicality", "AI estimates consider the brief’s budget, size and build limits. Shark practicality is average viability and feasibility × 10. Product references do not affect either axis.");
+  p("| Idea | Novelty / 100 | Practicality / 100 | Source | Position |", "|---|---|---|---|---|", ...matrixRows(s).map(r => `| ${md(r.idea.name)} | ${r.novelty ?? "pending"} | ${r.practicality ?? "pending"} | ${r.label} | ${r.box ?? "pending"} |`));
+  p("### Estimate to Shark score", ...matrixMovement(s).map(r => `- ${md(r.name)}: ${r.estimate} → ${r.shark} (${r.delta >= 0 ? "+" : ""}${r.delta} points).`));
+  p("## Worth showcasing", ...moonshots(s).map(r => `- **${md(r.idea.name)}:** ${md(r.idea.pitch)} Initial AI estimate: ${r.estimate?.score ?? "unavailable"}; current practicality: ${r.practicality ?? "pending"}.`));
+  if (!moonshots(s).length) p("No ideas currently meet the moonshot criteria.");
+  p("## Product references", "Assumption: suggested comparisons, not verified nearest matches. Evidence refers to the recorded product descriptions and linked sources.");
+  for (const idea of s.ideas.filter(i => i.shortlisted)) {
+    const refs = closestProducts(idea);
+    p(`### ${md(idea.name)}`, ...refs.map(({ product }) => `- **${md(product.name)} — Evidence:** ${md(product.what_it_does)} Checked ${product.checked_on}. ${product.sources.map(source => `[${md(source.label)}](${source.url})`).join(" · ")}`));
+    if (!refs.length) p("No sourced comparison in this catalogue.");
+  }
 
   p("## 5. How we got here");
   const j = m.journey;

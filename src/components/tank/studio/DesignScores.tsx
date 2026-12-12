@@ -92,7 +92,7 @@ export default function DesignScores({ idea, previewing, revealed, onReveal, rep
   if (!m?.report)
     return (
       <Panel tone="solid">
-        <PanelLabel>Design scores</PanelLabel>
+        <PanelLabel>AI design review</PanelLabel>
         <p className="mt-2 text-sm text-mist">Build the 3D model first: the scores are worked out from the built model.</p>
       </Panel>
     );
@@ -101,18 +101,18 @@ export default function DesignScores({ idea, previewing, revealed, onReveal, rep
     return (
       <Panel tone="solid" className="text-center">
         <MousePointerClick className="mx-auto size-8 text-cyan" aria-hidden />
-        <p className="mt-3 font-medium text-foam">Score this design</p>
+        <p className="mt-3 font-medium text-foam">AI design review</p>
         <p className="mt-1 text-sm text-mist">Usability, practicality and aesthetics, out of {DESIGN_MAX}, on the course&rsquo;s design dimensions.</p>
         <Button variant="primary" size="sm" className="mt-4" onClick={onReveal}>
-          Score design
+          Review this design
         </Button>
       </Panel>
     );
 
   return (
     <motion.div key={`${replay}:${review?.at ?? "none"}`} initial={still ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }}>
-      <Panel tone="solid" aria-label={`Design scores for ${idea.name}`}>
-        <PanelLabel>Design scores</PanelLabel>
+      <Panel tone="solid" aria-label={`AI design review for ${idea.name}`}>
+        <PanelLabel>AI design review</PanelLabel>
         <p className="mt-1 text-sm text-mist">Out of {DESIGN_MAX}, on the course&rsquo;s design dimensions.</p>
 
         {!review ? (

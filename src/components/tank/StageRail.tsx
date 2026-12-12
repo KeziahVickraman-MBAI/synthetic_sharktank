@@ -28,13 +28,13 @@ export default function StageRail() {
   }, [current]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-abyss">
+    <header className="sticky top-0 z-40 print:hidden border-b border-line bg-abyss">
       <div className={`mx-auto flex ${width} items-center justify-between gap-4 px-6 pt-3 lg:px-8`}>
         <Link href="/" className="flex min-h-11 items-center gap-2.5 text-foam">
           <FinMark className="size-6" />
-          <span className="text-[17px] font-semibold tracking-tight">Synthetic Shark Tank</span>
+          <span className="text-sm sm:text-[17px] font-semibold tracking-tight">Synthetic Shark Tank</span>
         </Link>
-        <div className="flex items-center gap-3">
+        <div className="hidden sm:flex items-center gap-3">
           {/* Save status: every change is saved by the server as it happens. */}
           <span role="status" aria-live="polite" className="inline-flex items-center gap-1.5 text-xs text-mist">
             {working ? (
@@ -63,7 +63,12 @@ export default function StageRail() {
         </div>
       </div>
 
-      <nav aria-label="Stages" className={`mx-auto ${width} overflow-x-auto px-4 lg:px-6`}>
+      <details className="relative mx-6 md:hidden">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between text-sm font-medium">{current ? `Step ${STAGES.findIndex(s => s.id === current) + 1} of 6 · ${STAGES.find(s => s.id === current)?.title}` : "Journey stages"}<span aria-hidden>⌄</span></summary>
+        <nav aria-label="Journey stages" className="absolute inset-x-0 top-full z-50 rounded-lg border border-line bg-navy p-2 shadow-lg"><ol>{STAGES.map(st => <li key={st.id}>{states[st.id] === "locked" ? <span className="block px-3 py-3 text-sm text-mist">{st.n}. {st.title} · {lockReason(st.id, session)}</span> : <Link className="block min-h-11 rounded px-3 py-3 text-sm hover:bg-ocean" aria-current={st.id === current ? "step" : undefined} href={stagePath(session.id, st.id)} onClick={e => { const menu = e.currentTarget.closest("details"); if (menu) menu.open = false; }}>{st.n}. {st.title}{states[st.id] === "done" ? " ✓" : ""}</Link>}</li>)}</ol></nav>
+      </details>
+
+      <nav aria-label="Stages" className={`hidden md:block mx-auto ${width} overflow-x-auto px-4 lg:px-6`}>
         <ol className="flex min-w-max gap-1">
           {STAGES.map((st) => {
             const state = states[st.id];
