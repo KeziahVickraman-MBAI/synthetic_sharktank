@@ -1,4 +1,4 @@
-// The panel (DESIGN.md section 5): white, a hairline border, 12px radius. No blur, no shadow.
+// The panel (DESIGN.md section 5): a deck sticker, warm white with a navy outline and hard offset shadow.
 // "glass" and "solid" look the same and are both kept so existing screens keep working.
 // Inside a panel use tone="inset" rather than a second panel.
 import * as React from "react";

@@ -23,6 +23,11 @@ Three rules follow:
 
 ## 2. Colour tokens
 
+**The app follows the group's slide deck** (December 2026): a cream page (`abyss` #faf5ea), warm white
+panels (`navy` #fffdf8), navy ink for text (`foam` #1e3348), the deck's blue as the accent (`cyan`
+#2f6fb0), Fraunces for headings (`--font-display`), and panels and main buttons as stickers (a navy
+outline with a hard offset shadow). The values below that differ are superseded by `globals.css`.
+
 Defined once in `src/app/globals.css` (`@theme`) and used as Tailwind classes (`bg-abyss`, `text-foam`, …).
 Never type a hex value in a component; use the token.
 

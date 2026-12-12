@@ -215,6 +215,13 @@ export default function IdeasScreen() {
       </div>
 
 
+      {/* Near the top, so you can change direction or go back to an earlier choice without scrolling. */}
+      <section aria-label="Explore more directions" className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-navy p-4">
+        <span className="mr-1 text-[15px] font-semibold text-foam">Explore more directions</span>
+        <Button variant="secondary" disabled={working || industries.length >= INDUSTRIES_MAX} onClick={() => setAdding(true)}><Plus aria-hidden /> Add industry</Button>
+        <Button variant="secondary" disabled={working} onClick={shuffleIndustries}>{shufflingAll ? <Ping /> : <Shuffle aria-hidden />} Shuffle industries</Button>
+      </section>
+      <ChoiceLog session={session} onRestore={restore} onRevert={revert} onOpen={select} onKeep={star} isBusy={busy} working={working} error={choiceError} />
       {industries.length > 0 && (
         <div ref={viewsRef} tabIndex={-1} aria-label="Idea map and card views" className="scroll-mt-[120px] flex flex-wrap items-end justify-between gap-4">
           {view === "cards" && <label className="flex flex-col gap-2 text-sm text-mist-hi">
@@ -296,15 +303,6 @@ export default function IdeasScreen() {
           <Button variant="ghost" onClick={backToMap}><ArrowUp aria-hidden /> Back to idea map</Button>
         </div>
       </details>
-      <details className="rounded-xl border border-line p-4">
-        <summary className="cursor-pointer font-medium text-mist-hi">Explore more directions</summary>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <Button variant="secondary" disabled={working || industries.length >= INDUSTRIES_MAX} onClick={() => setAdding(true)}><Plus aria-hidden /> Add industry</Button>
-          <Button variant="secondary" disabled={working} onClick={shuffleIndustries}>{shufflingAll ? <Ping /> : <Shuffle aria-hidden />} Shuffle industries</Button>
-        </div>
-
-      </details>
-      <ChoiceLog session={session} onRestore={restore} onRevert={revert} onOpen={select} onKeep={star} isBusy={busy} working={working} error={choiceError} />
       {earlier.length > 0 && <EarlierIdeas session={session} ideas={earlier} selectedId={selectedId} onSelect={select} {...cardActions} />}
       {industries.length === 0 && (
         <div className="space-y-3 border-t border-line pt-6">

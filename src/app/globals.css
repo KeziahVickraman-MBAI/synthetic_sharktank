@@ -24,22 +24,23 @@
      Light and quiet: an off-white page, white panels, near-black text, one blue accent.
      The token names are historical (they date from an earlier dark theme); DESIGN.md section 2
      says what each one means. ---- */
-  --color-abyss: #fafaf9; /* page */
-  --color-navy: #ffffff; /* panel */
-  --color-ocean: #f1f1ef; /* raised surface, input, hover */
-  --color-ocean-hi: #e6e6e3; /* hover on a raised surface */
-  --color-cyan: #1557d6; /* the one accent */
-  --color-cyan-soft: rgb(21 87 214 / 0.08);
+  /* The slide deck's palette (DESIGN.md section 2): cream page, warm white panels, navy ink. */
+  --color-abyss: #faf5ea; /* page: the deck's cream */
+  --color-navy: #fffdf8; /* panel: warm white */
+  --color-ocean: #f3ecdc; /* raised surface, input, hover */
+  --color-ocean-hi: #eadfc6; /* hover on a raised surface */
+  --color-cyan: #2f6fb0; /* the one accent: the deck's blue, darkened to read at 4.5:1 on cream */
+  --color-cyan-soft: rgb(47 111 176 / 0.1);
   --color-coral: #c2362b; /* warnings, errors, the Contrarian */
   --color-coral-soft: rgb(194 54 43 / 0.08);
-  --color-foam: #17191c; /* main text */
-  --color-mist: #62676f; /* muted text */
-  --color-mist-hi: #474c54; /* stronger muted text */
-  --color-faded: #70757c; /* ideas close to the baseline */
-  --color-line: rgb(23 25 28 / 0.1);
-  --color-line-strong: rgb(23 25 28 / 0.22);
-  --color-glass: #ffffff;
-  --font-display: var(--font-geist), "Helvetica Neue", Arial, sans-serif;
+  --color-foam: #1e3348; /* main text: the deck's navy ink */
+  --color-mist: #5a6573; /* muted text */
+  --color-mist-hi: #3e4a59; /* stronger muted text */
+  --color-faded: #6e7782; /* ideas close to the baseline */
+  --color-line: rgb(30 51 72 / 0.14);
+  --color-line-strong: rgb(30 51 72 / 0.32);
+  --color-glass: #fffdf8;
+  --font-display: var(--font-fraunces), Georgia, serif; /* headings: the deck's serif */
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -304,10 +305,10 @@ html.tank h3 {
   .dt-num {
     @apply font-mono tabular-nums;
   }
-  /* The panel: white, a hairline border, 12px radius. No blur, no shadow. */
+  /* The panel, as a deck sticker: warm white, a navy outline and a hard offset shadow, 14px radius. */
   .dt-glass,
   .dt-solid {
-    @apply rounded-xl border border-line bg-navy;
+    @apply rounded-[14px] border-2 border-foam bg-navy shadow-[3px_3px_0_var(--color-foam)];
   }
   /* Reading and form width. */
   .dt-prose {

@@ -68,7 +68,7 @@ function CardFace({ text }: { text: string }) {
 export default function DealDeck({ label = "Dealing your cards", detail }: { label?: string; detail?: string }) {
   const reduce = useReducedMotion();
   return (
-    <div role="status" aria-live="polite" className="relative flex w-full flex-col items-center gap-4 overflow-hidden rounded-2xl bg-deck-cream px-4 pt-6 pb-16">
+    <div role="status" aria-live="polite" className="relative flex w-full flex-col items-center gap-4 overflow-hidden rounded-2xl border-2 border-deck-ink bg-deck-cream px-4 pt-6 pb-16">
       <span className="sr-only">{label}. {detail}</span>
       <div className="relative h-40 w-full max-w-[460px] origin-top scale-[0.7] sm:scale-100 [perspective:900px]" aria-hidden>
         {CARD_MOVES.map((m, i) => (

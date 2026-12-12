@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   description: "Product ideas that move away from the average: a playful what-if, ideas grouped by industry, 3D prototypes and a panel of Sharks.",
 };
 
-export const viewport: Viewport = { themeColor: "#fafaf9" };
+export const viewport: Viewport = { themeColor: "#faf5ea" };
 
 export default function TankRootLayout({ children }: { children: React.ReactNode }) {
   return (
