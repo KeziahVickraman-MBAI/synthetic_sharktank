@@ -75,7 +75,6 @@ export default function Landing() {
             <div>
               <h2 className={H2}>From problem to a testable concept</h2>
               <p className="mt-4 text-lg text-mist-hi">Frame your problem. Explore possibilities. Choose what to test.</p>
-              <details className="mt-5"><summary className="min-h-11 cursor-pointer font-medium text-mist-hi">See the six steps</summary>
               <ol className="mt-6 divide-y divide-line border-y border-line">
                 {STAGES.map((st) => (
                   <li key={st.id} className="flex items-baseline gap-4 py-3">
@@ -90,7 +89,6 @@ export default function Landing() {
               <p className="mt-4 text-[15px] text-mist-hi">
                 You can inspect and print a prototype before judging, or go straight to the Sharks. After feedback, return to improve an idea and judge it again.
               </p>
-              </details>
             </div>
             <div>
               <h2 className={H2}>Your project, ready to develop</h2>
@@ -107,20 +105,6 @@ export default function Landing() {
         </section>
 
       </main>
-
-      <footer className="border-t border-line">
-        <div className={`${WRAP} flex flex-col gap-3 py-8 text-sm text-mist sm:flex-row sm:items-center sm:justify-between`}>
-          <p>MGMT6114 group project. The Sharks are simulated; their verdicts are a starting point for testing, not proof of a market.</p>
-          <p className="flex gap-5">
-            <Link href="/classic" className="transition-colors hover:text-foam">
-              Earlier research flow
-            </Link>
-            <Link href="/log" className="transition-colors hover:text-foam">
-              Run log
-            </Link>
-          </p>
-        </div>
-      </footer>
     </>
   );
 }

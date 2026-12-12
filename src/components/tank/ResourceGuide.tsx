@@ -9,5 +9,10 @@ export default function ResourceGuide() {
       </div></div>
       <a href="/resources" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm hover:bg-ocean focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">Open report <ArrowUpRight size={16} aria-hidden="true" /><span className="sr-only"> in a new tab</span></a>
     </div>
+    <div className="border-t border-line">
+      <p className="mx-auto max-w-[1200px] px-6 py-5 text-xs text-mist lg:px-8">
+        MGMT6114 group project. The Sharks are simulated; their verdicts are a starting point for testing, not proof of a market.
+      </p>
+    </div>
   </footer>;
 }
