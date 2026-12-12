@@ -64,7 +64,7 @@ export default function PracticalityMatrix({ session, onSelect, highlightRun = n
   return <section aria-labelledby={`${marker}-title`} className="space-y-4 rounded-xl border border-line bg-navy p-4 sm:p-6 print:break-inside-avoid">
     <header><h2 id={`${marker}-title`} className="text-xl font-semibold">Novelty × practicality</h2><p className="mt-1 text-sm text-mist">Across: further from “What any AI suggests”. Up: easier to deliver within your brief. All ideas stay visible here.</p></header>
     <ChatSummary session={session} />
-    <p className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-mist"><span>● Blue: your ideas</span><span>● Grey: What any AI suggests</span><span style={{ color: ASK_COLOR }}>◆ Purple: direct AI chat (Claude or GPT)</span><span>○ AI estimate → ● Shark score</span></p>
+    <p className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-mist"><span>● Blue: your ideas</span><span className="font-semibold" style={{ color: IDEA_COLOR }}>◉ Pulsing and named: ideas you kept</span><span>● Grey: What any AI suggests</span><span style={{ color: ASK_COLOR }}>◆ Purple: direct AI chat (Claude or GPT)</span><span>○ AI estimate → ● Shark score</span></p>
     {waiting.length > 0 && <p role="status" className="text-sm" style={{ color: ASK_COLOR }}>Placing {waiting.length} direct AI chat answer{waiting.length === 1 ? "" : "s"} on the chart: the practicality estimate takes a few seconds.</p>}
     <p className="workspace-chart-hint text-xs text-mist sm:hidden">Swipe the chart to see both sides, or read the positions below.</p>
     <div className="overflow-x-auto print:overflow-visible"><svg viewBox="0 0 720 455" role="img" aria-labelledby={`${marker}-title ${marker}-desc`} className="w-full min-w-[600px] print:min-w-0">
@@ -82,6 +82,16 @@ export default function PracticalityMatrix({ session, onSelect, highlightRun = n
         {r.shark !== null && r.estimate && <><line x1={x(r.novelty!)} y1={y(r.estimate.score)} x2={x(r.novelty!)} y2={y(r.shark)} stroke={IDEA_COLOR} strokeWidth="2" markerEnd={r.shark !== r.estimate.score ? `url(#${marker}-arrow)` : undefined} /><circle cx={x(r.novelty!)} cy={y(r.estimate.score)} r="6" fill="white" stroke={IDEA_COLOR} strokeWidth="2" /></>}
         <circle cx={x(r.novelty!)} cy={y(r.practicality!)} r="6" fill={r.idea.set === "baseline" ? "#737982" : IDEA_COLOR} stroke="white" strokeWidth="2"><title>{`${r.idea.name}: novelty ${r.novelty}, practicality ${r.practicality} (${r.label}); ${r.box}`}</title></circle>
       </g>)}
+      {/* The ideas you kept: the same pick-out as a chat run (larger, pulsing, named), drawn on top. */}
+      {rows.filter(r => r.idea.shortlisted && r.idea.set !== "baseline" && r.novelty !== null && r.practicality !== null).map(r => {
+        const cx = x(r.novelty!), cy = y(r.practicality!);
+        const left = cx > 520;
+        return <g key={`kept-${r.idea.id}`} data-highlight="kept">
+          <circle cx={cx} cy={cy} r="16" fill="none" stroke={IDEA_COLOR} strokeWidth="2" className="origin-center [transform-box:fill-box] motion-safe:animate-ping" />
+          <circle cx={cx} cy={cy} r="9" fill={IDEA_COLOR} stroke="white" strokeWidth="2.5"><title>{`Kept: ${r.idea.name}: novelty ${r.novelty}, practicality ${r.practicality} (${r.label}); ${r.box}`}</title></circle>
+          <text x={left ? cx - 15 : cx + 15} y={cy + 4} textAnchor={left ? "end" : "start"} fontSize="12" fontWeight="600" fill={IDEA_COLOR} stroke="white" strokeWidth="3" paintOrder="stroke">{short(r.idea.name)}</text>
+        </g>;
+      })}
       {/* The run picked with "See where this places on the map": on top, larger, pulsing and named. */}
       {chat.filter(c => c.practicality !== null && lit(c)).map(c => {
         const cx = x(c.novelty), cy = y(c.practicality!);

@@ -97,7 +97,7 @@ test('"See where this places on the map" picks out that run: larger, pulsing and
   const s = withChat('claude');
   for (const a of s.ask[0].ideas) a.practicality = { ...sampleAskPracticality(a), input: askPracticalityKey(s, a), model: 'sample', sample: true, at: s.created_at };
   const plain = renderToStaticMarkup(React.createElement(Matrix, { session: s }));
-  assert.doesNotMatch(plain, /data-highlight/);
+  assert.doesNotMatch(plain, /data-highlight="chat"/);
   const lit = renderToStaticMarkup(React.createElement(Matrix, { session: s, highlightRun: 'r1' }));
   assert.equal((lit.match(/data-highlight="chat"/g) || []).length, 4);
   assert.match(lit, /animate-ping/);
@@ -107,4 +107,14 @@ test('answers still waiting for a practicality estimate are announced, not silen
   const s = withChat('claude');
   const html = renderToStaticMarkup(React.createElement(Matrix, { session: s, highlightRun: 'r1' }));
   assert.match(html, /Placing 4 direct AI chat answers on the chart/);
+});
+test('the ideas you kept are picked out on the chart (pulsing and named); the others are not', () => {
+  const s = sample();
+  const kept = matrixRows(s).filter((r) => r.idea.shortlisted && r.idea.set !== 'baseline' && r.novelty !== null && r.practicality !== null);
+  assert.ok(kept.length > 0, 'the fixture keeps at least one placed idea');
+  const html = renderToStaticMarkup(React.createElement(Matrix, { session: s }));
+  assert.equal((html.match(/data-highlight="kept"/g) || []).length, kept.length);
+  for (const r of kept) assert.ok(html.includes(`>${r.idea.name.length > 24 ? r.idea.name.slice(0, 23) + '…' : r.idea.name}</text>`));
+  for (const i of s.ideas) i.shortlisted = false;
+  assert.doesNotMatch(renderToStaticMarkup(React.createElement(Matrix, { session: s })), /data-highlight="kept"/);
 });
