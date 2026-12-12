@@ -167,6 +167,8 @@ export default function PlanSummary({ session, m }: { session: TankSession; m: R
         </ol>
       </nav>
 
+      {pager}
+
       {page === 0 && (
         <>
       <PlanBlock id="plan-idea" title="Your idea">
@@ -260,8 +262,6 @@ export default function PlanSummary({ session, m }: { session: TankSession; m: R
       )}
 
       {page === 2 && <BmcCanvas session={session} />}
-
-      {pager}
     </div>
   );
 }
