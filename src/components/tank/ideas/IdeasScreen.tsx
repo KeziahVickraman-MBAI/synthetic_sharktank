@@ -235,7 +235,7 @@ export default function IdeasScreen() {
             <Button variant={view === "map" ? "secondary" : "ghost"} aria-pressed={view === "map"} onClick={() => setView("map")}>Idea map</Button>
             <Button variant={view === "cards" ? "secondary" : "ghost"} aria-pressed={view === "cards"} onClick={() => setView("cards")}>Cards</Button>
           </div>
-          <Button variant="outline" onClick={compareWithChat} aria-controls="ai-chat-comparison" className="border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 whitespace-normal text-left">
+          <Button variant="secondary" onClick={compareWithChat} aria-controls="ai-chat-comparison" className="bg-deck-lavender whitespace-normal text-left hover:bg-deck-lavender/80">
             <Sparkles aria-hidden />
             Compared to just chatting with AI?
           </Button>

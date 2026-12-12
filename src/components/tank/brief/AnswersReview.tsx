@@ -95,8 +95,8 @@ export default function AnswersReview({
           </p>
         )}
       </div>
-      <div className="dt-prose space-y-6">
-        <div>
+      <div className="space-y-6">
+        <div className="dt-prose">
           <p className="text-mist-hi">
             Check your answers, then continue with the follow-up questions about the AI, build, pricing and requirements. You will review the finished brief before moving to Play.
           </p>
@@ -108,9 +108,10 @@ export default function AnswersReview({
           )}
         </div>
         <Panel pad="none">
-          <dl className="divide-y divide-line">
+          {/* Two columns on wide screens, so the answers use the width of the page; the last spans both. */}
+          <dl className="grid lg:grid-cols-2">
             {BRIEF_QUESTIONS.map((q, i) => (
-              <div key={q.id} className="flex items-start gap-4 px-5 py-4">
+              <div key={q.id} className={`flex items-start gap-4 border-line px-5 py-4 ${i < BRIEF_QUESTIONS.length - 1 ? "border-b" : ""} ${i % 2 === 0 && i < BRIEF_QUESTIONS.length - 1 ? "lg:border-r" : ""} ${BRIEF_QUESTIONS.length % 2 === 1 && i === BRIEF_QUESTIONS.length - 1 ? "lg:col-span-2" : ""}`}>
                 <span className="dt-num pt-0.5 text-sm text-mist">{i + 1}</span>
                 <div className="min-w-0 flex-1">
                   <dt className="text-[15px] font-medium text-mist-hi">
