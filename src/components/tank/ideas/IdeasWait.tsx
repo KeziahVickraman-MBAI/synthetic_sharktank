@@ -4,7 +4,7 @@
 // Kimi slot is handed to Claude as well, and any call still running at the budget is dropped, so the
 // wait ends within about 45 seconds with ideas or an error. The clock shows it is not stuck.
 import { useEffect, useState } from "react";
-import { Sonar } from "@/components/ui/sonar";
+import ThinkingStudio from "@/components/tank/wait/ThinkingStudio";
 
 /** After this long, say that one model is slow and the rest of the ideas will still come. */
 export const SLOW_AFTER_S = 35;
@@ -19,13 +19,13 @@ export default function IdeasWait({ label, live }: { label: string; live: boolea
     return () => clearInterval(t);
   }, [started]);
 
-  if (!live) return <Sonar label={label} detail="Laying out four industries and their ideas." className="items-start text-left" />;
+  if (!live) return <ThinkingStudio label={label} detail="Laying out four industries and their ideas." />;
   return (
     <div className="space-y-2">
-      <Sonar
+      <ThinkingStudio
         label={label}
+        live
         detail="Each connected model is writing ideas for four industries, all at the same time. This takes up to about 45 seconds."
-        className="items-start text-left"
       />
       {/* The clock is for sighted readers only: a screen reader would read it out every second. */}
       <p className="dt-num text-sm text-mist" aria-hidden>

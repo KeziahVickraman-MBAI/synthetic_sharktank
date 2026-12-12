@@ -143,6 +143,12 @@ Almost none. Motion is used only where it explains a change.
 - Every other animation lasts **200–400ms** with **ease-out**. No bouncing, no looping, no ambient motion.
   Shared presets live in `src/components/ui/motion.ts`.
 - Loading is a plain spinner (`<Sonar>`, `<Ping>`), always with a sentence saying what is happening.
+- **The exception: the two long waits.** Dealing what-if cards (`src/components/tank/wait/DealDeck.tsx`:
+  a deck shuffles, deals four cards face up and gathers again) and making ideas
+  (`src/components/tank/wait/ThinkingStudio.tsx`: a lightbulb hops out of "the obvious answer" box,
+  sparks fly to the right, and the frameworks the engine really applies float and light up in turn).
+  These loop until the result arrives; the line under them names the framework at work. Only
+  frameworks that are in the engine may appear there.
 - `prefers-reduced-motion`: everything becomes instant.
 
 ## 7. The Sharks

@@ -28,6 +28,7 @@ import IdeaPanel from "./IdeaPanel";
 import { industryStyle } from "./industryColor";
 import IndustryFilter from "./IndustryFilter";
 import IdeasWait from "./IdeasWait";
+import ThinkingStudio from "@/components/tank/wait/ThinkingStudio";
 import PracticalityMatrix from "./PracticalityMatrix";
 import AskPanel from "./AskPanel";
 import { askNeeding, estimateFor, moonshots } from "@/lib/tank/practicality";
@@ -232,6 +233,14 @@ export default function IdeasScreen() {
             Compared to just chatting with AI?
           </Button>
         </div>
+      )}
+      {(shufflingAll || shufflingOne) && (
+        <ThinkingStudio
+          compact
+          live={session.mode === "live"}
+          label={shufflingOne ? `Shuffling the ideas for ${industries.find((x) => x.id === shufflingOne)?.name ?? "this industry"}` : "Shuffling in new industries and their ideas"}
+          detail="Your kept ideas stay on the board."
+        />
       )}
       {view === "cards" && <IdeaCards session={session} industries={industries.filter((i) => moonshotIndustries.has(i.id) || direction === "all" || !industries.some((d) => d.id === direction) || i.id === direction)} onSelect={select} onKeep={star} isKeeping={cardActions.isKeeping} onShuffle={shuffleIdeas} onRemove={setRemoving} working={working} canRemove={industries.length > 1} />}
       {view === "map" && industries.length > 0 && (

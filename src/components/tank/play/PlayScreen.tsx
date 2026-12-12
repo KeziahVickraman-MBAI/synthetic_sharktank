@@ -16,7 +16,8 @@ import { useTank } from "@/components/tank/TankProvider";
 import { Button } from "@/components/ui/button";
 import { rise, stagger } from "@/components/ui/motion";
 import { Panel } from "@/components/ui/panel";
-import { Ping, Sonar } from "@/components/ui/sonar";
+import { Ping } from "@/components/ui/sonar";
+import DealDeck from "@/components/tank/wait/DealDeck";
 import OwnRule from "./OwnRule";
 import RuleCard, { StaticRuleCard } from "./RuleCard";
 import CustomIndustries from "../ideas/CustomIndustries";
@@ -169,7 +170,7 @@ export default function PlayScreen() {
             </Button>
           </Panel>
         ) : (
-          <section aria-labelledby="hand-title">
+          <section aria-labelledby="hand-title" aria-label="Dealing your cards">
             {hand.length === 0 ? (
               <Panel pad="lg" className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-4">
@@ -183,16 +184,20 @@ export default function PlayScreen() {
                     <p className="text-[15px] text-mist-hi">Each card is written for your brief. Pick the one that makes you slightly uncomfortable.</p>
                   </div>
                 </div>
-                {dealing ? (
-                  <Sonar label="Dealing your cards" detail={waitLine} className="items-start text-left" />
-                ) : (
+                {dealing ? null : (
                   <Button variant="primary" size="lg" onClick={deal} className="sm:shrink-0">
                     <Layers aria-hidden />
                     Deal what-if cards
                   </Button>
                 )}
               </Panel>
-            ) : (
+            ) : null}
+            {dealing && (
+              <Panel pad="lg" className="mt-6">
+                <DealDeck detail={waitLine} />
+              </Panel>
+            )}
+            {hand.length === 0 || dealing ? null : (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                   <h2 id="hand-title" className="text-xl font-semibold">
