@@ -10,3 +10,14 @@ export const QUICK = "low" as const;
 
 /** How long a deal on Explore may take before it fails with a clear message (the person can deal again). */
 export const DEAL_MS = 60_000;
+
+/**
+ * The Ideas board's time budget. Every idea call on the board must be back within BOARD_MS; a slot
+ * written by GLM or Kimi that has not answered after HEDGE_AFTER_MS (or has already failed) is also
+ * sent to Claude, and whichever answers first is used. Without this the board waited for the slowest
+ * of about 17 calls, 2.5 to 3 minutes on the deployed site.
+ */
+export const BOARD_MS = 40_000;
+export const HEDGE_AFTER_MS = 18_000;
+/** On the board, a retry after a rejected answer only starts with at least this much of the budget left. */
+export const BOARD_MIN_ATTEMPT_MS = 8_000;

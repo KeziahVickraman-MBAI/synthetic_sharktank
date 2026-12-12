@@ -175,8 +175,11 @@ export function planIndustries(s: TankSession, industries: readonly Industry[], 
 
 /** As PlatformDraftOutput, but "kind" and "works_by" are handed to the model, not chosen by it. */
 export const BoardDraftOutput = PlatformDraftOutput.extend({
+  obvious: z.array(z.string()).describe("3 short names of the products a plain chat would suggest; none of your ideas may be one of these"),
   ideas: z.array(
     PlatformDraftOutput.shape.ideas.element.extend({
+      description: z.string().describe("exactly 3 short sentences: what the AI does from the given signal; the rival it sits next to and how it differs; price and who wants it"),
+      form: z.string().describe("1 or 2 sentences: the main solids and how they join, with 3 named key dimensions in mm"),
       kind: z.string().describe("the form given for this idea, copied exactly"),
       works_by: z.string().describe("the main sensing method given for this idea, copied exactly"),
     }),

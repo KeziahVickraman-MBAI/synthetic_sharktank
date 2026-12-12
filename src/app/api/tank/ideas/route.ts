@@ -1,4 +1,5 @@
 // POST /api/tank/ideas -> the updated TankSession. Stage 3 (Ideas): ideas grouped by industry.
+//   { id, action: "prepare" }                       ask the plain chat question ahead of the first board (no ideas made)
 //   { id, action: "start" }                         pick four industries for the brief and make their ideas
 //   { id, action: "shuffle_industries" }            swap in four other industries (kept ideas stay)
 //   { id, action: "custom_industries", industries: [{ name, description? }] }   use up to four industries the owner typed; the catalogue fills the rest
@@ -39,6 +40,7 @@ import {
   type IndustryPlan,
 } from "@/lib/tank/ideaBoard";
 import { callModel, pickProvider, providerStatuses } from "@/lib/tank/llm";
+import { BOARD_MIN_ATTEMPT_MS, BOARD_MS, HEDGE_AFTER_MS } from "@/lib/tank/speed";
 import { applyOpenCompare } from "@/lib/tank/openCompare";
 import { runOpenCompare } from "@/lib/tank/openCompareServer";
 import { getTank, mutateTank, newId } from "@/lib/tank/store";
@@ -56,11 +58,11 @@ const message = (err: unknown) => (err instanceof Error ? err.message : String(e
  * new answer to keep, or null when a fresh one is already stored. A failed call is logged, not thrown:
  * the ideas are still made, with the owner's own chat answers and the obvious answers as off-limits.
  */
-async function ensurePlainChat(s: TankSession, lanes: readonly ProviderId[]): Promise<PlainAsked> {
+async function ensurePlainChat(s: TankSession, lanes: readonly ProviderId[], deadline = Date.now() + 60_000): Promise<PlainAsked> {
   if (plainChatFresh(s)) return null;
   const provider = plainChatLane(lanes);
   try {
-    const res = await callModel({ sessionId: s.id, mode: s.mode, provider, ...plainChatJob(s) });
+    const res = await callModel({ sessionId: s.id, mode: s.mode, provider, ...plainChatJob(s), deadline, minAttemptMs: BOARD_MIN_ATTEMPT_MS });
     applyPlainChat(s, { provider, model: res.model, demo: res.demo, ideas: res.data.ideas });
     return { plain: s.plain_chat!, event: s.events[s.events.length - 1] };
   } catch (err) {
@@ -76,33 +78,71 @@ const keepPlain = (now: TankSession, asked: PlainAsked) => {
   now.events.push(asked.event);
 };
 
-/** Run every model call in the plans at once. A failed call is recorded, not thrown: the other ideas still arrive. */
-async function runPlans(s: TankSession, plans: IndustryPlan[]): Promise<BoardResult> {
+/**
+ * Run every model call in the plans at once, inside the board's time budget (src/lib/tank/speed.ts).
+ * A slot whose lane is slow or fails is also sent to Claude when Claude is connected; the first good
+ * answer is used. A failed call is recorded, not thrown: the other ideas still arrive.
+ */
+async function runPlans(s: TankSession, plans: IndustryPlan[], lanes: readonly ProviderId[] = []): Promise<BoardResult> {
   const result: BoardResult = { made: [], failed: [] };
-  const one = async (industry: string, provider: ProviderId, obvious: boolean, axes: { domains: string[]; forms?: string[]; signals?: string[] }, job: ReturnType<typeof areaIdeasJob>) => {
+  const order = new Map<BoardResult["made"][number], number>();
+  const deadline = Date.now() + BOARD_MS;
+  const backup: ProviderId | null = lanes.includes("claude") ? "claude" : null;
+  const ask = (provider: ProviderId, job: ReturnType<typeof areaIdeasJob>) =>
+    callModel({ sessionId: s.id, mode: s.mode, provider, ...job, deadline, minAttemptMs: BOARD_MIN_ATTEMPT_MS }).then((res) => ({ res, provider }));
+
+  /** The lane's answer, or Claude's when the lane is still silent after HEDGE_AFTER_MS or has failed. */
+  const answer = (provider: ProviderId, job: ReturnType<typeof areaIdeasJob>) => {
+    const first = ask(provider, job);
+    if (!backup || provider === backup || s.mode !== "live") return first;
+    const second = new Promise<Awaited<typeof first>>((resolve, reject) => {
+      let sent = false;
+      const go = () => {
+        if (sent) return;
+        sent = true;
+        ask(backup, { ...job, meta: { ...job.meta, backup_for: provider } }).then(resolve, reject);
+      };
+      const timer = setTimeout(go, HEDGE_AFTER_MS);
+      first.then(() => clearTimeout(timer), () => (clearTimeout(timer), go()));
+    });
+    return Promise.any([first, second]).catch((err: AggregateError) => {
+      throw err.errors?.[0] ?? err;
+    });
+  };
+
+  const one = async (rank: number, industry: string, provider: ProviderId, obvious: boolean, axes: { domains: string[]; forms?: string[]; signals?: string[] }, job: ReturnType<typeof areaIdeasJob>) => {
     try {
-      const res = await callModel({ sessionId: s.id, mode: s.mode, provider, ...job });
-      result.made.push({ industry, provider, model: res.model, demo: res.demo, prompt_version: res.prompt_version, obvious, ...axes, replies: res.data.ideas });
+      const { res, provider: by } = await answer(provider, job);
+      const made = { industry, provider: by, model: res.model, demo: res.demo, prompt_version: res.prompt_version, obvious, ...axes, replies: res.data.ideas };
+      result.made.push(made);
+      order.set(made, rank);
     } catch (err) {
       result.failed.push({ industry, provider, error: message(err) });
     }
   };
   await Promise.all(
-    plans.flatMap((plan) => [
-      ...plan.slots.map((slot) =>
-        one(plan.industry.id, slot.provider, false, { domains: slot.domains.map((d) => d.name), forms: slot.forms.map((d) => d.name), signals: slot.signals.map((d) => d.name) }, areaIdeasJob(s, plan.industry, slot)),
+    plans.flatMap((plan, p) => [
+      ...plan.slots.map((slot, k) =>
+        one(p * 10 + k, plan.industry.id, slot.provider, false, { domains: slot.domains.map((d) => d.name), forms: slot.forms.map((d) => d.name), signals: slot.signals.map((d) => d.name) }, areaIdeasJob(s, plan.industry, slot)),
       ),
-      ...(plan.obvious ? [one(plan.industry.id, plan.obvious, true, { domains: [] }, areaObviousJob(s, plan.industry))] : []),
+      ...(plan.obvious ? [one(p * 10 + 9, plan.industry.id, plan.obvious, true, { domains: [] }, areaObviousJob(s, plan.industry))] : []),
     ]),
   );
-  // Keep the order of the plan (industry, then lane, obvious answer last), whatever order the answers came back in.
-  const rank = (m: BoardResult["made"][number]) => {
-    const plan = plans.findIndex((p) => p.industry.id === m.industry);
-    return plan * 10 + (m.obvious ? 9 : plans[plan].slots.findIndex((x) => x.provider === m.provider));
-  };
-  result.made.sort((a, b) => rank(a) - rank(b));
+  // Keep the order of the plan (industry, then slot, obvious answer last), whatever order the answers came back in.
+  result.made.sort((a, b) => order.get(a)! - order.get(b)!);
   if (!result.made.some((m) => !m.obvious)) throw new UserError(result.failed[0]?.error ?? "No ideas came back. Try again.");
   return result;
+}
+
+/**
+ * Make the board's ideas while the plain chat question runs beside them (never in front: it would add
+ * its whole time to the wait). The ideas use the plain chat answer only when it was already stored,
+ * normally by "prepare" when the page opened; a new answer is kept for the next shuffle.
+ */
+async function board(s: TankSession, lanes: readonly ProviderId[], plans: IndustryPlan[]): Promise<{ result: BoardResult; plain: PlainAsked }> {
+  const plainP = ensurePlainChat({ ...s, events: [...s.events] }, lanes, Date.now() + BOARD_MS);
+  const [result, plain] = await Promise.all([runPlans(s, plans, lanes), plainP]);
+  return { result, plain };
 }
 
 export async function POST(req: NextRequest) {
@@ -149,14 +189,23 @@ export async function POST(req: NextRequest) {
     const rng = s.mode === "demo" ? seededRng(`${s.id}:${s.events.length}`) : undefined;
 
     switch (body.action) {
+      case "prepare": {
+        // Sent when the Ideas page opens: ask the plain chat question now, so the first board can list
+        // its answers as off-limits without waiting for it. Nothing else changes.
+        if (s.industries?.length || plainChatFresh(s)) return s;
+        const plain = await ensurePlainChat(s, lanes);
+        return mutateTank(id, (now) => {
+          if (!plainChatFresh(now)) keepPlain(now, plain);
+        });
+      }
+
       case "start":
       case "shuffle_industries": {
         const reason = body.action === "start" ? "start" : "shuffle";
         if (reason === "start" && s.industries?.length) return s;
         if (reason === "shuffle" && !s.industries?.length) throw new UserError("There are no ideas to shuffle yet.");
         const picks = pickIndustries(s.brief!, { current: s.industries, seen: s.industries_seen, example: s.mode === "demo" && s.example, rng: s.mode === "live" ? Math.random : undefined });
-        const plain = await ensurePlainChat(s, lanes);
-        const result = await runPlans(s, planIndustries(s, picks, lanes, rng));
+        const { result, plain } = await board(s, lanes, planIndustries(s, picks, lanes, rng));
         return mutateTank(id, (now) => {
           keepPlain(now, plain);
           applyIndustries(now, { reason, industries: picks.map((p) => p.id), result, newId: ideaId });
@@ -172,8 +221,7 @@ export async function POST(req: NextRequest) {
         const industry = fromList ?? (typed ? (industryById(typed.id.slice(CUSTOM_PREFIX.length)) ?? typed) : null);
         if (!industry) throw new UserError("Type the industry's name, or pick one from the list.");
         if (s.industries.includes(industry.id)) throw new UserError(`${industry.name} is already on the board.`);
-        const plain = await ensurePlainChat(s, lanes);
-        const result = await runPlans(s, planIndustries(s, [industry], lanes, rng));
+        const { result, plain } = await board(s, lanes, planIndustries(s, [industry], lanes, rng));
         return mutateTank(id, (now) => {
           keepPlain(now, plain);
           applyAddIndustry(now, { industry, custom: industry.id.startsWith(CUSTOM_PREFIX), result, newId: ideaId });
@@ -195,8 +243,7 @@ export async function POST(req: NextRequest) {
         if (own.length > MAX_CUSTOM) throw new UserError(`Use up to ${MAX_CUSTOM} industries at a time.`);
         const reason = s.industries?.length ? "shuffle" : "start";
         const picks = pickIndustries(s.brief!, { fixed: own, current: s.industries, seen: s.industries_seen, rng: s.mode === "live" ? Math.random : undefined });
-        const plain = await ensurePlainChat(s, lanes);
-        const result = await runPlans(s, planIndustries(s, picks, lanes, rng));
+        const { result, plain } = await board(s, lanes, planIndustries(s, picks, lanes, rng));
         return mutateTank(id, (now) => {
           keepPlain(now, plain);
           applyIndustries(now, { reason, industries: picks.map((p) => p.id), custom: own.filter((x) => x.id.startsWith(CUSTOM_PREFIX)), result, newId: ideaId });
@@ -209,8 +256,7 @@ export async function POST(req: NextRequest) {
         const count = shuffleCount(s, industry.id);
         if (count === 0) throw new UserError("Every idea here is kept. Take one out of Kept to shuffle it.");
         const turn = s.events.filter((e) => e.type === "ideas_shuffled").length + 1; // start on a different lane each time
-        const plain = await ensurePlainChat(s, lanes);
-        const result = await runPlans(s, [planIndustry(s, industry, lanes, { count, turn, rng })]);
+        const { result, plain } = await board(s, lanes, [planIndustry(s, industry, lanes, { count, turn, rng })]);
         return mutateTank(id, (now) => {
           keepPlain(now, plain);
           applyShuffleIdeas(now, { industry: industry.id, result, newId: ideaId });

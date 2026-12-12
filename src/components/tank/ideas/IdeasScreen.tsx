@@ -11,7 +11,7 @@ import { ArrowUp, Sparkles, EyeOff, Lightbulb, Plus, Settings2, Shuffle, Star } 
 import { INDUSTRIES_MAX, type Industry } from "../../../../config/tank/industries";
 import { MAX_SHORTLIST } from "@/lib/tank/actions";
 import { lockReason } from "@/lib/tank/flow";
-import { removalEffect, shownIndustries, spreadLine } from "@/lib/tank/ideaBoard";
+import { plainChatFresh, removalEffect, shownIndustries, spreadLine } from "@/lib/tank/ideaBoard";
 import { clearAll, hiddenKey, normaliseHidden, parseHidden, selectAll, selectedKey, serialiseHidden, toggleIndustry, validSelectedId, visibleIndustries } from "@/lib/tank/industryFilter";
 import { shortlist, type Idea } from "@/lib/tank/types";
 import { StageHeader, StageNext } from "@/components/tank/StageHeader";
@@ -73,6 +73,15 @@ export default function IdeasScreen() {
   useEffect(() => {
     if (storedHidden !== null && storedHidden !== cleanHidden) setStoredHidden(cleanHidden);
   }, [storedHidden, cleanHidden, setStoredHidden]);
+  // Ask the plain chat question as soon as the page opens, so "Show ideas" does not wait for it. The
+  // reply is not put on screen (a late reply must never overwrite a newer board): the server keeps it.
+  const needsPlain = session.mode === "live" && !!session.brief && !session.industries?.length && !plainChatFresh(session);
+  const prepared = useRef(false);
+  useEffect(() => {
+    if (!needsPlain || prepared.current) return;
+    prepared.current = true;
+    void fetch("/api/tank/ideas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: session.id, action: "prepare" }) }).catch(() => {});
+  }, [needsPlain, session.id]);
   const [mapSection, setMapSection] = useState<HTMLElement | null>(null);
   const setHidden = (next: string[]) => {
     setStoredHidden(serialiseHidden(next));
