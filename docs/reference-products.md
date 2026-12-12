@@ -3,9 +3,12 @@
 The knowledge base for the Ideas stage. Every idea the app makes should read like it belongs in one of
 these lists: a real, buyable AI gadget with one clear job, a recognisable consumer form, a price and a buyer.
 
-Sources: awesome-ai-gadgets (tysoncung), the Gadgetflow AI collection, and two YouTube roundups
-("15 Crazy AI Devices You Can Buy Right Now", "20 AI Gadgets You Can Actually Buy in 2026"), summarised
-by the team. Not yet read: the Forbes wearables article (blocked, 403) and the Robocraze collection (rate limited).
+Sources: [awesome-ai-gadgets (tysoncung)](https://github.com/tysoncung/awesome-ai-gadgets), the
+[Gadget Flow AI collection](https://thegadgetflow.com/collections/ai-gadgets/), and two YouTube roundups by
+TechTrends, ["15 Crazy AI Devices You Can Buy Right Now"](https://www.youtube.com/watch?v=BBdXbYctKLk) (15 Jun 2026)
+and ["20 AI Gadgets You Can Actually Buy in 2026"](https://www.youtube.com/watch?v=yzNs6HSt970) (4 Jul 2026), summarised
+by the team. Links checked 2026-12-12. The same list is in config/tank/referenceProducts.ts and in section 6 of the
+methodology report (/resources). Not yet read: the Forbes wearables article (blocked, 403) and the Robocraze collection (rate limited).
 Paste either in to extend this file.
 
 ## The pattern in every entry

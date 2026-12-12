@@ -15,6 +15,7 @@ const contents = [
   ["resource-design", "Prototype review", "Design dimensions and print checks"],
   ["resource-models", "Models & training", "Model choices, prompting and sample mode"],
   ["resource-personas", "Roles & personas", "Rationale, case rules and evidence"],
+  ["resource-products", "Products fed in", "The gadgets, videos and platforms behind the ideas"],
   ["resource-sources", "Reference library", "Frameworks, product sources and code"],
 ];
 

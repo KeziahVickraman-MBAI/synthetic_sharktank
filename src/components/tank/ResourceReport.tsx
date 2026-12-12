@@ -2,6 +2,7 @@ import "server-only";
 import type { ReactNode } from "react";
 import { TANK_SHARKS, SHARK_DISCLAIMER } from "../../../config/tank/sharks";
 import { SHELF } from "../../../config/tank/shelf";
+import { REFERENCE_GROUPS, REFERENCE_PATTERN, REFERENCE_SOURCES } from "../../../config/tank/referenceProducts";
 import { LENS_FRAMEWORKS, ANCHOR_BANDS } from "../../../config/tank/frameworks";
 import { OPEN_MODELS, TEMPERATURE } from "../../../config/tank/openModels";
 import { allPersonas } from "@/lib/tank/sharks";
@@ -162,7 +163,34 @@ export default function ResourceReport() {
           <p><Ref href={source("config/tank/shark-graph.json")}>Complete persona graph</Ref> · <Ref href={source("config/tank/shark-cases.json")}>Complete case book, rules and question patterns</Ref> · <Ref href={source("src/lib/tank/sharkCases.ts")}>Retrieval logic</Ref></p>
         </Topic>
 
-        <Topic id="resource-sources" title="6. Reference library and resources" note="Frameworks, model documentation, every shelf-product source and the implementation.">
+        <Topic id="resource-products" title="6. Products fed to the idea generator" note="The real AI gadgets the Ideas stage learns from, and the videos and platforms they came from.">
+          <p>Before the Ideas stage was built, the team collected real AI gadgets that people can buy today, so that every generated idea reads like a product on a shelf rather than a concept. The {REFERENCE_GROUPS.reduce((n, g) => n + g.products.length, 0)} entries below were summarised by the team from the sources listed first. They guide the ideas prompt; they are not the hand-checked product catalogue used for the archived shelf score, which is listed in section 7.</p>
+          <h3 className="font-semibold text-foam">Where the products came from</h3>
+          <Table headings={["Source", "Type", "What was taken"]} rows={REFERENCE_SOURCES.map((s) => [
+            <span key={s.title}>{s.url ? <Ref href={s.url}>{s.title}</Ref> : <span className="text-foam">{s.title}</span>}<span className="block text-xs text-mist">{s.by}{s.published ? ` · published ${s.published}` : ""}</span></span>,
+            s.kind,
+            <span key={`${s.title}-note`}>{s.used ? "" : <strong className="text-foam">Not used. </strong>}{s.note}</span>,
+          ])} />
+          <p>Video links were checked on 12 December 2026: the title and channel match, and each video&apos;s page names products in the set below. The team did not record which product came from which source.</p>
+          <h3 className="font-semibold text-foam">How the products reach the model</h3>
+          <ol className="list-decimal space-y-2 pl-6">
+            <li>The ideas prompt opens with ten of these products as worked examples (marked <strong className="text-foam">in prompt</strong> below).</li>
+            <li>It asks for ideas &ldquo;in the style of the reference set&rdquo;: the pattern the team found in every entry.</li>
+            <li>It makes the model name the 3 to 5 obvious products first and forbids them, then checks every idea against an 8-point product test (one job, familiar form, the AI is the point, a named signal, a real rival, a price, a buyer, not a curiosity).</li>
+          </ol>
+          <h3 className="font-semibold text-foam">The pattern taken from every entry</h3>
+          <ol className="list-decimal space-y-1 pl-6">{REFERENCE_PATTERN.map((p) => <li key={p}>{p}</li>)}</ol>
+          {REFERENCE_GROUPS.map((g) => <div key={g.title} className="space-y-3">
+            <h3 className="font-semibold text-foam">{g.title} ({g.products.length})</h3>
+            <Table headings={["Product", "Form", "Job", "Twist"]} rows={g.products.map((p) => [
+              <span key={p.name}><span className="text-foam">{p.name}</span>{p.in_prompt && <span className="ml-2 rounded border border-line px-1.5 py-0.5 text-xs text-mist">in prompt</span>}</span>,
+              p.form || "—", p.job || "—", p.twist || "—",
+            ])} />
+          </div>)}
+          <p>Products are as the team recorded them; names, prices and availability can change, and some are concept-stage. <Ref href={source("docs/reference-products.md")}>The team&apos;s notes</Ref> · <Ref href={source("config/tank/referenceProducts.ts")}>The same list as data</Ref> · <Ref href={source("prompts/tank_area_ideas.v1.2.md")}>The ideas prompt that uses it</Ref></p>
+        </Topic>
+
+        <Topic id="resource-sources" title="7. Reference library and resources" note="Frameworks, model documentation, every shelf-product source and the implementation.">
           <ul className="list-disc space-y-3 pl-5">
             <li><Ref href="https://www.designcouncil.org.uk/resources/the-double-diamond/">Design Council: Double Diamond</Ref> — the process framework. Brief frames the problem; Explore and Ideas open up alternatives; Prototype, Sharks and Plan narrow and test them.</li>
             <li><Ref href="https://designthinking.ideo.com/">IDEO: design thinking</Ref> — desirability, feasibility and viability. The project’s 1–10 anchors and score arithmetic are its own operationalisation. Also referenced in the configuration: Tim Brown, <em>Change by Design</em> (2009).</li>

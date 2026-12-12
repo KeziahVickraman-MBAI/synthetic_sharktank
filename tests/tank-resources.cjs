@@ -38,7 +38,7 @@ test('resource guide links every recorded product, persona and case source', () 
 test('resource guide renders readable report sections and unique destinations for contextual links', () => {
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(ids.length, new Set(ids).size, 'duplicate IDs make reference navigation ambiguous');
-  for (const id of ['resource-metrics', 'resource-shark-scores', 'resource-design', 'resource-models', 'resource-personas', 'resource-sources']) assert.ok(ids.includes(id));
+  for (const id of ['resource-metrics', 'resource-shark-scores', 'resource-design', 'resource-models', 'resource-personas', 'resource-products', 'resource-sources']) assert.ok(ids.includes(id));
   assert.doesNotMatch(html, /<details/);
   assert.match(html, /does not train or fine-tune/);
   assert.match(html, /Exact sample-design formulas/);
@@ -49,3 +49,12 @@ test('resource guide renders readable report sections and unique destinations fo
   assert.match(footer, /href="\/resources" target="_blank"/);
   assert.doesNotMatch(footer, /cosine distance|<table|<details/);
  });
+
+test('resource guide lists every product fed to the idea generator, with its video and platform links', () => {
+  const { REFERENCE_GROUPS, REFERENCE_SOURCES } = require('../config/tank/referenceProducts.ts');
+  assert.ok(html.includes('id="resource-products"'));
+  for (const s of REFERENCE_SOURCES) if (s.url) assert.ok(html.includes(`href="${escaped(s.url)}"`), `Missing source link: ${s.url}`);
+  assert.ok(REFERENCE_SOURCES.some((s) => s.kind === 'YouTube video' && s.url?.startsWith('https://www.youtube.com/watch?v=')));
+  for (const p of REFERENCE_GROUPS.flatMap((g) => g.products)) assert.ok(html.includes(escaped(p.name).replaceAll("'", '&#x27;')), `Missing product: ${p.name}`);
+  assert.equal(REFERENCE_GROUPS.flatMap((g) => g.products).filter((p) => p.in_prompt).length, 10, 'the ideas prompt opens with ten worked examples');
+});
