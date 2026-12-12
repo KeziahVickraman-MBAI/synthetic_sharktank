@@ -19,7 +19,7 @@ import { useTank } from "@/components/tank/TankProvider";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
-import { Ping, Sonar } from "@/components/ui/sonar";
+import { Ping } from "@/components/ui/sonar";
 import ChoiceLog, { restoreKey, revertKey } from "./ChoiceLog";
 import CustomIndustries from "./CustomIndustries";
 import EarlierIdeas from "./EarlierIdeas";
@@ -29,6 +29,7 @@ import IdeaCards from "./IdeaCards";
 import IdeaPanel from "./IdeaPanel";
 import { industryStyle } from "./industryColor";
 import IndustryFilter from "./IndustryFilter";
+import IdeasWait from "./IdeasWait";
 import ShelfChart, { ShelfSummary } from "./ShelfChart";
 import { AddIndustryDialog, RemoveIndustryDialog } from "./IndustryDialogs";
 import { useStored } from "./useStored";
@@ -201,7 +202,7 @@ export default function IdeasScreen() {
             {modelSettings}
           </div>
           {busy("ideas:start") || busy("ideas:custom") ? (
-            <Sonar label="Making your ideas" detail={live ? "The connected models are writing ideas for four industries. This can take a minute or two." : "Laying out four industries and their ideas."} className="items-start text-left" />
+            <IdeasWait label="Making your ideas" live={live} />
           ) : (
             <Button variant="primary" size="lg" onClick={start}>
               <Lightbulb aria-hidden />
@@ -348,7 +349,7 @@ export default function IdeasScreen() {
         <div className="space-y-3 border-t border-line pt-6">
           <p className="text-sm text-mist">This session was made before ideas were grouped by industry. You can add four industries with new ideas; the earlier ideas above stay as they are.</p>
           {busy("ideas:start") ? (
-            <Sonar label="Making ideas by industry" detail={live ? "The connected models are writing ideas for four industries. This can take a minute or two." : "Laying out four industries and their ideas."} className="items-start text-left" />
+            <IdeasWait label="Making ideas by industry" live={live} />
           ) : (
             <Button variant="secondary" disabled={working} onClick={start}>
               <Lightbulb aria-hidden />
