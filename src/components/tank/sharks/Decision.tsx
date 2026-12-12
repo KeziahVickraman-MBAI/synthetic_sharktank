@@ -92,6 +92,15 @@ export default function Decision({ session, panel, onImprove }: { session: TankS
   const others = panel.ranking.filter((r) => r.idea_id !== top.idea_id);
   const working = busy("crown") || busy("uncrown");
   const isControl = top.idea_id === panel.control_id;
+  // "Improve this idea" is always on offer once the scores are in, crowned or not: the crowned idea, or
+  // else the panel's pick (or your best idea when the pick is the control, which is never reworked).
+  const improveId = winner && winner.idea_id !== panel.control_id ? winner.idea_id : isControl ? (others.find((r) => r.idea_id !== panel.control_id)?.idea_id ?? null) : top.idea_id;
+  const improveName = improveId ? ideaById(session, improveId)?.name : null;
+  const improveButton = improveId ? (
+    <Button variant="secondary" onClick={() => onImprove(improveId)}>
+      <Repeat2 aria-hidden /> {improveId === top.idea_id || improveId === winner?.idea_id ? "Improve this idea" : `Improve ${improveName ?? "your best idea"}`}
+    </Button>
+  ) : null;
 
   return (
     <Panel tone="solid" className="space-y-6">
@@ -132,9 +141,12 @@ export default function Decision({ session, panel, onImprove }: { session: TankS
             <Crown className="mr-2 inline size-4 text-cyan" aria-hidden />
             {winner.decision === "accepted" ? `You crowned ${won?.name}, the panel's pick.` : `You overruled the panel and crowned ${won?.name}. Your reason: ${winner.reason}`}
           </p>
-          <Button variant="ghost" disabled={working} onClick={() => act("uncrown").catch(() => {})}>
-            <Undo2 aria-hidden /> Undo
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            {improveButton}
+            <Button variant="ghost" disabled={working} onClick={() => act("uncrown").catch(() => {})}>
+              <Undo2 aria-hidden /> Undo
+            </Button>
+          </div>
         </div>
       ) : (
         <div className="space-y-4">
@@ -143,11 +155,7 @@ export default function Decision({ session, panel, onImprove }: { session: TankS
             <Button variant={choosing ? "secondary" : "primary"} disabled={working} onClick={() => act("crown", { ideaId: top.idea_id }).catch(() => {})}>
               <Crown aria-hidden /> Crown this idea
             </Button>
-            {!isControl && (
-              <Button variant="secondary" onClick={() => onImprove(top.idea_id)}>
-                <Repeat2 aria-hidden /> Improve this idea
-              </Button>
-            )}
+            {improveButton}
             {others.length > 0 && (
               <Button variant="ghost" aria-expanded={choosing} onClick={() => setChoosing((v) => !v)}>
                 Choose a different one
