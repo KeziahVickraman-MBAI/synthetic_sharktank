@@ -525,3 +525,14 @@ test('the plain chat answers become off-limits for the idea prompt, for the brie
   assert.equal(board.plainChatFresh(s), false);
   assert.ok(!board.offLimits(s).some((x) => x.name === first));
 });
+
+test('the plain chat answer joins the yardstick key and the chat answers, one per name', () => {
+  const ask = require('../src/lib/tank/ask.ts');
+  const s = ready();
+  const before = ask.baselineKey(s);
+  assert.equal(ask.chatAnswers(s).length, 0);
+  board.applyPlainChat(s, { provider: 'claude', model: 'm', demo: false, ideas: [{ name: 'Fridge Ear', pitch: 'p', form: 'f', description: 'd' }] });
+  assert.notEqual(ask.baselineKey(s), before, 'a new plain chat answer changes the yardstick');
+  s.ask = [{ id: 'r1', ideas: [{ name: 'fridge ear', pitch: 'p', description: 'd', form: 'f', x: null, y: null, nearest: null }, { name: 'Pin Clip', pitch: 'p', description: 'd', form: 'f', x: null, y: null, nearest: null }] }];
+  assert.deepEqual(ask.chatAnswers(s).map((x) => x.key), ['plain:0', 'ask:r1:1']);
+});

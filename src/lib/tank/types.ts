@@ -432,6 +432,27 @@ export interface NoveltyState {
   disagreement: { a: ProviderId; b: ProviderId; baseline: number | null; platform: number | null }[]; // distance between two models' centres
   uplift: number | null; // platform diversity divided by baseline diversity
   baseline_radius: number; // typical baseline distance from the baseline centre: the yardstick for the index
+  /** How many plain chat answers (session.plain_chat) joined the baseline ideas in the yardstick. Missing = none. */
+  plain_in_baseline?: number;
+  /** Your ideas against everything the AI chat said (plain chat + the owner's asks). Null when there is nothing to compare. */
+  vs_chat?: ChatComparison | null;
+  /** Which plain chat and asks this measurement used (ask.ts chatKey): a different key means measure again. */
+  chat_key?: string;
+}
+
+/** Your ideas against the AI chat answers, by cosine distance (0 = same meaning). */
+export interface ChatComparison {
+  n_ideas: number;
+  n_chat: number;
+  /** Mean distance from each of your ideas to its nearest AI chat answer. */
+  ideas_to_chat: number;
+  /** Mean distance from each AI chat answer to its nearest other chat answer: how far apart chat answers are anyway. Null with one answer. */
+  chat_to_chat: number | null;
+  /** Mean pairwise distance inside your ideas, and inside the chat answers (null with fewer than two). */
+  spread_ideas: number | null;
+  spread_chat: number | null;
+  /** By idea id: the distance to the nearest chat answer. */
+  nearest: Record<string, number>;
 }
 
 // ---------- Stage 4b: the product shelf (novelty against real products) ----------
@@ -649,7 +670,7 @@ export interface PlainChat {
   model: string;
   demo: boolean;
   at: string;
-  ideas: { name: string; pitch: string; form: string }[];
+  ideas: { name: string; pitch: string; form: string; description?: string }[];
 }
 
 export interface TankSession {

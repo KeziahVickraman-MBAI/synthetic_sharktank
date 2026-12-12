@@ -50,10 +50,32 @@ export const askText = (a: AskAnswer) =>
     form: a.form,
   } as Parameters<typeof ideaText>[0]);
 
-/** Which "what any AI suggests" ideas the across axis was measured against. A run only plots while this still matches. */
+/**
+ * The plain chat answer to the brief (session.plain_chat), as answers, when it was asked about the
+ * brief as it is now. These join the baseline ideas in the yardstick: they ARE what any AI suggests.
+ */
+export const plainBaseline = (s: TankSession): AskAnswer[] =>
+  s.plain_chat && s.plain_chat.question === defaultQuestion(s.brief)
+    ? s.plain_chat.ideas.map((x) => ({ name: x.name, pitch: x.pitch, description: x.description || x.pitch, form: x.form }))
+    : [];
+
+/** Every answer the AI chat gave in this session: the plain chat answer and each run of the owner's asks, one per name. */
+export function chatAnswers(s: TankSession): { key: string; answer: AskAnswer }[] {
+  const out: { key: string; answer: AskAnswer }[] = [];
+  const add = (key: string, answer: AskAnswer) => {
+    if (!out.some((x) => x.answer.name.trim().toLowerCase() === answer.name.trim().toLowerCase())) out.push({ key, answer });
+  };
+  plainBaseline(s).forEach((a, k) => add(`plain:${k}`, a));
+  for (const r of s.ask ?? []) r.ideas.forEach((a, k) => add(`ask:${r.id}:${k}`, a));
+  return out;
+}
+
+/** Which chat answers a novelty measurement used. When it changes, the board is measured again. */
+export const chatKey = (s: TankSession) => chatAnswers(s).map((x) => textHash(askText(x.answer))).join(",");
+
+/** Which "what any AI suggests" ideas (and plain chat answers) the across axis was measured against. A run only plots while this still matches. */
 export const baselineKey = (s: TankSession) =>
-  baselineIdeas(s)
-    .map((i) => textHash(ideaText(i)))
+  [...baselineIdeas(s).map((i) => textHash(ideaText(i))), ...plainBaseline(s).map((a) => textHash(askText(a)))]
     .sort()
     .join(",");
 

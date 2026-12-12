@@ -562,3 +562,33 @@ test('the scripted example ideas, measured with the lexical fallback, show the p
   // Nothing in the result can leak a vector: the longest array anywhere is the list of pairs.
   assert.ok(JSON.stringify(out).length < 12000);
 });
+
+test('plain chat answers widen the yardstick and never get a point of their own', () => {
+  const ideas = [
+    { id: 'b1', set: 'baseline', op: 'generate', provider: 'claude' },
+    { id: 'b2', set: 'baseline', op: 'generate', provider: 'glm' },
+    { id: 'p1', set: 'platform', op: 'generate', provider: 'kimi' },
+  ];
+  // Two near-identical baseline ideas: a tiny radius, so the platform idea is pinned at 100.
+  const vectors = { b1: [1, 0, 0], b2: [0.99, 0.14, 0], p1: [0.5, 0.5, 0.7] };
+  const alone = N.computeNoveltyWith(ideas, vectors, [], 'test');
+  assert.equal(alone.points.p1.index, 100);
+  const wider = N.computeNoveltyWith(ideas, vectors, [{ provider: 'claude', v: [0.6, 0.8, 0] }, { provider: 'claude', v: [0.6, 0, 0.8] }], 'test');
+  assert.ok(wider.points.p1.index < 100, `a realistic yardstick un-pins the idea (got ${wider.points.p1.index})`);
+  assert.equal(wider.plain_in_baseline, 2);
+  assert.equal(wider.n, 3);
+  assert.deepEqual(Object.keys(wider.points).sort(), ['b1', 'b2', 'p1']);
+  assert.ok(wider.closest_pairs.every((p) => !p.a.startsWith('plain:') && !p.b.startsWith('plain:')));
+});
+
+test('ideas against the AI chat: distance to the nearest answer and spread, against the chat answers own', () => {
+  const chat = [[1, 0, 0], [0.9, 0.44, 0]];
+  const same = N.compareWithChat([{ id: 'a', v: [1, 0, 0] }, { id: 'b', v: [0.9, 0.44, 0] }], chat);
+  assert.equal(same.ideas_to_chat, 0);
+  assert.equal(same.nearest.a, 0);
+  const far = N.compareWithChat([{ id: 'a', v: [0, 0, 1] }, { id: 'b', v: [0, 1, 0] }], chat);
+  assert.ok(far.ideas_to_chat > far.chat_to_chat, 'far ideas are further from the chat than chat answers are from each other');
+  assert.ok(far.spread_ideas > far.spread_chat, 'and more varied');
+  assert.equal(N.compareWithChat([], chat), null);
+  assert.equal(N.compareWithChat([{ id: 'a', v: [1, 0, 0] }], [[1, 0, 0]]).chat_to_chat, null);
+});

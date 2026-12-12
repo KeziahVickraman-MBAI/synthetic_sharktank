@@ -8,6 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import Link from "next/link";
 import { hasShelf } from "../../../config/tank/shelf";
 import { api } from "@/lib/client";
+import { chatKey } from "@/lib/tank/ask";
 import { rememberTank, serverForgets, tankApi } from "@/lib/tank/clientSession";
 import { baselineIdeas, type TankSession, type TankStatus } from "@/lib/tank/types";
 import { Button } from "@/components/ui/button";
@@ -133,9 +134,11 @@ export function TankProvider({ id, children }: { id: string; children: React.Rea
     //    swaps ideas one for one), or when the numbers are the sample session's placeholders.
     //    One attempt per set of ideas, so a failing measurement cannot loop.
     const nov = session.novelty;
-    const measured = !!nov && !nov.engine.startsWith("sample") && session.ideas.every((i) => nov.points[i.id]);
+    // The AI chat answers are part of the yardstick and of the "vs AI chat" numbers: new ones mean measure again.
+    const chat = chatKey(session);
+    const measured = !!nov && !nov.engine.startsWith("sample") && session.ideas.every((i) => nov.points[i.id]) && (nov.chat_key ?? "") === chat;
     // An augmented idea keeps its id, so the count of earlier versions is part of the key.
-    const attempt = `${nov?.engine ?? ""}|${session.ideas.map((i) => `${i.id}.${i.earlier?.length ?? 0}`).join(",")}`;
+    const attempt = `${nov?.engine ?? ""}|${session.ideas.map((i) => `${i.id}.${i.earlier?.length ?? 0}`).join(",")}|${chat}`;
     if (n > 0 && baselineIdeas(session).length > 0 && !measured && t.novelty !== attempt) {
       t.novelty = attempt;
       call("novelty", {}, { quiet: true }).catch(() => {});

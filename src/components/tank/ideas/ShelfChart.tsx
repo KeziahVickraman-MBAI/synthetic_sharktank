@@ -13,6 +13,7 @@ import { NO_SHELF_LABEL } from "@/lib/tank/shelf";
 import { askModelLabel, type Idea, type TankSession } from "@/lib/tank/types";
 import { cn } from "@/lib/utils";
 import AskPanel, { ASK_COLOR } from "./AskPanel";
+import ChatGap from "./ChatGap";
 import { checkedOn } from "./ShelfCheck";
 
 const W = 640;
@@ -159,6 +160,7 @@ export default function ShelfChart({ session, ideas, selectedId, onSelect }: { s
         </h2>
         <p className="text-sm text-mist-hi">Further right: less like the baseline. Further up: less like reference products. Select a dot to explore.</p>
       </div>
+      {nov.vs_chat && <ChatGap vs={nov.vs_chat} plainInBaseline={nov.plain_in_baseline ?? 0} />}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-mist-hi" aria-hidden>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-full bg-faded" /> Baseline ({obvious.length})

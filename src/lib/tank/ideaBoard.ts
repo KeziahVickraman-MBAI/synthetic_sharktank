@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { ANALOGY_DOMAINS, domainByName, type AnalogyDomain } from "../../../config/tank/analogy-domains";
 import { PRODUCT_FORMS, PRODUCT_SIGNALS, type ProductForm, type ProductSignal } from "../../../config/tank/product-axes";
-import { AskOutput, SAMPLE_ANSWERS, defaultQuestion } from "./ask";
+import { AskOutput, SAMPLE_ANSWERS, defaultQuestion, plainBaseline } from "./ask";
 import { EXAMPLE_INDUSTRY_IDS, IDEAS_PER_INDUSTRY, INDUSTRIES, INDUSTRIES_MAX, INDUSTRIES_SHOWN, industryById, industryIn, type Industry } from "../../../config/tank/industries";
 import { briefText, playText } from "./brief";
 import { EXAMPLE_AUGMENTS, EXAMPLE_BY_INDUSTRY } from "./demo/example";
@@ -192,7 +192,7 @@ export const BoardDraftOutput = PlatformDraftOutput.extend({
 export const plainChatLane = (lanes: readonly ProviderId[]): ProviderId => (lanes.includes("claude") ? "claude" : lanes[0]);
 
 /** True when the stored plain chat answer is for the brief as it is now. */
-export const plainChatFresh = (s: TankSession) => !!s.plain_chat && s.plain_chat.question === defaultQuestion(s.brief);
+export const plainChatFresh = (s: TankSession) => plainBaseline(s).length > 0;
 
 /** The plain question, as typed into a chat window: the same prompt and question as the "Try a direct AI chat" box. */
 export function plainChatJob(s: TankSession) {
@@ -207,9 +207,9 @@ export function plainChatJob(s: TankSession) {
   };
 }
 
-export function applyPlainChat(s: TankSession, a: { provider: ProviderId; model: string; demo: boolean; ideas: { name: string; pitch: string; form: string }[]; now?: Date }): void {
+export function applyPlainChat(s: TankSession, a: { provider: ProviderId; model: string; demo: boolean; ideas: { name: string; pitch: string; form: string; description?: string }[]; now?: Date }): void {
   const at = (a.now ?? new Date()).toISOString();
-  s.plain_chat = { question: defaultQuestion(s.brief), provider: a.provider, model: a.model, demo: a.demo, at, ideas: a.ideas.map(({ name, pitch, form }) => ({ name, pitch, form })) } satisfies PlainChat;
+  s.plain_chat = { question: defaultQuestion(s.brief), provider: a.provider, model: a.model, demo: a.demo, at, ideas: a.ideas.map(({ name, pitch, form, description }) => ({ name, pitch, form, description: description ?? "" })) } satisfies PlainChat;
   s.events.push({ at, type: "plain_chat", detail: { provider: a.provider, model: a.model, ideas: a.ideas.map((x) => x.name), demo: a.demo } });
 }
 

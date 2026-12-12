@@ -20,6 +20,7 @@ import {
   askText,
   baselineKey,
   noveltyAgainst,
+  plainBaseline,
   sampleFields,
   type AskAnswer,
 } from "./ask";
@@ -141,8 +142,11 @@ async function place(
   }
 
   const fields = await describe(s, model, answers);
+  // The plain chat answers to the brief are part of the yardstick too (ask.ts plainBaseline).
+  const plain = plainBaseline(s);
   const ideaTexts = [
     ...baseline.map((i) => fieldText(ideaText(i))),
+    ...plain.map((a) => fieldText(askText(a))),
     ...answers.map((a) => fieldText(askText(a))),
   ];
   const described = [...fields.values()].map((f) => ({ fields: f }));
@@ -151,7 +155,11 @@ async function place(
     return bare(
       "The measuring engine stopped while placing the answers. Try again.",
     );
-  const base = baseline.map((i) => v.vec(ideaText(i)));
+  const unitVec = (x: number[]) => {
+    const len = Math.sqrt(x.reduce((t, y) => t + y * y, 0));
+    return len > 1e-12 ? x.map((y) => y / len) : x;
+  };
+  const base = [...baseline.map((i) => v.vec(ideaText(i))), ...plain.map((a) => v.vec(askText(a)))].map(unitVec);
   const shelf = computeShelf(
     answers.map((_, k) => ({
       id: `a${k}`,
@@ -173,7 +181,7 @@ async function place(
       const p = shelf.points[`a${k}`];
       return {
         ...a,
-        x: noveltyAgainst(v.vec(askText(a)), base),
+        x: noveltyAgainst(unitVec(v.vec(askText(a))), base),
         y: p?.index ?? null,
         nearest: p?.nearest ?? null,
       };

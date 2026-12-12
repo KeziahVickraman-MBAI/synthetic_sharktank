@@ -59,7 +59,8 @@ const message = (err: unknown) => (err instanceof Error ? err.message : String(e
  * the ideas are still made, with the owner's own chat answers and the obvious answers as off-limits.
  */
 async function ensurePlainChat(s: TankSession, lanes: readonly ProviderId[], deadline = Date.now() + 60_000): Promise<PlainAsked> {
-  if (plainChatFresh(s)) return null;
+  // Live runs only: a sample run keeps its dated measurements, which were made without it.
+  if (s.mode !== "live" || plainChatFresh(s)) return null;
   const provider = plainChatLane(lanes);
   try {
     const res = await callModel({ sessionId: s.id, mode: s.mode, provider, ...plainChatJob(s), deadline, minAttemptMs: BOARD_MIN_ATTEMPT_MS });

@@ -10,7 +10,7 @@
 //   diversity       mean pairwise cosine distance inside a set
 //   uplift          platform diversity / baseline diversity
 //   rarity          mean distance to the 3 nearest neighbours among all ideas; rank 1 = rarest
-import { PROVIDER_IDS, type Idea, type NoveltyPoint, type NoveltyState, type ProviderId, type SetStats } from "./types";
+import { PROVIDER_IDS, type ChatComparison, type Idea, type NoveltyPoint, type NoveltyState, type ProviderId, type SetStats } from "./types";
 
 export type Vec = readonly number[];
 /** The only facts about an idea the maths needs. */
@@ -433,6 +433,57 @@ export function computeNovelty(ideas: readonly NoveltyIdea[], vectors: Readonly<
     closest_pairs,
     nearest_other: Object.fromEntries(all.map((i) => [used[i].id, nearest[i] < 0 ? null : used[nearest[i]].id])),
     closest_trio,
+  };
+}
+
+// ---------- your ideas against the AI chat answers ----------
+
+/**
+ * How your ideas sit against everything the AI chat said. Two questions, both by cosine distance:
+ *   ideas_to_chat vs chat_to_chat  is a typical idea of yours further from the nearest chat answer than
+ *                                  chat answers are from each other? (ratio above 1 = yes)
+ *   spread_ideas vs spread_chat    are your ideas more varied among themselves than the chat answers?
+ * Null when there are no ideas or no chat answers.
+ */
+export function compareWithChat(ideas: readonly { id: string; v: Vec }[], chat: readonly Vec[]): ChatComparison | null {
+  if (!ideas.length || !chat.length) return null;
+  const c = chat.map(unit);
+  const nearestTo = (v: Vec, pool: readonly Vec[]) => Math.min(...pool.map((w) => cosineDistance(v, w)));
+  const nearest = Object.fromEntries(ideas.map((x) => [x.id, round4(nearestTo(unit(x.v), c))]));
+  const chatNearest = c.length > 1 ? c.map((v, i) => nearestTo(v, c.filter((_, j) => j !== i))) : [];
+  return {
+    n_ideas: ideas.length,
+    n_chat: c.length,
+    ideas_to_chat: round4(mean(Object.values(nearest))),
+    chat_to_chat: chatNearest.length ? round4(mean(chatNearest)) : null,
+    spread_ideas: ideas.length > 1 ? round4(meanPairwiseDistance(ideas.map((x) => unit(x.v)))) : null,
+    spread_chat: c.length > 1 ? round4(meanPairwiseDistance(c)) : null,
+    nearest,
+  };
+}
+
+/** Ids of answers that join the baseline only to set the yardstick; they never get a point of their own. */
+export const YARDSTICK_PREFIX = "plain:";
+
+/**
+ * computeNovelty with extra baseline vectors (the plain chat answers): they set the centre and the
+ * radius like the baseline ideas, then are taken out of every per-idea result.
+ */
+export function computeNoveltyWith(ideas: readonly NoveltyIdea[], vectors: Readonly<Record<string, Vec | undefined>>, extra: readonly { id: string; provider: ProviderId; v: Vec }[], engine: string, at?: string): NoveltyDetail | null {
+  const extras = extra.map((x, k) => ({ id: `${YARDSTICK_PREFIX}${k}`, set: "baseline" as const, op: "generate" as const, provider: x.provider }));
+  const all: Record<string, Vec | undefined> = { ...vectors, ...Object.fromEntries(extra.map((x, k) => [extras[k].id, x.v])) };
+  const r = computeNovelty([...ideas, ...extras], all, engine, at);
+  if (!r || !extra.length) return r;
+  const mine = (id: string) => !id.startsWith(YARDSTICK_PREFIX);
+  const used = extras.filter((x) => Array.isArray(all[x.id])).length;
+  return {
+    ...r,
+    n: r.n - used,
+    points: Object.fromEntries(Object.entries(r.points).filter(([id]) => mine(id))),
+    closest_pairs: r.closest_pairs?.filter((p) => mine(p.a) && mine(p.b)),
+    nearest_other: r.nearest_other ? Object.fromEntries(Object.entries(r.nearest_other).filter(([id]) => mine(id)).map(([id, o]) => [id, o && mine(o) ? o : null])) : undefined,
+    closest_trio: r.closest_trio && r.closest_trio.ids.every(mine) ? r.closest_trio : null,
+    plain_in_baseline: used,
   };
 }
 
