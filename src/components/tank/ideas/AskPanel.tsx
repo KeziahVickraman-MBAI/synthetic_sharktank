@@ -1,6 +1,6 @@
 "use client";
 // Direct AI chat compares Claude or GPT answers against the same novelty baseline.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MapPin, Sparkles } from "lucide-react";
 import { MAX_QUESTION, baselineKey, defaultQuestion } from "@/lib/tank/ask";
 import {
@@ -43,14 +43,27 @@ export default function AskPanel({
   const onMap = (r: (typeof runs)[number]) => !!r.engine && r.baseline_key === key && r.ideas.some((i) => i.x != null);
   const latest = runs[0] && onMap(runs[0]) ? runs[0] : null;
 
+  // After a new answer arrives, bring the "See where this places on the map" button into view and
+  // focus it, so the next step is one click (or Enter) away. Only after asking, not on page load.
+  const seeButton = useRef<HTMLButtonElement>(null);
+  const [jump, setJump] = useState(false);
   const ask = async () => {
     setError(null);
     try {
       await call("ask", { model, question }, { quiet: true, key: "ask" });
+      setJump(true);
     } catch (e) {
       setError((e as Error).message);
     }
   };
+  useEffect(() => {
+    const el = seeButton.current;
+    if (!jump || !el) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" });
+    el.focus({ preventScroll: true });
+    setJump(false);
+  }, [jump, latest?.id, asking]);
 
   return (
     <aside
@@ -157,7 +170,7 @@ export default function AskPanel({
           <p className="text-sm text-foam">
             <span className="font-semibold">{askModelLabel(latest.model)} answered.</span> See how its {latest.ideas.length} answers compare with your ideas.
           </p>
-          <Button size="sm" className="min-h-11 px-4 text-white hover:opacity-90" style={{ background: ASK_COLOR }} onClick={() => onSeeOnMap(latest.id)}>
+          <Button ref={seeButton} size="sm" className="min-h-11 px-4 text-white hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2" style={{ background: ASK_COLOR }} onClick={() => onSeeOnMap(latest.id)}>
             <MapPin aria-hidden /> See where this places on the map
           </Button>
         </div>

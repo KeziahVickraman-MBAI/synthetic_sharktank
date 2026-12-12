@@ -15,6 +15,7 @@ import IdeaThumb from "@/components/tank/IdeaThumb";
 import { Badge } from "@/components/ui/badge";
 import { Panel } from "@/components/ui/panel";
 import PlanBoard from "./PlanBoard";
+import { BmcExportButtons } from "./BmcCanvas";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const laneLabel = (id: string) => PLAN_LANES.find((l) => l.id === id)?.label ?? id;
@@ -115,18 +116,24 @@ export default function PlanSummary({ session, m }: { session: TankSession; m: R
 
   return (
     <div className="space-y-12">
-      <nav aria-label="Parts of the plan" className="print:hidden">
-        <ol className="flex flex-wrap gap-2">
-          {PLAN_PARTS.map((p, k) => (
-            <li key={p.id}>
-              <a href={`#${p.id}`} className="flex items-center gap-2 rounded-full border border-line py-1.5 pr-4 pl-1.5 text-sm font-medium text-mist-hi transition-colors duration-200 hover:border-foam hover:text-foam">
-                <span className="dt-num grid size-6 place-items-center rounded-full bg-ocean text-xs">{k + 1}</span>
-                {p.label}
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
+      <div className="flex flex-col gap-4 print:hidden lg:flex-row lg:items-start lg:justify-between">
+        <nav aria-label="Parts of the plan">
+          <ol className="flex flex-wrap gap-2">
+            {PLAN_PARTS.map((p, k) => (
+              <li key={p.id}>
+                <a href={`#${p.id}`} className="flex items-center gap-2 rounded-full border border-line py-1.5 pr-4 pl-1.5 text-sm font-medium text-mist-hi transition-colors duration-200 hover:border-foam hover:text-foam">
+                  <span className="dt-num grid size-6 place-items-center rounded-full bg-ocean text-xs">{k + 1}</span>
+                  {p.label}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div className="shrink-0">
+          <p className="dt-label mb-2">Business Model Canvas</p>
+          <BmcExportButtons session={session} size="sm" />
+        </div>
+      </div>
 
       <PlanBlock id="plan-idea" title="Your idea">
         <ChosenIdea session={session} m={m} />

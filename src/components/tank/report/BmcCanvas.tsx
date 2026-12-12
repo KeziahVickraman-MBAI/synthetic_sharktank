@@ -24,35 +24,41 @@ const PLACE: [BmcBlockId, string][] = [
   ["revenue", "lg:col-start-6 lg:col-span-5 lg:row-start-3"],
 ];
 
-export default function BmcCanvas({ session }: { session: TankSession }) {
+/** The canvas's two exports. Also shown in the Plan tab's top strip, next to the jump links. */
+export function BmcExportButtons({ session, size = "md" }: { session: TankSession; size?: "sm" | "md" }) {
   const m = useMemo(() => bmcModel(session), [session]);
   if (!m) return null;
-
   const openToPrint = () => {
     const url = URL.createObjectURL(new Blob([bmcHtml(m, new Date().toISOString())], { type: "text/html" }));
     window.open(url, "_blank", "noopener");
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
+  return (
+    <div className="flex flex-wrap gap-2 print:hidden">
+      <Button variant="outline" size={size} onClick={openToPrint}>
+        <Printer aria-hidden />
+        Print or save as PDF
+      </Button>
+      <Button asChild variant="primary" size={size}>
+        <SessionDownload session={session} endpoint="export" params={{ kind: "bmc" }} filename={`${session.id}-bmc.html`}>
+          <Download aria-hidden />
+          Export canvas
+        </SessionDownload>
+      </Button>
+    </div>
+  );
+}
+
+export default function BmcCanvas({ session }: { session: TankSession }) {
+  const m = useMemo(() => bmcModel(session), [session]);
+  if (!m) return null;
 
   return (
     <PlanBlock
       id="plan-bmc"
       title="Business Model Canvas"
       note={`${m.name}, filled in from the idea, the brief and its launch plan.`}
-      action={
-        <div className="flex flex-wrap gap-2 print:hidden">
-          <Button variant="outline" onClick={openToPrint}>
-            <Printer aria-hidden />
-            Print or save as PDF
-          </Button>
-          <Button asChild variant="primary">
-            <SessionDownload session={session} endpoint="export" params={{ kind: "bmc" }} filename={`${session.id}-bmc.html`}>
-              <Download aria-hidden />
-              Export canvas
-            </SessionDownload>
-          </Button>
-        </div>
-      }
+      action={<BmcExportButtons session={session} />}
     >
       <div className="grid gap-2 lg:grid-cols-10">
         {PLACE.map(([id, place]) => {
