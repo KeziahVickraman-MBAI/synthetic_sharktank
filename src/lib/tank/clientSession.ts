@@ -7,6 +7,7 @@
 // browser's copy is the one thing that is always there, so a "not found" answer triggers one
 // restore and one retry.
 import { api } from "@/lib/client";
+import { rememberRecipes } from "@/components/tank/three/meshes";
 import type { TankSession } from "./types";
 
 const memory = new Map<string, TankSession>();
@@ -17,6 +18,7 @@ export function rememberTank(s: TankSession) {
   const known = memory.get(s.id);
   if (known && known.updated_at > s.updated_at) return;
   memory.set(s.id, s);
+  rememberRecipes(s); // so a 3D model the server has lost can be built again
   try {
     window.localStorage.setItem(storageKey(s.id), JSON.stringify(s));
   } catch {
