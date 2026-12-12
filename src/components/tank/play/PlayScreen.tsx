@@ -24,6 +24,9 @@ import CustomIndustries from "../ideas/CustomIndustries";
 import { OpenComparePanel } from "../OpenModelPicker";
 import WildCard, { StaticPersonaCard } from "./WildCard";
 
+/** How long the example run shows the deal animation (it has no model to wait for). */
+const DEMO_DEAL_MS = 5000;
+
 export default function PlayScreen() {
   const { session, status, call, act, busy } = useTank();
   const router = useRouter();
@@ -31,6 +34,8 @@ export default function PlayScreen() {
   const [changeChoice, setChangeChoice] = useState(false);
   const [extra, setExtra] = useState<"own" | "wild" | "industries" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The example run deals instantly; hold the deal animation a little (about one and a half shuffles), so it can be seen.
+  const [holding, setHolding] = useState(false);
   const brief = session.brief;
   const branch = async () => {
     setBranching(true);
@@ -88,7 +93,7 @@ export default function PlayScreen() {
     );
 
   const hand = hands(session.play.cards).at(-1) ?? [];
-  const dealing = busy("play:deal");
+  const dealing = busy("play:deal") || holding;
   const picking = busy("choose_provocation");
   const deckEmpty = session.mode === "demo" && demoDealsLeft(session) === 0;
   const waitLine = session.mode === "live" ? "A model is writing four cards for your brief. This can take a minute." : "Picking four cards for your brief.";
@@ -101,7 +106,16 @@ export default function PlayScreen() {
       setError((e as Error).message);
     }
   };
-  const deal = () => run(() => call("play", { action: "deal" }, { quiet: true }));
+  const deal = () =>
+    run(async () => {
+      if (session.mode !== "demo") return call("play", { action: "deal" }, { quiet: true });
+      setHolding(true);
+      try {
+        await Promise.all([call("play", { action: "deal" }, { quiet: true }), new Promise((r) => setTimeout(r, DEMO_DEAL_MS))]);
+      } finally {
+        setHolding(false);
+      }
+    });
   const pick = (card: Provocation) => run(async () => {
     await act("choose_provocation", { card }, { quiet: true });
     setChangeChoice(false);
