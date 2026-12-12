@@ -1,6 +1,7 @@
 "use client";
 // Stage 1: a guided walk through five questions, a read-back, then the structured brief (JSON).
 // Answers autosave as they are typed; nothing moves on until they are saved.
+import EntrepreneurCard from "./EntrepreneurCard";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MotionConfig } from "motion/react";
 import { BRIEF_QUESTIONS } from "../../../../config/tank/questions";
@@ -122,6 +123,7 @@ export default function BriefScreen() {
     <MotionConfig reducedMotion="user">
       <div className="space-y-6">
         <StageHeader stage="brief" />
+        {session.example && <EntrepreneurCard />}
         {shown === "questions" && (
           <QuestionWalk
             step={step}

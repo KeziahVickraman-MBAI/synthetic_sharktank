@@ -1,0 +1,44 @@
+// The example run's seller, as on slide 2 of the group's deck: who she is, what she would use the
+// platform for. Shown on the Brief screen of the example run only, in the
+// deck's look (cream and pastel stickers, Fraunces and Caveat). The illustration is cut from the deck.
+import Image from "next/image";
+import { Check } from "lucide-react";
+
+const USES = [
+  ["A ", "new product", " that fits her store"],
+  ["Ideas ", "beyond the usual AI answer", ""],
+  ["A ", "prototype", " and Shark feedback first"],
+  ["A ", "launch plan and BMC", " to act on"],
+] as const;
+
+
+export default function EntrepreneurCard() {
+  return (
+    <section aria-label="Our in-house entrepreneur" className="max-w-3xl">
+      <div className="deck-sticker flex flex-col gap-5 rounded-2xl bg-[#fff1dc] p-5 sm:flex-row sm:items-center sm:p-6">
+        <Image src="/entrepreneur.png" alt="Illustration of the seller: a young woman with a hair bun holding a tablet with a tick, next to stacked parcels and AI gadgets" width={150} height={154} className="mx-auto shrink-0 sm:mx-0" />
+        <div className="space-y-2 text-deck-ink">
+          <p className="text-xs font-bold tracking-wider text-deck-ink/70 uppercase">Who it is for · our in-house entrepreneur</p>
+          <h2 className="font-deck! text-2xl leading-tight font-semibold">A small e-commerce owner of AI gadgets</h2>
+          <p className="text-[15px]">
+            Sells AI transcribers, VR headsets and smart glasses with little stock, and wants a <strong>new product line</strong>.
+          </p>
+          <p className="pt-1 text-xs font-bold tracking-wider text-deck-ink/70 uppercase">What she would use it for</p>
+          <ul className="space-y-0.5 text-[15px]">
+            {USES.map(([a, b, c]) => (
+              <li key={b} className="flex items-start gap-1.5">
+                <Check className="mt-1 size-4 shrink-0" aria-hidden />
+                <span>
+                  {a}
+                  <strong>{b}</strong>
+                  {c}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="pt-1 text-sm text-deck-ink/80">The example brief below is written for her store&apos;s customers.</p>
+        </div>
+      </div>
+    </section>
+  );
+}
