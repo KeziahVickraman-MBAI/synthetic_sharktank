@@ -8,11 +8,12 @@ type Credit = { who: string; model: string };
 
 const uniq = (xs: Credit[]) => xs.filter((x, k) => xs.findIndex((y) => y.who === x.who && y.model === x.model) === k);
 const SCRIPTED = (m: string) => !m || m === "demo" || m === "sample";
-/** The engine's ideas use the antialgorithm method from version 1.5 of the ideas prompt. */
-const usesAntialgorithm = (s: TankSession) => {
-  const [major, minor] = (s.prompt_versions_used?.tank_area_ideas ?? "0.0").split(".").map(Number);
-  return major > 1 || (major === 1 && minor >= 5);
+/** The ideas prompt version used, as [major, minor]: v1.5 added the antialgorithm method, v1.6 TRIZ. */
+const atLeast = (s: TankSession, minor: number) => {
+  const [ma, mi] = (s.prompt_versions_used?.tank_area_ideas ?? "0.0").split(".").map(Number);
+  return ma > 1 || (ma === 1 && mi >= minor);
 };
+const method = (s: TankSession) => (atLeast(s, 6) ? ", with the antialgorithm method and TRIZ" : atLeast(s, 5) ? ", with the antialgorithm method" : "");
 
 function Line({ mark, color, label, credits }: { mark: string; color?: string; label: React.ReactNode; credits: Credit[] }) {
   const real = credits.filter((c) => !SCRIPTED(c.model));
@@ -44,7 +45,7 @@ export default function ModelCredits({ session }: { session: TankSession }) {
     <details className="rounded-lg border border-line px-3 text-xs text-mist-hi" open>
       <summary className="min-h-9 cursor-pointer py-2 font-medium text-foam">Who made these ideas</summary>
       <ul className="space-y-1.5 pb-3">
-        <Line mark="●" label={<>Your ideas (this engine{usesAntialgorithm(session) ? ", with the antialgorithm method" : ""})</>} credits={engine} />
+        <Line mark="●" label={<>Your ideas (this engine{method(session)}{session.mode === "live" && atLeast(session, 6) ? "; the more novel of two candidates kept" : ""})</>} credits={engine} />
         <Line mark="●" label="What any AI suggests (asked plainly)" credits={obvious} />
         <Line mark="◆" color={ASK_COLOR} label="Direct AI chat (asked plainly)" credits={chat} />
       </ul>

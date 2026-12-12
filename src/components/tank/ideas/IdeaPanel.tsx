@@ -2,7 +2,9 @@
 // The one side panel of the Ideas screen: an idea in full, with its two actions (Keep, Augment with AI).
 import ProductReferences from "./ProductReferences";
 import { useState } from "react";
-import { Sparkles, Star } from "lucide-react";
+import { Sparkles, Star, Wrench } from "lucide-react";
+import { TRIZ_BUILDABLE } from "../../../../config/tank/triz";
+import { moonshots } from "@/lib/tank/practicality";
 import { industryIn } from "../../../../config/tank/industries";
 import { dimsText } from "@/lib/tank/ideas";
 import type { Idea, TankSession } from "@/lib/tank/types";
@@ -45,6 +47,8 @@ export default function IdeaPanel({ session, idea, onClose, onKeep, onAugment, k
   const index = session.novelty?.points[idea.id]?.index;
   const { ai, rest } = splitDescription(idea.description);
   const earlier = idea.earlier ?? [];
+  // A moonshot (novel, hard to build): offer the TRIZ pass first, before the free-text improve.
+  const moonshot = !obvious && moonshots(session).some((r) => r.idea.id === idea.id);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -95,6 +99,13 @@ export default function IdeaPanel({ session, idea, onClose, onKeep, onAugment, k
               <Star className={idea.shortlisted ? "fill-current" : undefined} aria-hidden />
               {idea.shortlisted ? "Kept" : "Keep"}
             </Button>
+            <div className={moonshot ? "space-y-2 rounded-lg border border-line bg-ocean p-4" : "space-y-2"}>
+              {moonshot && <p className="text-sm text-mist-hi"><span className="font-medium text-foam">A moonshot:</span> novel, but hard to build. TRIZ can resolve what makes it hard without losing what makes it new.</p>}
+              <Button variant={moonshot ? "primary" : "outline"} disabled={working} onClick={() => void onAugment(idea, TRIZ_BUILDABLE)}>
+                {augmenting ? <Ping /> : <Wrench aria-hidden />}
+                {augmenting ? "Improving…" : "Make it buildable (TRIZ)"}
+              </Button>
+            </div>
             <details><summary className="cursor-pointer text-sm font-medium text-mist-hi">Improve this idea (optional)</summary>
             <form
               className="mt-3 space-y-2"

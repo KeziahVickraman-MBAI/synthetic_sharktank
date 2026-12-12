@@ -23,6 +23,7 @@ import {
   applyRevertIdea,
   applyShuffleIdeas,
   areaIdeasJob,
+  chooseCandidates,
   areaObviousJob,
   assertBoardOpen,
   augmentJob,
@@ -36,16 +37,24 @@ import {
   planIndustry,
   seededRng,
   shuffleCount,
+  variantSlot,
   type BoardResult,
+  type CandidatePick,
   type IndustryPlan,
+  type Slot,
 } from "@/lib/tank/ideaBoard";
+import { askText, plainBaseline } from "@/lib/tank/ask";
+import { embedTexts } from "@/lib/tank/backend";
+import { centroid, cosineDistance, lexicalEmbed } from "@/lib/tank/novelty";
+import type { IdeaReply } from "@/lib/tank/ideas";
 import { callModel, pickProvider, providerStatuses } from "@/lib/tank/llm";
 import { antiSeedText } from "../../../../../config/tank/antialgorithm";
+import { trizLabel } from "../../../../../config/tank/triz";
 import { BOARD_MIN_ATTEMPT_MS, BOARD_MS, HEDGE_AFTER_MS } from "@/lib/tank/speed";
 import { applyOpenCompare } from "@/lib/tank/openCompare";
 import { runOpenCompare } from "@/lib/tank/openCompareServer";
 import { getTank, mutateTank, newId } from "@/lib/tank/store";
-import { isProviderId, type PlainChat, type ProviderId, type TankEvent, type TankSession } from "@/lib/tank/types";
+import { baselineIdeas, ideaText, isProviderId, type PlainChat, type ProviderId, type TankEvent, type TankSession } from "@/lib/tank/types";
 import { CUSTOM_PREFIX, INDUSTRIES_MAX, MAX_CUSTOM, industryById, makeCustomIndustry, type Industry } from "../../../../../config/tank/industries";
 
 export const maxDuration = 300; // a model on a local server can take minutes
@@ -81,6 +90,26 @@ const keepPlain = (now: TankSession, asked: PlainAsked) => {
 };
 
 /**
+ * How far each candidate idea sits from the centre of the plain answers (the stored "what any AI
+ * suggests" ideas, this board's new ones and the plain chat answer): the same yardstick and distance
+ * as the novelty score. Semantic embeddings when the service answers within 6 seconds, otherwise the
+ * word-based measure, so choosing never holds the board up. Null when there is nothing to measure against.
+ */
+/** ideaText reads only name, pitch, description and form, which every reply has. */
+const replyText = (r: IdeaReply) => ideaText(r as unknown as Parameters<typeof ideaText>[0]);
+
+async function distanceFromPlain(s: TankSession, obvious: readonly IdeaReply[], candidates: readonly IdeaReply[]): Promise<Map<IdeaReply, number> | null> {
+  const yard = [...baselineIdeas(s).map(ideaText), ...obvious.map(replyText), ...plainBaseline(s).map(askText)];
+  if (!yard.length || !candidates.length) return null;
+  const texts = [...yard, ...candidates.map(replyText)];
+  const semantic = await Promise.race([embedTexts(texts).catch(() => null), new Promise<null>((done) => setTimeout(() => done(null), 6_000))]);
+  const vectors = semantic && semantic.vectors.length === texts.length ? semantic.vectors : lexicalEmbed(texts);
+  const centre = centroid(vectors.slice(0, yard.length));
+  if (!centre) return null;
+  return new Map(candidates.map((c, k) => [c, cosineDistance(vectors[yard.length + k], centre)]));
+}
+
+/**
  * Run every model call in the plans at once, inside the board's time budget (src/lib/tank/speed.ts).
  * A slot whose lane is slow or fails is also sent to Claude when Claude is connected; the first good
  * answer is used. A failed call is recorded, not thrown: the other ideas still arrive.
@@ -112,7 +141,7 @@ async function runPlans(s: TankSession, plans: IndustryPlan[], lanes: readonly P
     });
   };
 
-  const one = async (rank: number, industry: string, provider: ProviderId, obvious: boolean, axes: { domains: string[]; forms?: string[]; signals?: string[]; seeds?: string[] }, job: ReturnType<typeof areaIdeasJob>) => {
+  const one = async (rank: number, industry: string, provider: ProviderId, obvious: boolean, axes: { domains: string[]; forms?: string[]; signals?: string[]; seeds?: string[]; triz?: string[] }, job: ReturnType<typeof areaIdeasJob>) => {
     try {
       const { res, provider: by } = await answer(provider, job);
       const made = { industry, provider: by, model: res.model, demo: res.demo, prompt_version: res.prompt_version, obvious, ...axes, replies: res.data.ideas };
@@ -122,14 +151,91 @@ async function runPlans(s: TankSession, plans: IndustryPlan[], lanes: readonly P
       result.failed.push({ industry, provider, error: message(err) });
     }
   };
+
+  // Our ideas, in a live run: two candidates per slot, asked at the same time (the second with another
+  // antialgorithm seed and TRIZ principle, and without the Claude backup, so Claude is not asked twice
+  // as often). The more novel candidate of each idea is kept, once the plain answers are back.
+  type Got = Awaited<ReturnType<typeof answer>>;
+  const pairs: { rank: number; industry: string; slot: Slot; twin: Slot | null; first: Got | null; second: Got | null; error: string | null }[] = [];
+  const both = async (rank: number, plan: IndustryPlan, slot: Slot) => {
+    const twin = s.mode === "live" ? variantSlot(s, slot) : null;
+    const pair: (typeof pairs)[number] = { rank, industry: plan.industry.id, slot, twin, first: null, second: null, error: null };
+    pairs.push(pair);
+    const secondJob = twin ? areaIdeasJob(s, plan.industry, twin) : null;
+    const [a, b] = await Promise.allSettled([
+      answer(slot.provider, areaIdeasJob(s, plan.industry, slot)),
+      secondJob ? ask(slot.provider, { ...secondJob, meta: { ...secondJob.meta, candidate: "second" } }) : Promise.resolve(null),
+    ]);
+    if (a.status === "fulfilled") pair.first = a.value;
+    else pair.error = message(a.reason);
+    if (b.status === "fulfilled") pair.second = b.value;
+  };
   await Promise.all(
     plans.flatMap((plan, p) => [
-      ...plan.slots.map((slot, k) =>
-        one(p * 10 + k, plan.industry.id, slot.provider, false, { domains: slot.domains.map((d) => d.name), forms: slot.forms.map((d) => d.name), signals: slot.signals.map((d) => d.name), seeds: slot.seeds.map(antiSeedText) }, areaIdeasJob(s, plan.industry, slot)),
-      ),
+      ...plan.slots.map((slot, k) => both(p * 10 + k, plan, slot)),
       ...(plan.obvious ? [one(p * 10 + 9, plan.industry.id, plan.obvious, true, { domains: [] }, areaObviousJob(s, plan.industry))] : []),
     ]),
   );
+
+  const distance = pairs.some((x) => x.first && x.second) ? await distanceFromPlain(s, result.made.filter((m) => m.obvious).flatMap((m) => m.replies), pairs.flatMap((x) => [...(x.first?.res.data.ideas ?? []), ...(x.second?.res.data.ideas ?? [])])) : null;
+  const keptNames: string[] = [];
+  for (const pair of pairs.sort((a, b) => a.rank - b.rank)) {
+    const { slot, twin, first, second } = pair;
+    if (!first && !second) {
+      result.failed.push({ industry: pair.industry, provider: slot.provider, error: pair.error ?? "No ideas came back." });
+      continue;
+    }
+    const from = (got: Got) => ({ provider: got.provider, model: got.res.model, demo: got.res.demo, prompt_version: got.res.prompt_version, replies: got.res.data.ideas as IdeaReply[] });
+    const a = first ? from(first) : null;
+    const b = second ? from(second) : null;
+    let replies: IdeaReply[];
+    let source: NonNullable<typeof a>;
+    let fromTwin: boolean[];
+    let picks: CandidatePick[] | undefined;
+    if (a && b && distance) {
+      const d = (r: IdeaReply) => distance.get(r) ?? null;
+      if (a.provider === b.provider && a.model === b.model) {
+        // Same model wrote both: keep the more novel candidate idea by idea.
+        const chosen = chooseCandidates(a.replies, b.replies, d, keptNames);
+        replies = chosen.replies;
+        picks = chosen.picks;
+        fromTwin = replies.map((r) => b.replies.includes(r));
+        source = a;
+      } else {
+        // A backup model wrote one of them: keep the whole set that is further out, so each idea names its real model.
+        const mean = (xs: IdeaReply[]) => xs.reduce((t, r) => t + (d(r) ?? 0), 0) / Math.max(1, xs.length);
+        const useB = mean(b.replies) > mean(a.replies);
+        source = useB ? b : a;
+        replies = source.replies;
+        fromTwin = replies.map(() => useB);
+        const other = useB ? a : b;
+        picks = replies.map((r, k) => ({ kept: r.name, dropped: other.replies[k]?.name ?? null, kept_distance: d(r), dropped_distance: other.replies[k] ? d(other.replies[k]) : null }));
+      }
+    } else {
+      source = (a ?? b)!;
+      replies = source.replies;
+      fromTwin = replies.map(() => !a);
+    }
+    const slotOf = (k: number) => (fromTwin[k] && twin ? twin : slot);
+    keptNames.push(...replies.map((r) => r.name));
+    const made = {
+      industry: pair.industry,
+      provider: source.provider,
+      model: source.model,
+      demo: source.demo,
+      prompt_version: source.prompt_version,
+      obvious: false,
+      domains: slot.domains.map((x) => x.name),
+      forms: slot.forms.map((x) => x.name),
+      signals: slot.signals.map((x) => x.name),
+      seeds: replies.map((_, k) => slotOf(k).seeds[k]).filter(Boolean).map(antiSeedText),
+      triz: replies.map((_, k) => slotOf(k).triz[k]).filter(Boolean).map(trizLabel),
+      ...(picks ? { picks } : {}),
+      replies,
+    };
+    result.made.push(made);
+    order.set(made, pair.rank);
+  }
   // Keep the order of the plan (industry, then slot, obvious answer last), whatever order the answers came back in.
   result.made.sort((a, b) => order.get(a)! - order.get(b)!);
   if (!result.made.some((m) => !m.obvious)) throw new UserError(result.failed[0]?.error ?? "No ideas came back. Try again.");

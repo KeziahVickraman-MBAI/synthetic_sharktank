@@ -13,6 +13,7 @@ const board = require('../src/lib/tank/ideaBoard.ts');
 const { applyAction } = require('../src/lib/tank/actions.ts');
 const { EMPTY_ANSWERS, PROVIDER_IDS } = require('../src/lib/tank/types.ts');
 const { ANTI_AXIS_NAMES, pickAntiSeeds } = require('../config/tank/antialgorithm.ts');
+const { TRIZ_PRINCIPLES, TRIZ_BUILDABLE, pickTriz, trizLabel } = require('../config/tank/triz.ts');
 
 const blank = () => ({ id: 'tank_anti01', kind: 'tank', version: 1, created_at: '', updated_at: '', mode: 'demo', example: false, answers: { ...EMPTY_ANSWERS }, brief: null, play: { cards: [], personas: [], deals: 0, wildcards: 0 }, runs: [], ideas: [], novelty: null, panel: null, winner: null, events: [], prompt_versions_used: {} });
 function ready() {
@@ -75,8 +76,42 @@ test('only the engine prompt carries the method: the direct chat and the obvious
   const engine = prompt('tank_area_ideas');
   assert.match(engine, /THE ANTIALGORITHM/);
   assert.match(engine, /\{\{moves\}\}/);
+  assert.match(engine, /THE CONTRADICTION \(TRIZ\)/);
   for (const plain of ['tank_ask', 'tank_area_obvious']) {
     const text = prompt(plain);
-    assert.doesNotMatch(text, /antialgorithm|Seed:|\{\{moves\}\}/i, `${plain} stays a plain question`);
+    assert.doesNotMatch(text, /antialgorithm|Seed:|\{\{moves\}\}|TRIZ|contradiction/i, `${plain} stays a plain question`);
   }
+});
+
+test('every engine idea gets a TRIZ principle in its prompt, not repeated on a board', () => {
+  assert.equal(TRIZ_PRINCIPLES.length, 40);
+  assert.ok(TRIZ_BUILDABLE.length <= 300, 'fits the improve instruction limit');
+  const s = ready();
+  const picks = board.pickIndustries(s.brief, { example: true });
+  const slots = board.planIndustries(s, picks, PROVIDER_IDS, board.seededRng('triz')).flatMap((p) => p.slots);
+  const labels = slots.flatMap((x) => x.triz.map(trizLabel));
+  assert.equal(labels.length, slots.flatMap((x) => x.domains).length);
+  assert.equal(new Set(labels).size, labels.length, 'no principle twice on one board');
+  const job = board.areaIdeasJob(s, picks[0], slots[0]);
+  assert.match(job.vars.domains, /TRIZ principle \d+, [A-Z]/);
+  assert.deepEqual(job.meta.triz, slots[0].triz.map(trizLabel));
+  const reply = job.schema.parse(job.demo());
+  assert.ok(reply.ideas[0].triz_use && reply.ideas[0].contradiction);
+  const twin = board.variantSlot(s, slots[0], board.seededRng('twin'));
+  assert.deepEqual(twin.domains, slots[0].domains, 'the second candidate keeps the domain, form and signal');
+  twin.triz.forEach((p, k) => assert.notEqual(trizLabel(p), trizLabel(slots[0].triz[k]), 'and gets another principle'));
+  assert.equal(pickTriz(40, []).length, 40);
+});
+
+test('of two candidates, the one further from the plain answers is kept, idea by idea', () => {
+  const a = [{ name: 'Alpha', d: 0.2 }, { name: 'Bravo', d: 0.5 }];
+  const b = [{ name: 'Carol', d: 0.4 }, { name: 'Delta', d: 0.1 }];
+  const { replies, picks } = board.chooseCandidates(a, b, (x) => x.d);
+  assert.deepEqual(replies.map((x) => x.name), ['Carol', 'Bravo']);
+  assert.deepEqual(picks.map((p) => [p.kept, p.dropped]), [['Carol', 'Alpha'], ['Bravo', 'Delta']]);
+  // No second candidate, or nothing measured: the first is kept.
+  assert.deepEqual(board.chooseCandidates(a, null, (x) => x.d).replies.map((x) => x.name), ['Alpha', 'Bravo']);
+  assert.deepEqual(board.chooseCandidates(a, b, () => null).replies.map((x) => x.name), ['Alpha', 'Bravo']);
+  // A name already on the board loses to the other candidate.
+  assert.equal(board.chooseCandidates(a, b, (x) => x.d, ['Carol']).replies[0].name, 'Alpha');
 });
