@@ -1,0 +1,76 @@
+.resource-report-report { width: min(calc(100% - 48px), 1040px); margin: 0 auto; padding-bottom: 56px; min-width: 0; color: #262b33; }
+.resource-report-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 0; }
+.resource-report-cover { padding: 64px 0 32px; border-top: 3px solid #2458d9; border-bottom: 1px solid #dce2ec; }
+.resource-report-eyebrow { color: #2458d9; font-size: 11px; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; }
+.resource-report-cover h1 { margin: 24px 0; font-size: clamp(38px, 6vw, 68px); font-weight: 650; line-height: 1.05; letter-spacing: -.045em; }
+.resource-report-subtitle { max-width: 640px; font-size: 19px; line-height: 1.6; color: #5c6472; }
+.resource-report-coverMeta { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 44px; font-size: 12px; color: #636b78; }
+.resource-report-overview { padding: 40px 0; }
+.resource-report-overview h2, .resource-report-contents h2 { margin: 10px 0 24px; font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
+.resource-report-flow { display: grid; grid-template-columns: repeat(4, 1fr); list-style: none; padding: 0; border-top: 1px solid #a8bcec; }
+.resource-report-flow li { padding: 18px 20px 18px 0; }
+.resource-report-flow li > span { display: block; color: #2458d9; font-size: 12px; margin-bottom: 12px; }
+.resource-report-flow strong { font-size: 16px; }
+.resource-report-flow p, .resource-report-scoreCards p { margin-top: 6px; font-size: 13px; line-height: 1.6; color: #5c6472; }
+.resource-report-scoreCards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 24px 0; }
+.resource-report-scoreCards > div { padding: 20px; border: 1px solid #dce2ec; border-radius: 10px; background: white; }
+.resource-report-scoreCards span { font-size: 12px; color: #5c6472; }
+.resource-report-scoreCards strong { display: block; font-size: 32px; font-weight: 550; margin: 8px 0; letter-spacing: -.04em; }
+.resource-report-scale { padding: 24px; background: #f1f5fc; border-radius: 10px; }
+.resource-report-scale figcaption { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; }
+.resource-report-scale figcaption span { color: #5c6472; }
+.resource-report-track { height: 7px; background: linear-gradient(to right, #d7dfec, #2458d9); border-radius: 8px; margin-top: 28px; }
+.resource-report-ticks { position: relative; height: 44px; margin-top: 10px; }
+.resource-report-ticks span { position: absolute; font-size: 11px; color: #5c6472; }
+.resource-report-ticks span:nth-child(2) { left: 20%; transform: translateX(-50%); text-align: center; }
+.resource-report-ticks span:nth-child(3) { left: 60%; transform: translateX(-50%); text-align: center; }
+.resource-report-ticks span:last-child { right: 0; text-align: right; }
+.resource-report-ticks b { display: block; font-size: 14px; color: #262b33; margin-bottom: 3px; }
+.resource-report-note { border-left: 2px solid #a8bcec; padding-left: 16px; margin-top: 24px; font-size: 13px; line-height: 1.7; color: #5c6472; }
+.resource-report-contents { border-top: 1px solid #dce2ec; padding: 28px 0; }
+.resource-report-contents ol { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 32px; list-style: none; padding: 0; }
+.resource-report-contents a { display: flex; gap: 16px; padding: 14px 0; border-bottom: 1px solid #e3e7ee; }
+.resource-report-contents a:hover strong { color: #2458d9; text-decoration: underline; }
+.resource-report-contents a > span { color: #2458d9; font-size: 12px; padding-top: 2px; }
+.resource-report-contents strong { font-size: 14px; font-weight: 550; }
+.resource-report-contents p { font-size: 12px; color: #636b78; margin-top: 3px; }
+.resource-report-report .report-topic > div > p { max-width: 82ch; }
+.resource-report-report th { font-size: 12px; background: #eef3fa; }
+.resource-report-report tbody tr:nth-child(even) { background: #f8fafc; }
+.resource-report-report h3 { line-height: 1.5; }
+.resource-report-report td { overflow-wrap: anywhere; }
+.resource-report-report .report-topic > div > section { margin-top: 28px; padding: 24px; background: #fff; }
+.resource-report-report .report-topic > div > section > h3 { font-size: 17px; }
+.resource-report-report .report-topic > div > section section { margin-top: 24px; }
+.resource-report-endnote { display: flex; justify-content: space-between; gap: 16px; margin-top: 48px; border-top: 1px solid #dce2ec; padding-top: 20px; color: #636b78; font-size: 12px; }
+@media (max-width: 640px) {
+  .resource-report-report { width: calc(100% - 32px); }
+  .resource-report-cover { padding-top: 32px; }
+  .resource-report-flow { grid-template-columns: 1fr 1fr; }
+  .resource-report-contents ol { grid-template-columns: 1fr; }
+  .resource-report-report .report-topic > div > section { padding: 16px; }
+  .resource-report-scoreCards { grid-template-columns: 1fr; gap: 8px; }
+  .resource-report-scoreCards > div { padding: 16px; }
+  .resource-report-scoreCards strong { font-size: 26px; }
+  .resource-report-scale { padding: 16px; }
+  .resource-report-ticks span { font-size: 9px; }
+  .resource-report-toolbar { flex-wrap: wrap; }
+}
+@media print {
+  @page { size: A4; margin: 16mm; }
+  .resource-report-report { width: 100%; padding: 0; font-size: 10pt; }
+  .resource-report-toolbar { display: none; }
+  .resource-report-cover { padding-top: 20mm; }
+  .resource-report-cover h1 { font-size: 42pt; }
+  .resource-report-overview, .resource-report-contents, .resource-report-report .report-topic { break-before: page; }
+  .resource-report-report .report-topic { padding-top: 0; border: 0; }
+  .resource-report-report .report-topic > div { font-size: 10pt; }
+  .resource-report-report table { min-width: 0; font-size: 9pt; }
+  .resource-report-report th, .resource-report-report td { padding: 7pt; overflow-wrap: anywhere; }
+  .resource-report-report tr, .resource-report-scoreCards, .resource-report-flow, .resource-report-scale { break-inside: avoid; }
+  .resource-report-report thead { display: table-header-group; }
+  .resource-report-report h2, .resource-report-report h3 { break-after: avoid; }
+  .resource-report-report .overflow-x-auto { overflow: visible; }
+  .resource-report-report a { color: #2458d9; text-decoration: underline; }
+  .resource-report-report * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

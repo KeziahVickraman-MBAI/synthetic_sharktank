@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import ResourceReport from "@/components/tank/ResourceReport";
 import ReportPrintButton from "@/components/tank/ReportPrintButton";
-import styles from "./report.module.css";
+import "./report.css";
 
 export const metadata: Metadata = {
   title: "Resource and model training · Synthetic Shark Tank",
@@ -19,42 +19,42 @@ const contents = [
 ];
 
 export default function ResourcesPage() {
-  return <main id="main-content" className={styles.report}>
-    <div className={`${styles.toolbar} print:hidden`}>
+  return <main id="main-content" className="resource-report-report">
+    <div className="resource-report-toolbar print:hidden">
       <Link href="/" className="dt-link text-sm">← Synthetic Shark Tank</Link>
       <ReportPrintButton />
     </div>
-    <header className={styles.cover}>
-      <p className={styles.eyebrow}>Synthetic Shark Tank / Methodology report</p>
+    <header className="resource-report-cover">
+      <p className="resource-report-eyebrow">Synthetic Shark Tank / Methodology report</p>
       <h1>Resource and<br />model training</h1>
-      <p className={styles.subtitle}>How ideas are generated, how scores are calculated, and what grounds the Sharks’ judgement.</p>
-      <div className={styles.coverMeta}><span>Methods · Models · Evidence</span><span>MGMT6114 / Creative Idea</span></div>
+      <p className="resource-report-subtitle">How ideas are generated, how scores are calculated, and what grounds the Sharks’ judgement.</p>
+      <div className="resource-report-coverMeta"><span>Methods · Models · Evidence</span><span>MGMT6114 / Creative Idea</span></div>
     </header>
 
-    <section className={styles.overview} aria-labelledby="overview-title">
-      <p className={styles.eyebrow}>At a glance</p>
+    <section className="resource-report-overview" aria-labelledby="overview-title">
+      <p className="resource-report-eyebrow">At a glance</p>
       <h2 id="overview-title">From your brief to a decision</h2>
-      <ol className={styles.flow}>
+      <ol className="resource-report-flow">
         {[["01", "Frame", "Your brief + creative prompts"], ["02", "Generate", "Model ideas + baseline answers"], ["03", "Evaluate", "Novelty, design and Shark reviews"], ["04", "Decide", "Compare feedback and plan a test"]].map(([n, title, detail]) => <li key={n}><span>{n}</span><strong>{title}</strong><p>{detail}</p></li>)}
       </ol>
-      <div className={styles.scoreCards}>
+      <div className="resource-report-scoreCards">
         <div><span>Novelty</span><strong>0–100</strong><p>Distance from this run’s baseline AI answers.</p></div>
         <div><span>Design review</span><strong>1–10</strong><p>Six dimensions of the proposed physical design.</p></div>
         <div><span>Shark assessment</span><strong>0–30</strong><p>Three averaged lenses, less the Contrarian penalty.</p></div>
       </div>
-      <figure className={styles.scale}>
+      <figure className="resource-report-scale">
         <figcaption><strong>Reading novelty</strong><span>Illustrative scale · relative distance, not percentage originality</span></figcaption>
-        <div className={styles.track} aria-hidden="true" />
-        <div className={styles.ticks}><span><b>0</b>Near baseline</span><span><b>20</b>1× radius</span><span><b>60</b>2× radius</span><span><b>100</b>3× radius or more</span></div>
+        <div className="resource-report-track" aria-hidden="true" />
+        <div className="resource-report-ticks"><span><b>0</b>Near baseline</span><span><b>20</b>1× radius</span><span><b>60</b>2× radius</span><span><b>100</b>3× radius or more</span></div>
       </figure>
-      <p className={styles.note}>Pretrained models are guided with prompts and reference material; this project does not train their weights. Scores support comparison and discussion, not proof of originality or business success.</p>
+      <p className="resource-report-note">Pretrained models are guided with prompts and reference material; this project does not train their weights. Scores support comparison and discussion, not proof of originality or business success.</p>
     </section>
 
-    <nav aria-label="Report contents" className={styles.contents}>
+    <nav aria-label="Report contents" className="resource-report-contents">
       <h2>In this report</h2>
       <ol>{contents.map(([id, title, note], i) => <li key={id}><a href={`#${id}`}><span>{String(i + 1).padStart(2, "0")}</span><div><strong>{title}</strong><p>{note}</p></div></a></li>)}</ol>
     </nav>
     <ResourceReport />
-    <p className={styles.endnote}>End of report · Synthetic Shark Tank <a href="#main-content" className="dt-link print:hidden">Back to top ↑</a></p>
+    <p className="resource-report-endnote">End of report · Synthetic Shark Tank <a href="#main-content" className="dt-link print:hidden">Back to top ↑</a></p>
   </main>;
 }
