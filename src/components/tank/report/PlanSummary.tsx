@@ -1,31 +1,54 @@
 "use client";
-// The Plan tab's default view: the chosen idea (its version and how that version relates to the
-// Sharks' scores), the one task to do first, the four milestones and the key risks. The diagrams
-// live on their own full-width page (/tank/[id]/report/diagrams); here they are a short list of links.
+// The Plan tab, laid out like the Play step: a strip of numbered pills (here, jump links), then one
+// card per part: the chosen idea, the one task to do first, the milestones, the key risks and the
+// diagrams (one board whose tabs switch between the four views). Showcase and the Business Model
+// Canvas follow it in ReportScreen, using the same PlanBlock heading.
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, Flag, Maximize2 } from "lucide-react";
 import { stagePath } from "@/lib/tank/flow";
 import { launchPlan, planMoney, PLAN_LANES } from "@/lib/tank/launchPlan";
 import { readPanel } from "@/lib/tank/panel";
-import { PLAN_VIEWS } from "@/lib/tank/planViews";
 import { reworkedSince, versionAt, versionOf } from "@/lib/tank/rework";
 import type { ReportModel } from "@/lib/tank/exports";
 import { TOTAL_MAX, type TankSession } from "@/lib/tank/types";
 import IdeaThumb from "@/components/tank/IdeaThumb";
 import { Badge } from "@/components/ui/badge";
 import { Panel } from "@/components/ui/panel";
+import PlanBoard from "./PlanBoard";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const laneLabel = (id: string) => PLAN_LANES.find((l) => l.id === id)?.label ?? id;
 
 export const diagramsPath = (sessionId: string, view?: string) => `${stagePath(sessionId, "report")}/diagrams${view ? `?view=${encodeURIComponent(view)}` : ""}`;
 
-function Block({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+/** The parts of the Plan tab, in order: the jump strip at the top links to these ids. */
+export const PLAN_PARTS = [
+  { id: "plan-idea", label: "Your idea" },
+  { id: "plan-first", label: "Do this first" },
+  { id: "plan-milestones", label: "Milestones" },
+  { id: "plan-risks", label: "Key risks" },
+  { id: "plan-diagrams", label: "Diagrams" },
+  { id: "plan-showcase", label: "Worth showcasing" },
+  { id: "plan-bmc", label: "Business Model Canvas" },
+] as const;
+
+/** One part of the Plan tab: a numbered heading, an optional note and action, then its cards. */
+export function PlanBlock({ id, title, note, action, children }: { id: (typeof PLAN_PARTS)[number]["id"]; title: string; note?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode }) {
+  const n = PLAN_PARTS.findIndex((p) => p.id === id) + 1;
   return (
-    <section aria-labelledby={id} className="space-y-3 border-t border-line pt-6">
-      <h2 id={id} className="text-xl">
-        {title}
-      </h2>
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <span className="dt-num mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-foam text-sm font-semibold text-navy">{n}</span>
+          <div className="min-w-0">
+            <h2 id={`${id}-title`} className="text-xl font-semibold text-foam">
+              {title}
+            </h2>
+            {note && <p className="mt-0.5 text-sm text-mist">{note}</p>}
+          </div>
+        </div>
+        {action}
+      </div>
       {children}
     </section>
   );
@@ -91,78 +114,101 @@ export default function PlanSummary({ session, m }: { session: TankSession; m: R
   ];
 
   return (
-    <div className="max-w-[820px] space-y-6">
-      <ChosenIdea session={session} m={m} />
+    <div className="space-y-12">
+      <nav aria-label="Parts of the plan" className="print:hidden">
+        <ol className="flex flex-wrap gap-2">
+          {PLAN_PARTS.map((p, k) => (
+            <li key={p.id}>
+              <a href={`#${p.id}`} className="flex items-center gap-2 rounded-full border border-line py-1.5 pr-4 pl-1.5 text-sm font-medium text-mist-hi transition-colors duration-200 hover:border-foam hover:text-foam">
+                <span className="dt-num grid size-6 place-items-center rounded-full bg-ocean text-xs">{k + 1}</span>
+                {p.label}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      <PlanBlock id="plan-idea" title="Your idea">
+        <ChosenIdea session={session} m={m} />
+      </PlanBlock>
 
       {first && (
-        <Block id="plan-first" title="Do this first">
-          <div className="flex items-start gap-3">
-            <ArrowRight className="mt-1 size-5 shrink-0 text-cyan" aria-hidden />
+        <PlanBlock id="plan-first" title="Do this first">
+          <Panel className="flex items-start gap-4 border-l-4 border-l-cyan">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-cyan-soft">
+              <ArrowRight className="size-5 text-cyan" aria-hidden />
+            </span>
             <div className="min-w-0">
               <p className="dt-label">
                 Week {first.week}, {DAYS[first.day] ?? "Monday"} · {laneLabel(first.lane)}
               </p>
-              <p className="mt-1 font-semibold text-foam">{first.title}</p>
+              <p className="mt-1 text-lg font-semibold text-foam">{first.title}</p>
               <p className="mt-1 text-[15px] text-mist-hi">{first.detail}</p>
             </div>
-          </div>
-        </Block>
+          </Panel>
+        </PlanBlock>
       )}
 
-      <Block id="plan-milestones" title="Milestones">
-        <ol className="space-y-4 border-l border-line-strong pl-5">
-          {plan.phases.map((p) => (
+      <PlanBlock id="plan-milestones" title="Milestones" note="Each phase ends with a pass/fail gate.">
+        <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {plan.phases.map((p, k) => (
             <li key={p.id}>
-              <p className="font-semibold text-foam">{p.label}</p>
-              <p className="text-[15px] text-mist-hi">{p.goal}.</p>
-              <p className="mt-1 flex items-start gap-2 text-[15px] text-mist-hi">
-                <Flag className="mt-1 size-4 shrink-0" aria-hidden />
-                <span>
-                  <span className="font-medium text-foam">Pass if: </span>
-                  {p.gate}
-                </span>
-              </p>
+              <Panel pad="sm" className="flex h-full flex-col gap-3 p-5">
+                <div className="flex items-center gap-2">
+                  <span className="dt-num grid size-6 shrink-0 place-items-center rounded-full bg-ocean text-xs font-semibold text-foam">{k + 1}</span>
+                  <p className="font-semibold text-foam">{p.label}</p>
+                </div>
+                <p className="flex-1 text-[15px] text-mist-hi">{p.goal}.</p>
+                <p className="flex items-start gap-2 rounded-lg bg-ocean p-3 text-sm text-mist-hi">
+                  <Flag className="mt-0.5 size-4 shrink-0 text-foam" aria-hidden />
+                  <span>
+                    <span className="font-medium text-foam">Pass if: </span>
+                    {p.gate}
+                  </span>
+                </p>
+              </Panel>
             </li>
           ))}
         </ol>
-      </Block>
+      </PlanBlock>
 
-      <Block id="plan-risks" title="Key risks">
+      <PlanBlock id="plan-risks" title="Key risks" note="The Sharks' open questions, and where the plan is tight.">
         {risks.length ? (
-          <ul className="space-y-3">
+          <ul className="grid gap-3 md:grid-cols-2">
             {risks.map((r) => (
-              <li key={r.key} className="flex items-start gap-3">
-                <AlertTriangle className="mt-1 size-4 shrink-0 text-coral" aria-hidden />
-                <p className="min-w-0 text-[15px] text-mist-hi">
-                  <span className="font-medium text-foam">{r.title}: </span>
-                  {r.text}
-                </p>
+              <li key={r.key}>
+                <Panel pad="sm" className="flex h-full items-start gap-3">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-coral-soft">
+                    <AlertTriangle className="size-4 text-coral" aria-hidden />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-medium text-foam">{r.title}</p>
+                    <p className="mt-0.5 text-[15px] text-mist-hi">{r.text}</p>
+                  </div>
+                </Panel>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-mist-hi">The Sharks raised no open questions on this idea.</p>
+          <Panel pad="sm" className="text-mist-hi">The Sharks raised no open questions on this idea.</Panel>
         )}
-      </Block>
+      </PlanBlock>
 
-      <Block id="plan-diagrams" title="Diagrams">
-        <p className="text-[15px] text-mist-hi">The same plan drawn four ways. Each opens on its own page at full width, where you can select a box to read more.</p>
-        <ul className="divide-y divide-line border-y border-line print:hidden">
-          {PLAN_VIEWS.map((p) => (
-            <li key={p.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-              <div className="min-w-0">
-                <p className="font-medium text-foam">{p.label}</p>
-                <p className="text-sm text-mist">{p.hint.split(". ")[0]}.</p>
-              </div>
-              <Link href={diagramsPath(session.id, p.id)} className="dt-link inline-flex min-h-11 shrink-0 items-center gap-2 text-[15px]">
-                <Maximize2 className="size-4" aria-hidden />
-                Open full-page view
-                <span className="sr-only">: {p.label}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Block>
+      <div className="print:hidden">
+        <PlanBlock
+          id="plan-diagrams"
+          title="Diagrams"
+          note="The same plan drawn four ways. Switch between them with the tabs; select a box to read more."
+          action={
+            <Link href={diagramsPath(session.id)} className="dt-link inline-flex min-h-11 shrink-0 items-center gap-2 text-[15px]">
+              <Maximize2 className="size-4" aria-hidden />
+              Open full-page view
+            </Link>
+          }
+        >
+          <PlanBoard session={session} compact />
+        </PlanBlock>
+      </div>
     </div>
   );
 }

@@ -279,7 +279,7 @@ export default function IdeasScreen() {
             <summary className="min-h-11 cursor-pointer py-3">How the comparison works</summary>
             <div className="space-y-3 pb-3">
               <p>Novelty compares with baseline AI answers. Product references do not affect the scores.</p>
-              <a href="/resources#resource-metrics" target="_blank" rel="noopener noreferrer" className="dt-link">See formulas, reference sources and scoring limits</a>
+              <a href="/resources#screen-3" target="_blank" rel="noopener noreferrer" className="dt-link">See formulas, reference sources and scoring limits</a>
               <p>{spreadLine(session)}</p>
 
             </div>

@@ -1,6 +1,6 @@
 "use client";
 // Stage 6: the plan. One row of tabs: the Plan (the chosen idea and its version, the first task,
-// the milestones, the key risks and links to the full-page diagrams), the Supporting evidence (the
+// the milestones, the key risks, the diagrams, the showcase and the Business Model Canvas), the Supporting evidence (the
 // full report: concept, scores, novelty evidence, matched pair, journey) and the Downloads.
 // Everything in the report comes from reportModel() in src/lib/tank/exports.ts, the same model the
 // Markdown report is written from.
@@ -20,6 +20,7 @@ import SessionDownload from "./SessionDownload";
 import PlanSummary from "./PlanSummary";
 import ProjectPrint from "./ProjectPrint";
 import Showcase from "./Showcase";
+import BmcCanvas from "./BmcCanvas";
 import PracticalityMatrix from "../ideas/PracticalityMatrix";
 import ProductReferences from "../ideas/ProductReferences";
 import { PLAN_VIEWS } from "@/lib/tank/planViews";
@@ -540,8 +541,11 @@ export default function ReportScreen() {
               </TabsTrigger>
             </TabsList>
             <TabsContent value="plan" forceMount className={TAB}>
-              <PlanSummary session={session} m={m} />
-              <Showcase session={session} />
+              <div className="space-y-12">
+                <PlanSummary session={session} m={m} />
+                <Showcase session={session} />
+                <BmcCanvas session={session} />
+              </div>
             </TabsContent>
             <TabsContent value="report" forceMount className={`${TAB} max-w-[820px] space-y-8`}>
               <Concept m={m} challenge={session.brief?.challenge ?? null} />

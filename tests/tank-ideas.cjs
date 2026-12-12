@@ -265,11 +265,11 @@ test('the timeline tells the whole story in order, in plain English', () => {
 });
 
 test('the journey has six stages and each lock says what to do', () => {
-  assert.deepEqual(STAGES.map((x) => `${x.n} ${x.title}`), ['1 Brief', '2 Explore', '3 Ideas', '4 Prototype', '5 Sharks', '6 Plan']);
+  assert.deepEqual(STAGES.map((x) => `${x.n} ${x.title}`), ['1 Brief', '2 Play', '3 Ideas', '4 Prototype', '5 Sharks', '6 Plan']);
   assert.deepEqual(STAGE_IDS, ['brief', 'play', 'generate', 'studio', 'sharks', 'report']);
   assert.equal(stageAfter('generate'), 'studio');
   assert.equal(stageAfter('report'), null);
-  assert.doesNotMatch(JSON.stringify(STAGES), /break|Play\b|Generate|Report/);
+  assert.doesNotMatch(JSON.stringify(STAGES), /break|Generate|Report/);
 
   const s = blank();
   assert.equal(lockReason('play', s), 'Confirm your brief first.');

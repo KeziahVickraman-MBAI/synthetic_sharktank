@@ -24,7 +24,9 @@ export const planSrc = (id: string, view: PlanView, download = false) =>
 
 type Loaded = { html: string } | { error: string };
 
-export default function PlanBoard({ session, initial = "launch", onViewChange }: { session: TankSession; initial?: PlanView; onViewChange?: (v: PlanView) => void }) {
+/** `compact`: a shorter frame, for showing the board inside the Plan tab rather than on its own page. */
+export default function PlanBoard({ session, initial = "launch", onViewChange, compact = false }: { session: TankSession; initial?: PlanView; onViewChange?: (v: PlanView) => void; compact?: boolean }) {
+  const frameH = compact ? "h-[70vh] min-h-[480px]" : "h-[85vh] min-h-[560px]";
   const [view, setView] = useState<PlanView>(initial);
   const [pages, setPages] = useState<Partial<Record<PlanView, Loaded>>>({});
   const [attempt, setAttempt] = useState(0);
@@ -113,7 +115,7 @@ export default function PlanBoard({ session, initial = "launch", onViewChange }:
                   // Archify's page runs its own scripts; it gets no access to this app (no same-origin).
                   sandbox="allow-scripts allow-downloads allow-popups"
                   allow="fullscreen"
-                  className="block h-[85vh] min-h-[560px] w-full rounded-xl border border-line bg-navy"
+                  className={`block ${frameH} w-full rounded-xl border border-line bg-navy`}
                 />
               ) : page ? (
                 <div role="alert" className="flex min-h-[320px] flex-col items-center justify-center gap-4 rounded-xl border border-line px-6 text-center">
@@ -125,7 +127,7 @@ export default function PlanBoard({ session, initial = "launch", onViewChange }:
                   </Button>
                 </div>
               ) : (
-                <div className="flex min-h-[560px] items-center justify-center rounded-xl border border-line">
+                <div className={`flex ${frameH} items-center justify-center rounded-xl border border-line`}>
                   <Sonar label={`Drawing the ${p.label.toLowerCase()}`} />
                 </div>
               )}

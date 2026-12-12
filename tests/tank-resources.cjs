@@ -38,10 +38,11 @@ test('resource guide links every recorded product, persona and case source', () 
 test('resource guide renders readable report sections and unique destinations for contextual links', () => {
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(ids.length, new Set(ids).size, 'duplicate IDs make reference navigation ambiguous');
-  for (const id of ['resource-metrics', 'resource-shark-scores', 'resource-design', 'resource-models', 'resource-personas', 'resource-products', 'resource-sources']) assert.ok(ids.includes(id));
-  assert.doesNotMatch(html, /<details/);
+  for (const id of ['journey', 'screen-1', 'screen-2', 'screen-3', 'screen-4', 'screen-5', 'screen-6', 'resource-models', 'resource-limits', 'resource-personas', 'resource-products', 'resource-sources']) assert.ok(ids.includes(id), `missing #${id}`);
+  for (let n = 1; n <= 12; n++) assert.ok(ids.includes(`fig-${n}`), `missing Figure ${n}`);
+  // Every "Question → figure" link points at a figure that exists.
+  for (const m of html.matchAll(/href="#(fig-\d+)"/g)) assert.ok(ids.includes(m[1]), `dangling link #${m[1]}`);
   assert.match(html, /does not train or fine-tune/);
-  assert.match(html, /Exact sample-design formulas/);
 });
 
  test('app footer opens the standalone report without embedding its content', () => {

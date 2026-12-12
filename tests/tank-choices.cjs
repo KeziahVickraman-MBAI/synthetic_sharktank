@@ -52,7 +52,7 @@ test('the steps name every choice along the way, oldest first, and say what can 
   applyAction(s, { action: 'shortlist', ideaId: idea.id, on: true });
   applyAction(s, { action: 'shortlist', ideaId: idea.id, on: false });
   const steps = choiceSteps(s);
-  assert.deepEqual(steps.map((x) => x.where).slice(0, 3), ['Brief', 'Explore', 'Ideas']);
+  assert.deepEqual(steps.map((x) => x.where).slice(0, 3), ['Brief', 'Play', 'Ideas']);
   assert.equal(steps[0].title, 'Confirmed the brief');
   assert.match(steps[1].title, /Picked the what-if/);
   assert.equal(steps[1].said, 'What if it only ever reported good news?'); // the owner wrote it

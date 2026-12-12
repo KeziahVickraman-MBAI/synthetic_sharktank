@@ -262,11 +262,12 @@ export default function ResourceReport() {
           { job: "Plain chat answer (yardstick)", marks: ["yes", null, null, null, null] },
           { job: "Backup for a slow GLM/Kimi job", marks: ["yes", null, null, null, null] },
           { job: "“Compare with AI chat” box", marks: ["option", null, null, "option", null] },
-          { job: "Explore cards, practicality, 3D shape", marks: ["default", "fallback", "fallback", null, null] },
+          { job: "Play cards, practicality, 3D shape", marks: ["default", "fallback", "fallback", null, null] },
           { job: "The four Sharks", marks: ["default", "option", "option", null, null] },
           { job: "Novelty (embeddings)", marks: [null, null, null, null, "yes"] },
         ]} />
-        <div className="mt-5 grid gap-3 md:grid-cols-4">
+        <p className="mt-5 rounded-lg px-4 py-2.5 text-sm font-semibold text-white" style={{ background: C.ink }}>This app does not train or fine-tune any model. “Training” here means the four steps below.</p>
+        <div className="mt-3 grid gap-3 md:grid-cols-4">
           {[["1 · Pretraining", "Done by each provider. Not us."], ["2 · Prompting", "Versioned prompts: brief, task, schema, pushes."], ["3 · Reference retrieval", "Shark cases and reference products added at run time. No weights change."], ["4 · Evaluation", "Replies checked; distances, totals and geometry computed in code."]].map(([t, d]) => <div key={t} className="rounded-lg p-3" style={{ background: C.soft }}><p className="font-semibold" style={{ color: C.ink }}>{t}</p><p className="text-sm" style={{ color: C.mute }}>{d}</p></div>)}
         </div>
       </Figure>

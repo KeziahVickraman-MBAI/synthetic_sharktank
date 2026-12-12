@@ -74,7 +74,7 @@ export function BriefMock({ fields }: { fields: { label: string; text: string }[
       </div>
       <Arrow />
       <div className="space-y-2 text-sm">
-        {["Explore cards", "Every idea prompt", "The obvious answers", "The plain AI chat question", "Practicality estimates", "The Sharks"].map((t) => (
+        {["Play cards", "Every idea prompt", "The obvious answers", "The plain AI chat question", "Practicality estimates", "The Sharks"].map((t) => (
           <p key={t} className="rounded-md px-3 py-1.5" style={{ background: C.soft, color: C.ink }}>same brief → {t}</p>
         ))}
       </div>
@@ -173,8 +173,9 @@ export function NoveltyRings() {
         <text x={cx + R / 2} y={cy + 14} fontSize="12" textAnchor="middle" fill={C.ink} fontStyle="italic">R</text>
         <circle cx={cx - R * 2.2 * 0.8} cy={cy - R * 2.2 * 0.6} r="8" fill={C.idea} stroke="white" strokeWidth="2" />
         <text x={cx - R * 2.2 * 0.8 + 12} y={cy - R * 2.2 * 0.6 - 8} fontSize="12" fontWeight="600" fill={C.idea}>your idea ≈ 68</text>
-        <path d={`M${cx - R * 2.1 * 0.8} ${cy + R * 2.1 * 0.6 - 9}l9 9l-9 9l-9 -9z`} fill={C.chat} stroke="white" strokeWidth="2" />
-        <text x={cx - R * 2.1 * 0.8 + 12} y={cy + R * 2.1 * 0.6 + 22} fontSize="12" fontWeight="600" fill={C.chat}>chat answer ≈ 30</text>
+        {/* 1.25 R from the centre: 40 × 1.25 − 20 = 30 */}
+        <path d={`M${cx - R * 1.25 * 0.8} ${cy + R * 1.25 * 0.6 - 9}l9 9l-9 9l-9 -9z`} fill={C.chat} stroke="white" strokeWidth="2" />
+        <text x={cx - R * 1.25 * 0.8 - 12} y={cy + R * 1.25 * 0.6 + 26} fontSize="12" fontWeight="600" textAnchor="middle" fill={C.chat}>chat answer ≈ 30</text>
       </svg>
       <div className="space-y-3 text-sm" style={{ color: C.ink }}>
         <ol className="list-decimal space-y-1.5 pl-5">
