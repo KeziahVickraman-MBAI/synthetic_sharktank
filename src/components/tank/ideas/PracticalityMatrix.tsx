@@ -39,7 +39,7 @@ function ChatSummary({ session }: { session: TankSession }) {
         </div>
         {v.by_model.map((m) => (
           <div key={m.model}>
-            <dt className="text-xs text-mist">{askModelLabel(m.model)} chat, mean novelty</dt>
+            <dt className="text-xs text-mist">{askModelLabel(m.model)} chat{m.served && <span className="dt-num"> ({m.served})</span>}, mean novelty</dt>
             <dd className="dt-num text-2xl font-semibold" style={{ color: ASK_COLOR }}>
               {m.mean} <span className="text-xs font-normal text-mist">({m.n} answers)</span>
             </dd>
@@ -51,16 +51,21 @@ function ChatSummary({ session }: { session: TankSession }) {
   );
 }
 
-export default function PracticalityMatrix({ session, onSelect }: { session: TankSession; onSelect?: (idea: Idea) => void }) {
+/** `highlightRun`: a direct AI chat run to pick out ("See where this places on the map"): bigger, pulsing, named. */
+export default function PracticalityMatrix({ session, onSelect, highlightRun = null }: { session: TankSession; onSelect?: (idea: Idea) => void; highlightRun?: string | null }) {
   const marker = useId().replaceAll(":", "");
   const rows = matrixRows(session);
   const chat = chatPoints(session);
+  const waiting = chat.filter(c => c.practicality === null);
+  const lit = (c: (typeof chat)[number]) => c.run === highlightRun;
+  const short = (n: string) => (n.length > 24 ? `${n.slice(0, 23)}…` : n);
   const x = (n: number) => 64 + n * 6;
   const y = (n: number) => 390 - n * 3.3;
   return <section aria-labelledby={`${marker}-title`} className="space-y-4 rounded-xl border border-line bg-navy p-4 sm:p-6 print:break-inside-avoid">
     <header><h2 id={`${marker}-title`} className="text-xl font-semibold">Novelty × practicality</h2><p className="mt-1 text-sm text-mist">Across: further from “What any AI suggests”. Up: easier to deliver within your brief. All ideas stay visible here.</p></header>
     <ChatSummary session={session} />
     <p className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-mist"><span>● Blue: your ideas</span><span>● Grey: What any AI suggests</span><span style={{ color: ASK_COLOR }}>◆ Purple: direct AI chat (Claude or GPT)</span><span>○ AI estimate → ● Shark score</span></p>
+    {waiting.length > 0 && <p role="status" className="text-sm" style={{ color: ASK_COLOR }}>Placing {waiting.length} direct AI chat answer{waiting.length === 1 ? "" : "s"} on the chart: the practicality estimate takes a few seconds.</p>}
     <p className="workspace-chart-hint text-xs text-mist sm:hidden">Swipe the chart to see both sides, or read the positions below.</p>
     <div className="overflow-x-auto print:overflow-visible"><svg viewBox="0 0 720 455" role="img" aria-labelledby={`${marker}-title ${marker}-desc`} className="w-full min-w-[600px] print:min-w-0">
       <desc id={`${marker}-desc`}>Novelty and practicality from 0 to 100. Boundaries at 50 are navigation guides, not validated pass marks. An arrow shows the change from the AI estimate to the Shark score. Purple diamonds are answers from a direct AI chat. Every value is also listed below.</desc>
@@ -72,11 +77,21 @@ export default function PracticalityMatrix({ session, onSelect }: { session: Tan
       {[0,25,50,75,100].map(n => <g key={n} fontSize="11" fill="#646b78"><text x={x(n)} y="412" textAnchor="middle">{n}</text><text x="52" y={y(n)+4} textAnchor="end">{n}</text></g>)}
       <text x="364" y="443" textAnchor="middle" fontSize="12" fill="#384052">Novelty →</text><text transform="translate(18 225) rotate(-90)" textAnchor="middle" fontSize="12" fill="#384052">Practicality →</text>
       {/* The chat answers first, so your ideas are drawn on top where they overlap. */}
-      {chat.filter(c => c.practicality !== null).map(c => <path key={c.key} d={diamond(x(c.novelty), y(c.practicality!))} fill={ASK_COLOR} stroke="white" strokeWidth="2"><title>{`${askModelLabel(c.model)} chat: ${c.name}: novelty ${c.novelty}, practicality ${c.practicality} (AI estimate)`}</title></path>)}
+      {chat.filter(c => c.practicality !== null && !lit(c)).map(c => <path key={c.key} d={diamond(x(c.novelty), y(c.practicality!))} fill={ASK_COLOR} stroke="white" strokeWidth="2"><title>{`${askModelLabel(c.model)} chat: ${c.name}: novelty ${c.novelty}, practicality ${c.practicality} (AI estimate)`}</title></path>)}
       {rows.filter(r => r.novelty !== null && r.practicality !== null).map(r => <g key={r.idea.id}>
         {r.shark !== null && r.estimate && <><line x1={x(r.novelty!)} y1={y(r.estimate.score)} x2={x(r.novelty!)} y2={y(r.shark)} stroke={IDEA_COLOR} strokeWidth="2" markerEnd={r.shark !== r.estimate.score ? `url(#${marker}-arrow)` : undefined} /><circle cx={x(r.novelty!)} cy={y(r.estimate.score)} r="6" fill="white" stroke={IDEA_COLOR} strokeWidth="2" /></>}
         <circle cx={x(r.novelty!)} cy={y(r.practicality!)} r="6" fill={r.idea.set === "baseline" ? "#737982" : IDEA_COLOR} stroke="white" strokeWidth="2"><title>{`${r.idea.name}: novelty ${r.novelty}, practicality ${r.practicality} (${r.label}); ${r.box}`}</title></circle>
       </g>)}
+      {/* The run picked with "See where this places on the map": on top, larger, pulsing and named. */}
+      {chat.filter(c => c.practicality !== null && lit(c)).map(c => {
+        const cx = x(c.novelty), cy = y(c.practicality!);
+        const left = cx > 520;
+        return <g key={c.key} data-highlight="chat">
+          <circle cx={cx} cy={cy} r="16" fill="none" stroke={ASK_COLOR} strokeWidth="2" className="origin-center [transform-box:fill-box] motion-safe:animate-ping" />
+          <path d={diamond(cx, cy, 10)} fill={ASK_COLOR} stroke="white" strokeWidth="2.5"><title>{`${askModelLabel(c.model)} chat: ${c.name}: novelty ${c.novelty}, practicality ${c.practicality} (AI estimate)`}</title></path>
+          <text x={left ? cx - 15 : cx + 15} y={cy + 4} textAnchor={left ? "end" : "start"} fontSize="12" fontWeight="600" fill={ASK_COLOR} stroke="white" strokeWidth="3" paintOrder="stroke">{short(c.name)}</text>
+        </g>;
+      })}
     </svg></div>
     <p className="text-xs text-mist">AI estimates consider budget, size and build limits; your ideas and the chat answers are scored by the same model in the same batch. Shark score = average viability and feasibility × 10. The 50-point boundaries are guides, not proof an idea should be built or discarded.{session.mode === "demo" && " Sample mode: estimates, chat answers and Shark verdicts are scripted."}</p>
     <h3 className="text-sm font-semibold">All ideas and positions</h3>

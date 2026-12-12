@@ -39,13 +39,13 @@ export function askEstimateFor(s: TankSession, a: AskIdea) {
 export const askNeeding = (s: TankSession) =>
   plottedRuns(s).flatMap((r) => r.ideas.flatMap((a, k) => (a.x !== null && !askEstimateFor(s, a) ? [{ id: `ask:${r.id}:${k}`, run: r.id, k, answer: a }] : [])));
 
-export interface ChatPoint { key: string; name: string; model: AskModelId; novelty: number; practicality: number | null; reason: string | null }
+export interface ChatPoint { key: string; run: string; name: string; model: AskModelId; novelty: number; practicality: number | null; reason: string | null }
 /** The chat answers that can be drawn: placed on this session's yardstick, newest run first. */
 export const chatPoints = (s: TankSession): ChatPoint[] =>
   [...plottedRuns(s)].reverse().flatMap((r) => r.ideas.flatMap((a, k) => {
     if (a.x === null) return [];
     const e = askEstimateFor(s, a);
-    return [{ key: `${r.id}:${k}`, name: a.name, model: r.model, novelty: a.x, practicality: e?.score ?? null, reason: e?.reason ?? null }];
+    return [{ key: `${r.id}:${k}`, run: r.id, name: a.name, model: r.model, novelty: a.x, practicality: e?.score ?? null, reason: e?.reason ?? null }];
   }));
 
 const avg = (xs: number[]) => (xs.length ? Math.round(xs.reduce((t, x) => t + x, 0) / xs.length) : null);
@@ -59,7 +59,11 @@ export function chatVersusIdeas(s: TankSession) {
     n_ideas: mine.length,
     chat: avg(chat.map((c) => c.novelty)),
     n_chat: chat.length,
-    by_model: models.map((m) => ({ model: m, mean: avg(chat.filter((c) => c.model === m).map((c) => c.novelty))!, n: chat.filter((c) => c.model === m).length })),
+    by_model: models.map((m) => {
+      // The model id that answered most recently ("sample" in a sample run), shown beside Claude or GPT.
+      const last = [...plottedRuns(s)].reverse().find((r) => r.model === m);
+      return { model: m, served: last ? (last.demo ? "sample" : last.served_model) : null, mean: avg(chat.filter((c) => c.model === m).map((c) => c.novelty))!, n: chat.filter((c) => c.model === m).length };
+    }),
   };
 }
 

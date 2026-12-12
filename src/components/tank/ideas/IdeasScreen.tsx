@@ -54,6 +54,13 @@ export default function IdeasScreen() {
     comparisonRef.current.open = true;
     jumpTo(comparisonRef.current);
   };
+  // "See where this places on the map": the chat run is picked out on the novelty × practicality chart.
+  const matrixRef = useRef<HTMLDivElement>(null);
+  const [highlightRun, setHighlightRun] = useState<string | null>(null);
+  const seeOnMap = (runId: string) => {
+    setHighlightRun(runId);
+    requestAnimationFrame(() => jumpTo(matrixRef.current));
+  };
   const backToMap = () => {
     setView("map");
     requestAnimationFrame(() => jumpTo(viewsRef.current));
@@ -256,7 +263,9 @@ export default function IdeasScreen() {
         </section>
       )}
       {/* The chart and the direct AI chat sit together: answers asked below appear on the chart as purple diamonds. */}
-      <PracticalityMatrix session={session} onSelect={select} />
+      <div ref={matrixRef} tabIndex={-1} aria-label="Novelty and practicality chart" className="scroll-mt-[120px] rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-violet-600">
+        <PracticalityMatrix session={session} onSelect={select} highlightRun={highlightRun} />
+      </div>
       {(session.ideas.some(i => !estimateFor(session, i)) || askNeeding(session).length > 0) && <Button variant="ghost" disabled={busy("practicality")} onClick={() => call("practicality").catch(() => {})}>{busy("practicality") ? "Estimating practicality…" : "Retry AI practicality estimates"}</Button>}
       <details ref={comparisonRef} id="ai-chat-comparison" tabIndex={-1} className="scroll-mt-[120px] border-t border-line pt-4">
         <summary className="min-h-11 cursor-pointer font-medium text-mist-hi">Compare with AI chat</summary>
@@ -265,7 +274,7 @@ export default function IdeasScreen() {
             <p className="max-w-xl text-sm text-mist">Ask the same question directly. See how its answers compare with your ideas.</p>
             <Button variant="ghost" onClick={backToMap}><ArrowUp aria-hidden /> Back to idea map</Button>
           </div>
-          <AskPanel session={session} />
+          <AskPanel session={session} onSeeOnMap={seeOnMap} />
           <details className="text-sm text-mist">
             <summary className="min-h-11 cursor-pointer py-3">How the comparison works</summary>
             <div className="space-y-3 pb-3">

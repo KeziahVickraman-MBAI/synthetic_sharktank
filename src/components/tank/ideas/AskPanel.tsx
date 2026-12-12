@@ -1,7 +1,7 @@
 "use client";
 // Direct AI chat compares Claude or GPT answers against the same novelty baseline.
 import { useState } from "react";
-import { Sparkles } from "lucide-react";
+import { MapPin, Sparkles } from "lucide-react";
 import { MAX_QUESTION, baselineKey, defaultQuestion } from "@/lib/tank/ask";
 import {
   ASK_MODELS,
@@ -16,10 +16,13 @@ import { useTank } from "../TankProvider";
 
 export const ASK_COLOR = "#7c3aed";
 
+/** `onSeeOnMap`: jump to the novelty × practicality chart with this run's answers picked out. */
 export default function AskPanel({
   session,
+  onSeeOnMap,
 }: {
   session: TankSession;
+  onSeeOnMap?: (runId: string) => void;
 }) {
   const { status, call, busy } = useTank();
   const demo = session.mode === "demo";
@@ -36,6 +39,9 @@ export default function AskPanel({
   const asking = busy("ask");
   const key = baselineKey(session);
   const runs = [...(session.ask ?? [])].reverse();
+  /** A run can be shown on the chart when it was placed against this session's yardstick. */
+  const onMap = (r: (typeof runs)[number]) => !!r.engine && r.baseline_key === key && r.ideas.some((i) => i.x != null);
+  const latest = runs[0] && onMap(runs[0]) ? runs[0] : null;
 
   const ask = async () => {
     setError(null);
@@ -89,6 +95,12 @@ export default function AskPanel({
               )}
             >
               {askModelLabel(m)}
+              {/* The exact model that answers, from the server's status (e.g. claude-opus-5-5). */}
+              {st?.model && (
+                <span className={cn("ml-1.5 dt-num text-xs", model === m ? "text-navy/70" : "text-mist")}>
+                  {st.model}
+                </span>
+              )}
             </button>
           );
         })}
@@ -140,6 +152,16 @@ export default function AskPanel({
           {error}
         </p>
       )}
+      {latest && onSeeOnMap && !asking && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 p-3" style={{ borderColor: ASK_COLOR, background: `${ASK_COLOR}0f` }}>
+          <p className="text-sm text-foam">
+            <span className="font-semibold">{askModelLabel(latest.model)} answered.</span> See how its {latest.ideas.length} answers compare with your ideas.
+          </p>
+          <Button size="sm" className="min-h-11 px-4 text-white hover:opacity-90" style={{ background: ASK_COLOR }} onClick={() => onSeeOnMap(latest.id)}>
+            <MapPin aria-hidden /> See where this places on the map
+          </Button>
+        </div>
+      )}
 
       {runs.length > 0 && (
         <ol
@@ -184,6 +206,11 @@ export default function AskPanel({
                     </li>
                   ))}
                 </ul>
+                {onSeeOnMap && onMap(r) && r !== latest && (
+                  <button type="button" className="inline-flex min-h-10 items-center gap-1 text-xs font-medium underline-offset-2 hover:underline" style={{ color: ASK_COLOR }} onClick={() => onSeeOnMap(r.id)}>
+                    <MapPin className="size-3.5" aria-hidden /> See on the map
+                  </button>
+                )}
                 {r.note && <p className="text-xs text-mist">{r.note}</p>}
                 {r.measured_on && (
                   <p className="text-xs text-mist">

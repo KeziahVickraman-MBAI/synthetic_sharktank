@@ -82,7 +82,7 @@ test('the matrix draws chat answers as purple diamonds and compares mean novelty
   assert.deepEqual(v.by_model.map((m) => m.model), ['gpt']);
   const html = renderToStaticMarkup(React.createElement(Matrix, { session: s }));
   assert.match(html, /#7c3aed/);
-  assert.match(html, /GPT chat, mean novelty/);
+  assert.match(html, /GPT chat<span class="dt-num"> \(sample\)<\/span>, mean novelty/);
   assert.match(html, /Direct AI chat answers/);
   for (const a of s.ask[0].ideas) assert.ok(html.includes(a.name));
 });
@@ -92,4 +92,19 @@ test('without a chat run the matrix invites one instead of claiming a gap', () =
   const html = renderToStaticMarkup(React.createElement(Matrix, { session: s }));
   assert.match(html, /Ask Claude or GPT the same question/);
   assert.doesNotMatch(html, /points further/);
+});
+test('"See where this places on the map" picks out that run: larger, pulsing and named', () => {
+  const s = withChat('claude');
+  for (const a of s.ask[0].ideas) a.practicality = { ...sampleAskPracticality(a), input: askPracticalityKey(s, a), model: 'sample', sample: true, at: s.created_at };
+  const plain = renderToStaticMarkup(React.createElement(Matrix, { session: s }));
+  assert.doesNotMatch(plain, /data-highlight/);
+  const lit = renderToStaticMarkup(React.createElement(Matrix, { session: s, highlightRun: 'r1' }));
+  assert.equal((lit.match(/data-highlight="chat"/g) || []).length, 4);
+  assert.match(lit, /animate-ping/);
+  assert.ok(lit.includes('>Family Voice Recorder</text>'), 'the answer is named on the chart');
+});
+test('answers still waiting for a practicality estimate are announced, not silently missing', () => {
+  const s = withChat('claude');
+  const html = renderToStaticMarkup(React.createElement(Matrix, { session: s, highlightRun: 'r1' }));
+  assert.match(html, /Placing 4 direct AI chat answers on the chart/);
 });
