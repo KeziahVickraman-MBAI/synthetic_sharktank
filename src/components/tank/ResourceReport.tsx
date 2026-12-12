@@ -325,7 +325,7 @@ export default function ResourceReport() {
         <ol className="list-decimal space-y-1 pl-6">{REFERENCE_PATTERN.map((p) => <li key={p}>{p}</li>)}</ol>
         {REFERENCE_GROUPS.map((g) => <div key={g.title} className="space-y-2"><h3 className="font-semibold text-foam">{g.title} ({g.products.length})</h3>
           <Table headings={["Product", "Form", "Job", "Twist"]} rows={g.products.map((p) => [<span key={p.name}><span className="text-foam">{p.name}</span>{p.in_prompt && <span className="ml-2 rounded border border-line px-1.5 py-0.5 text-xs text-mist">in prompt</span>}</span>, p.form || "—", p.job || "—", p.twist || "—"])} /></div>)}
-        <p><Ref href={source("docs/reference-products.md")}>Team notes</Ref> · <Ref href={source("prompts/tank_area_ideas.v1.4.md")}>The ideas prompt</Ref> · <Ref href={source("config/tank/product-axes.ts")}>Forms and signals</Ref></p>
+        <p><Ref href={source("docs/reference-products.md")}>Team notes</Ref> · <Ref href={source("prompts/tank_area_ideas.v1.5.md")}>The ideas prompt</Ref> · <Ref href={source("vendor/antialgorithm/README.md")}>The antialgorithm method (MIT)</Ref> · <Ref href={source("config/tank/product-axes.ts")}>Forms and signals</Ref></p>
       </More>
     </Topic>
 

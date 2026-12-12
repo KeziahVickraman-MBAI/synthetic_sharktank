@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { ANALOGY_DOMAINS, domainByName, type AnalogyDomain } from "../../../config/tank/analogy-domains";
 import { PRODUCT_FORMS, PRODUCT_SIGNALS, type ProductForm, type ProductSignal } from "../../../config/tank/product-axes";
+import { antiSeedText, pickAntiSeeds, type AntiSeed } from "../../../config/tank/antialgorithm";
 import { AskOutput, SAMPLE_ANSWERS, defaultQuestion, plainBaseline } from "./ask";
 import { EXAMPLE_INDUSTRY_IDS, IDEAS_PER_INDUSTRY, INDUSTRIES, INDUSTRIES_MAX, INDUSTRIES_SHOWN, industryById, industryIn, type Industry } from "../../../config/tank/industries";
 import { briefText, playText } from "./brief";
@@ -107,6 +108,8 @@ export interface Slot {
   forms: ProductForm[]; // the familiar form for each idea, fixed here (never by the model)
   signals: ProductSignal[]; // the main sensing method for each idea, fixed here
   at: number[]; // each idea's position among the industry's new ideas (0, 1, 2)
+  /** The antialgorithm seed for each idea (config/tank/antialgorithm.ts): a start point from outside the model's taste. */
+  seeds: AntiSeed[];
 }
 export interface IndustryPlan {
   industry: Industry;
@@ -121,13 +124,20 @@ const usedOnBoard = (s: TankSession, key: "domains" | "forms" | "signals"): stri
 export const usedBoardDomains = (s: TankSession) => usedOnBoard(s, "domains");
 export const usedBoardForms = (s: TankSession) => usedOnBoard(s, "forms");
 export const usedBoardSignals = (s: TankSession) => usedOnBoard(s, "signals");
+/** Seed values (any axis) and main moves already used by the engine's ideas in this session, oldest first. */
+const loggedMade = (s: TankSession, key: "seeds" | "moves"): string[] =>
+  s.events.filter((e) => e.type === "ideas_made" || e.type === "ideas_shuffled").flatMap((e) => ((e.detail as Partial<Record<typeof key, string[]>> | undefined)?.[key] ?? []));
+export const usedSeedValues = (s: TankSession) => loggedMade(s, "seeds").flatMap((line) => line.split("; ").map((part) => part.split(": ").slice(1).join(": ")));
+/** The antialgorithm's "escape becomes a default": the latest moves, which new ideas must not repeat. */
+export const usedMoves = (s: TankSession, n = 12) => [...new Set(loggedMade(s, "moves"))].slice(-n);
 
 export interface UsedAxes {
   domains: string[];
   forms: string[];
   signals: string[];
+  seeds?: string[];
 }
-const usedAxes = (s: TankSession): UsedAxes => ({ domains: usedBoardDomains(s), forms: usedBoardForms(s), signals: usedBoardSignals(s) });
+const usedAxes = (s: TankSession): UsedAxes => ({ domains: usedBoardDomains(s), forms: usedBoardForms(s), signals: usedBoardSignals(s), seeds: usedSeedValues(s) });
 
 /**
  * Plan `count` new ideas for one area: a forced distant domain, a familiar form and a main sensing
@@ -135,7 +145,7 @@ const usedAxes = (s: TankSession): UsedAxes => ({ domains: usedBoardDomains(s), 
  * across the lanes so that more than one model contributes when more than one is connected.
  * Left to choose, models give every idea the same form and signal as a plain chat would.
  */
-export function planIndustry(s: TankSession, industry: Industry, lanes: readonly ProviderId[], o: { count?: number; turn?: number; used?: readonly string[]; usedAxes?: Partial<UsedAxes>; rng?: Rng } = {}): IndustryPlan {
+export function planIndustry(s: TankSession, industry: Industry, lanes: readonly ProviderId[], o: { count?: number; turn?: number; used?: readonly string[]; usedAxes?: Partial<UsedAxes>; rng?: Rng; seeds?: AntiSeed[] } = {}): IndustryPlan {
   const count = o.count ?? IDEAS_PER_INDUSTRY;
   const scripted = s.mode === "demo" && s.example ? EXAMPLE_BY_INDUSTRY[industry.id] : undefined;
   const firstTime = !(s.industries_seen ?? []).includes(industry.id);
@@ -144,6 +154,9 @@ export function planIndustry(s: TankSession, industry: Industry, lanes: readonly
   // Picked after the domains, so the domains are the same as before for the same random source.
   const forms = pickDomains(PRODUCT_FORMS, o.usedAxes?.forms ?? usedBoardForms(s), count, rng);
   const signals = pickDomains(PRODUCT_SIGNALS, o.usedAxes?.signals ?? usedBoardSignals(s), count, rng);
+  // Picked last, so the domains, forms and signals are the same as before for the same random source.
+  // planIndustries hands them in, picked after every area's other picks, for the same reason.
+  const seeds = o.seeds ?? pickAntiSeeds(count, o.usedAxes?.seeds ?? usedSeedValues(s), rng);
   const slots: Slot[] = [];
   domains.forEach((domain, k) => {
     const provider = lanes[((o.turn ?? 0) + k) % lanes.length];
@@ -152,8 +165,9 @@ export function planIndustry(s: TankSession, industry: Industry, lanes: readonly
       slot.domains.push(domain);
       slot.forms.push(forms[k]);
       slot.signals.push(signals[k]);
+      slot.seeds.push(seeds[k]);
       slot.at.push(k);
-    } else slots.push({ provider, domains: [domain], forms: [forms[k]], signals: [signals[k]], at: [k] });
+    } else slots.push({ provider, domains: [domain], forms: [forms[k]], signals: [signals[k]], seeds: [seeds[k]], at: [k] });
   });
   return { industry, slots, obvious: obviousIdea(s, industry.id) ? null : lanes[(o.turn ?? 0) % lanes.length] };
 }
@@ -161,8 +175,9 @@ export function planIndustry(s: TankSession, industry: Industry, lanes: readonly
 /** Plans for several areas at once. Each area starts on a different lane, and no domain, form or signal is used twice (as far as the pools allow). */
 export function planIndustries(s: TankSession, industries: readonly Industry[], lanes: readonly ProviderId[], rng?: Rng): IndustryPlan[] {
   const used = usedAxes(s);
-  return industries.map((industry, turn) => {
-    const plan = planIndustry(s, industry, lanes, { turn, usedAxes: used, rng });
+  const placeholder: AntiSeed[] = []; // filled in below, once every area has its other picks
+  const plans = industries.map((industry, turn) => {
+    const plan = planIndustry(s, industry, lanes, { turn, usedAxes: used, rng, seeds: placeholder });
     for (const x of plan.slots) {
       used.domains.push(...x.domains.map((d) => d.name));
       used.forms.push(...x.forms.map((d) => d.name));
@@ -170,6 +185,12 @@ export function planIndustries(s: TankSession, industries: readonly Industry[], 
     }
     return plan;
   });
+  for (const plan of plans)
+    for (const x of plan.slots) {
+      x.seeds = pickAntiSeeds(x.domains.length, used.seeds!, rng);
+      for (const seed of x.seeds) used.seeds!.push(...Object.values(seed));
+    }
+  return plans;
 }
 
 // ---------- what each model is asked ----------
@@ -183,6 +204,7 @@ export const BoardDraftOutput = PlatformDraftOutput.extend({
       form: z.string().describe("1 or 2 sentences: the main solids and how they join, with 3 named key dimensions in mm"),
       kind: z.string().describe("the form given for this idea, copied exactly"),
       works_by: z.string().describe("the main sensing method given for this idea, copied exactly"),
+      move: z.string().optional().describe("a few plain words naming this idea's main move away from the obvious answer (the move, not the product)"),
     }),
   ),
 });
@@ -291,8 +313,9 @@ export function areaIdeasJob(s: TankSession, industry: Industry, slot: Slot): Bo
       whatif: play.provocation,
       persona: brief.persona ? play.persona : "(none chosen: skip this lens)",
       count: String(n),
-      domains: slot.domains.map((d, k) => `Idea ${k + 1}: ${d.name} (for example: ${d.principle})\n  Form (kind): ${slot.forms[k].name}\n  Main signal (works_by): ${slot.signals[k].name}`).join("\n"),
+      domains: slot.domains.map((d, k) => `Idea ${k + 1}: ${d.name} (for example: ${d.principle})\n  Form (kind): ${slot.forms[k].name}\n  Main signal (works_by): ${slot.signals[k].name}${slot.seeds?.[k] ? `\n  Seed: ${antiSeedText(slot.seeds[k])}` : ""}`).join("\n"),
       avoid: offLimitsText(s),
+      moves: usedMoves(s).map((m) => `- ${m}`).join("\n") || "(none yet)",
     },
     schema: BoardDraftOutput as unknown as z.ZodType<BoardOutput>,
     check: (d) => checkBoardIdeas(d, n, taken),
@@ -301,10 +324,10 @@ export function areaIdeasJob(s: TankSession, industry: Industry, slot: Slot): Bo
       obvious: [industry.sample.obvious],
       ideas: slot.domains.map((d, k) => {
         const idea = sampleIdea(s, industry, d, slot.at[k] ?? k, taken);
-        return { domain: d.name, principle: `In ${lowerFirst(d.name)}, ${d.principle}.`, kind: slot.forms[k].name, works_by: slot.signals[k].name, ...idea };
+        return { domain: d.name, principle: `In ${lowerFirst(d.name)}, ${d.principle}.`, kind: slot.forms[k].name, works_by: slot.signals[k].name, move: `borrowed the logic of ${lowerFirst(d.name)}`, ...idea };
       }),
     }),
-    meta: { industry: industry.id, analogy_domains: slot.domains.map((d) => d.name), forms: slot.forms.map((d) => d.name), signals: slot.signals.map((d) => d.name), off_limits: offLimits(s).map((x) => x.name) },
+    meta: { industry: industry.id, analogy_domains: slot.domains.map((d) => d.name), forms: slot.forms.map((d) => d.name), signals: slot.signals.map((d) => d.name), seeds: (slot.seeds ?? []).map(antiSeedText), off_limits: offLimits(s).map((x) => x.name) },
   };
 }
 
@@ -443,6 +466,8 @@ export interface MadeIdeas {
   /** The forms and signals handed to the model (missing on results made before they were fixed in code). */
   forms?: string[];
   signals?: string[];
+  /** The antialgorithm seeds handed to the model, one line each (missing before v1.5 of the ideas prompt). */
+  seeds?: string[];
   replies: IdeaReply[];
 }
 export interface BoardResult {
@@ -483,6 +508,9 @@ function removeIdeas(s: TankSession, gone: readonly Idea[], why: ArchivedIdea["w
   s.ideas_archive = [...(s.ideas_archive ?? []).filter((a) => !gone.some((x) => x.id === a.idea.id)), ...copies].slice(-ARCHIVE_MAX);
 }
 
+/** The main move each idea reported (the antialgorithm's move log), for the run log. */
+const movesOf = (m: MadeIdeas): string[] => m.replies.map((r) => (r as IdeaReply & { move?: string }).move?.trim() ?? "").filter(Boolean);
+
 function logFailures(s: TankSession, result: BoardResult, at: string) {
   for (const f of result.failed) s.events.push({ at, type: "ideas_failed", detail: { industry: named(s, f.industry), provider: f.provider, error: f.error } });
 }
@@ -502,6 +530,8 @@ function logMade(s: TankSession, industry: string, made: { m: MadeIdeas; ideas: 
       domains: mine.filter((x) => !x.m.obvious).flatMap((x) => x.m.domains),
       forms: mine.filter((x) => !x.m.obvious).flatMap((x) => x.m.forms ?? []),
       signals: mine.filter((x) => !x.m.obvious).flatMap((x) => x.m.signals ?? []),
+      seeds: mine.filter((x) => !x.m.obvious).flatMap((x) => x.m.seeds ?? []),
+      moves: mine.filter((x) => !x.m.obvious).flatMap((x) => movesOf(x.m)),
       demo: mine.every((x) => x.m.demo),
     },
   });
@@ -611,6 +641,8 @@ export function applyShuffleIdeas(s: TankSession, a: Stamp & { industry: string;
       domains: fresh.flatMap((m) => m.domains),
       forms: fresh.flatMap((m) => m.forms ?? []),
       signals: fresh.flatMap((m) => m.signals ?? []),
+      seeds: fresh.flatMap((m) => m.seeds ?? []),
+      moves: fresh.flatMap(movesOf),
       demo: fresh.every((m) => m.demo),
     },
   });

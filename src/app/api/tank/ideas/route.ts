@@ -40,6 +40,7 @@ import {
   type IndustryPlan,
 } from "@/lib/tank/ideaBoard";
 import { callModel, pickProvider, providerStatuses } from "@/lib/tank/llm";
+import { antiSeedText } from "../../../../../config/tank/antialgorithm";
 import { BOARD_MIN_ATTEMPT_MS, BOARD_MS, HEDGE_AFTER_MS } from "@/lib/tank/speed";
 import { applyOpenCompare } from "@/lib/tank/openCompare";
 import { runOpenCompare } from "@/lib/tank/openCompareServer";
@@ -111,7 +112,7 @@ async function runPlans(s: TankSession, plans: IndustryPlan[], lanes: readonly P
     });
   };
 
-  const one = async (rank: number, industry: string, provider: ProviderId, obvious: boolean, axes: { domains: string[]; forms?: string[]; signals?: string[] }, job: ReturnType<typeof areaIdeasJob>) => {
+  const one = async (rank: number, industry: string, provider: ProviderId, obvious: boolean, axes: { domains: string[]; forms?: string[]; signals?: string[]; seeds?: string[] }, job: ReturnType<typeof areaIdeasJob>) => {
     try {
       const { res, provider: by } = await answer(provider, job);
       const made = { industry, provider: by, model: res.model, demo: res.demo, prompt_version: res.prompt_version, obvious, ...axes, replies: res.data.ideas };
@@ -124,7 +125,7 @@ async function runPlans(s: TankSession, plans: IndustryPlan[], lanes: readonly P
   await Promise.all(
     plans.flatMap((plan, p) => [
       ...plan.slots.map((slot, k) =>
-        one(p * 10 + k, plan.industry.id, slot.provider, false, { domains: slot.domains.map((d) => d.name), forms: slot.forms.map((d) => d.name), signals: slot.signals.map((d) => d.name) }, areaIdeasJob(s, plan.industry, slot)),
+        one(p * 10 + k, plan.industry.id, slot.provider, false, { domains: slot.domains.map((d) => d.name), forms: slot.forms.map((d) => d.name), signals: slot.signals.map((d) => d.name), seeds: slot.seeds.map(antiSeedText) }, areaIdeasJob(s, plan.industry, slot)),
       ),
       ...(plan.obvious ? [one(p * 10 + 9, plan.industry.id, plan.obvious, true, { domains: [] }, areaObviousJob(s, plan.industry))] : []),
     ]),

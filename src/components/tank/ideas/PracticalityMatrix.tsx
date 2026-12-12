@@ -6,6 +6,7 @@ import { chatPoints, chatVersusIdeas, matrixRows } from "@/lib/tank/practicality
 import { askModelLabel, shortlist, type Idea, type TankSession } from "@/lib/tank/types";
 import { MAX_SHORTLIST } from "@/lib/tank/actions";
 import { ASK_COLOR } from "./AskPanel";
+import ModelCredits from "./ModelCredits";
 
 const IDEA_COLOR = "#2458d9";
 
@@ -128,6 +129,7 @@ export default function PracticalityMatrix({ session, onSelect, onKeep, isKeepin
     <header><h2 id={`${marker}-title`} className="text-xl font-semibold">Novelty × practicality</h2><p className="mt-1 text-sm text-mist">Across: further from “What any AI suggests”. Up: easier to deliver within your brief. All ideas stay visible here.{interactive && " Point at a dot to see the idea; click it to keep it or open it."}</p></header>
     <ChatSummary session={session} />
     <p className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-mist"><span>● Blue: your ideas</span><span className="font-semibold" style={{ color: IDEA_COLOR }}>◉ Pulsing and named: ideas you kept</span><span>● Grey: What any AI suggests</span><span style={{ color: ASK_COLOR }}>◆ Purple: direct AI chat (Claude or GPT)</span><span>○ AI estimate → ● Shark score</span></p>
+    <ModelCredits session={session} />
     {waiting.length > 0 && <p role="status" className="text-sm" style={{ color: ASK_COLOR }}>Placing {waiting.length} direct AI chat answer{waiting.length === 1 ? "" : "s"} on the chart: the practicality estimate takes a few seconds.</p>}
     <p className="workspace-chart-hint text-xs text-mist sm:hidden">Swipe the chart to see both sides, or read the positions below.</p>
     <div className="overflow-x-auto print:overflow-visible"><div className="relative min-w-[600px] print:min-w-0">
