@@ -29,7 +29,7 @@ import IdeaCards from "./IdeaCards";
 import IdeaPanel from "./IdeaPanel";
 import { industryStyle } from "./industryColor";
 import IndustryFilter from "./IndustryFilter";
-import NoveltyComparison from "./NoveltyComparison";
+import ShelfChart, { ShelfSummary } from "./ShelfChart";
 import { AddIndustryDialog, RemoveIndustryDialog } from "./IndustryDialogs";
 import { useStored } from "./useStored";
 
@@ -329,13 +329,14 @@ export default function IdeasScreen() {
             <p className="max-w-xl text-sm text-mist">Ask the same question directly. See how its answers compare with your ideas.</p>
             <Button variant="ghost" onClick={backToMap}><ArrowUp aria-hidden /> Back to idea map</Button>
           </div>
-          <NoveltyComparison session={session} onSelect={select} />
+          <ShelfChart session={session} ideas={session.ideas} selectedId={selectedId} onSelect={select} />
           <details className="text-sm text-mist">
             <summary className="min-h-11 cursor-pointer py-3">How the comparison works</summary>
             <div className="space-y-3 pb-3">
-              <p>Novelty compares each idea with the baseline AI answers in this run.</p>
+              <p>Novelty compares with baseline AI answers; shelf distance compares with reference products.</p>
               <a href="/resources#resource-metrics" target="_blank" rel="noopener noreferrer" className="dt-link">See formulas, reference sources and scoring limits</a>
               <p>{spreadLine(session)}</p>
+              <ShelfSummary session={session} />
             </div>
           </details>
           <Button variant="ghost" onClick={backToMap}><ArrowUp aria-hidden /> Back to idea map</Button>
