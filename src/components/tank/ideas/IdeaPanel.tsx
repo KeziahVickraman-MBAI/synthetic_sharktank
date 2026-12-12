@@ -7,7 +7,7 @@ import { TRIZ_BUILDABLE } from "../../../../config/tank/triz";
 import { moonshots } from "@/lib/tank/practicality";
 import { industryIn } from "../../../../config/tank/industries";
 import { dimsText } from "@/lib/tank/ideas";
-import type { Idea, TankSession } from "@/lib/tank/types";
+import type { Idea, IdeaMethods, TankSession } from "@/lib/tank/types";
 import IdeaThumb from "@/components/tank/IdeaThumb";
 import { VersionTrail } from "@/components/tank/rework/Rework";
 import { ModelChip } from "@/components/ui/badge";
@@ -85,6 +85,7 @@ export default function IdeaPanel({ session, idea, onClose, onKeep, onAugment, k
             </dd>
           </div>
         </dl>
+        {idea.methods && <IdeaMethodsList methods={idea.methods} reworked={earlier.length > 0} />}
         <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mist">
           <ModelChip provider={idea.provider} model={idea.model} demo={idea.demo} />
           {earlier.length > 0 && <span>Version {earlier.length + 1}: reworked {earlier.length === 1 ? "once" : `${earlier.length} times`}.</span>}
@@ -131,5 +132,29 @@ export default function IdeaPanel({ session, idea, onClose, onKeep, onAugment, k
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** The frameworks behind a board idea: what the engine handed the model, and what the model said it did with them. */
+function IdeaMethodsList({ methods: m, reworked }: { methods: IdeaMethods; reworked: boolean }) {
+  const rows: { label: string; text: string; note?: string }[] = [];
+  if (m.analogy) rows.push({ label: "Borrowed from", text: m.analogy, note: "forced distant analogy" });
+  if (m.move || m.seed) rows.push({ label: "Antialgorithm move", text: m.move ?? m.seed!, note: m.move && m.seed ? `seed: ${m.seed}` : undefined });
+  if (m.triz) rows.push({ label: `TRIZ principle ${m.triz}`, text: [m.contradiction, m.triz_use].filter(Boolean).join(" ") || "Handed to the model to resolve the brief's contradiction." });
+  if (m.innovation) rows.push({ label: "Ten Types of Innovation", text: m.innovation, note: "where the new part lies" });
+  if (!rows.length) return null;
+  return (
+    <details className="mt-6 rounded-lg border border-line bg-ocean p-4" open>
+      <summary className="cursor-pointer text-sm font-medium text-foam">Frameworks behind this idea{reworked ? " (first version)" : ""}</summary>
+      <dl className="mt-3 space-y-3 text-sm">
+        {rows.map((r) => (
+          <div key={r.label}>
+            <dt className="dt-label">{r.label}</dt>
+            <dd className="mt-1 text-foam">{r.text}</dd>
+            {r.note && <dd className="mt-0.5 text-xs text-mist">{r.note}</dd>}
+          </div>
+        ))}
+      </dl>
+    </details>
   );
 }

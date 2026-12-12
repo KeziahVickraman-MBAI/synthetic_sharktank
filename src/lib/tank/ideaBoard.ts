@@ -20,7 +20,7 @@ import { PlatformDraftOutput } from "./generate";
 import { ideaPromptText, makeIdea, type IdeaReply } from "./ideas";
 import { pickDomains, shuffled, type Rng } from "./seeds";
 import { QUICK } from "./speed";
-import { AugmentIdeaOutput, BaselineIdeasOutput, PROVIDER_IDS, industryIdeas, obviousIdea, type ArchivedIdea, type Brief, type Idea, type IdeaVersion, type ProviderId, type PlainChat, type ProviderStatus, type TankSession } from "./types";
+import { AugmentIdeaOutput, BaselineIdeasOutput, PROVIDER_IDS, industryIdeas, obviousIdea, type ArchivedIdea, type Brief, type Idea, type IdeaMethods, type IdeaVersion, type ProviderId, type PlainChat, type ProviderStatus, type TankSession } from "./types";
 
 export const PROMPT_AREA_IDEAS = "tank_area_ideas";
 export const PROMPT_AREA_OBVIOUS = "tank_area_obvious";
@@ -559,11 +559,33 @@ interface Stamp {
 const brief = (x: Idea) => ({ id: x.id, name: x.name });
 const named = (s: TankSession, id: string) => ({ id, name: industryOf(s, id)?.name ?? id });
 
+/** The frameworks behind the k-th reply: what the engine handed the model, and what the model said it did with them. */
+export function methodsOf(m: MadeIdeas, reply: IdeaReply, k: number): IdeaMethods | null {
+  if (m.obvious) return null;
+  const r = reply as IdeaReply & { move?: string; contradiction?: string; triz_use?: string; innovation?: string };
+  const t = (x: string | undefined) => x?.trim() || undefined;
+  const methods: IdeaMethods = {
+    analogy: t(m.domains[k]),
+    seed: t(m.seeds?.[k]),
+    move: t(r.move),
+    triz: t(m.triz?.[k]),
+    contradiction: t(r.contradiction),
+    triz_use: t(r.triz_use),
+    innovation: t(m.innovation?.[k]) ?? t(r.innovation),
+  };
+  for (const key of Object.keys(methods) as (keyof IdeaMethods)[]) if (!methods[key]) delete methods[key];
+  return Object.keys(methods).length ? methods : null;
+}
+
 function addIdeas(s: TankSession, m: MadeIdeas, a: Stamp, at: string): Idea[] {
-  const ideas = m.replies.map((reply) => ({
-    ...makeIdea(reply, { id: a.newId(), set: m.obvious ? "baseline" : "platform", op: "generate", driver: "model", provider: m.provider, model: m.model, demo: m.demo, created_at: at }),
-    industry: m.industry,
-  }));
+  const ideas = m.replies.map((reply, k) => {
+    const methods = methodsOf(m, reply, k);
+    return {
+      ...makeIdea(reply, { id: a.newId(), set: m.obvious ? "baseline" : "platform", op: "generate", driver: "model", provider: m.provider, model: m.model, demo: m.demo, created_at: at }),
+      industry: m.industry,
+      ...(methods ? { methods } : {}),
+    };
+  });
   s.ideas.push(...ideas);
   s.prompt_versions_used[m.obvious ? PROMPT_AREA_OBVIOUS : PROMPT_AREA_IDEAS] = m.prompt_version;
   return ideas;

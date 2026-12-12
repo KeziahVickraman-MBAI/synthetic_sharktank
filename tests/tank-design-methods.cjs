@@ -63,3 +63,25 @@ test('only the engine prompt gets the innovation type', () => {
   assert.match(latest('tank_area_ideas'), /WHERE THE NEW PART LIES \(Ten Types of Innovation\)/);
   for (const plain of ['tank_ask', 'tank_area_obvious']) assert.doesNotMatch(latest(plain), /Ten Types|innovation type/i);
 });
+
+test('each board idea keeps the frameworks behind it, so the idea panel can show them', () => {
+  const s = ready();
+  const picks = board.pickIndustries(s.brief, { example: true });
+  const plans = board.planIndustries(s, picks, PROVIDER_IDS, board.seededRng('shown'));
+  const made = plans.flatMap((plan) => plan.slots.map((slot) => {
+    const job = board.areaIdeasJob(s, plan.industry, slot);
+    const out = job.schema.parse(job.demo());
+    return { industry: plan.industry.id, provider: slot.provider, model: 'demo', demo: true, prompt_version: '1.7', obvious: false, domains: slot.domains.map((d) => d.name), seeds: job.meta.seeds, triz: job.meta.triz, innovation: job.meta.innovation, replies: out.ideas };
+  }));
+  board.applyIndustries(s, { reason: 'start', industries: picks.map((p) => p.id), result: { made, failed: [] }, newId: (() => { let n = 0; return () => `idea_m${n++}`; })() });
+  const ideas = s.ideas.filter((x) => x.set === 'platform');
+  assert.ok(ideas.length > 0);
+  for (const idea of ideas) {
+    const m = idea.methods;
+    assert.ok(m, `${idea.name} has its methods`);
+    for (const key of ['analogy', 'seed', 'move', 'triz', 'contradiction', 'triz_use', 'innovation']) assert.ok(m[key], `${idea.name}: ${key}`);
+    assert.match(m.triz, /^\d+\. /);
+  }
+  const obvious = board.methodsOf({ obvious: true, domains: [] }, { name: 'x' }, 0);
+  assert.equal(obvious, null, 'obvious answers carry no methods');
+});

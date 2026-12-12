@@ -188,8 +188,25 @@ export interface IdeaContent {
   analogy: string | null; // platform ideas: the forced distant analogy
 }
 
+/** How the engine made a board idea: the methods it was handed and what the model said it did with them. */
+export interface IdeaMethods {
+  /** The distant field it borrowed from (the forced analogy). */
+  analogy?: string;
+  /** The antialgorithm seed it was handed, and its own main move away from the obvious answer. */
+  seed?: string;
+  move?: string;
+  /** TRIZ: the principle handed to it (as "n. Name"), the contradiction it named, and how the principle resolves it. */
+  triz?: string;
+  contradiction?: string;
+  triz_use?: string;
+  /** Ten Types of Innovation (101 Design Methods 1.7): where the new part lies. */
+  innovation?: string;
+}
+
 export interface Idea extends IdeaContent {
   practicality?: import("./practicality").PracticalityEstimate;
+  /** Board ideas from v1.5 of the ideas prompt on: the frameworks behind the idea (missing on older ideas). */
+  methods?: IdeaMethods | null;
   id: string;
   set: IdeaSet;
   op: IdeaOp;
