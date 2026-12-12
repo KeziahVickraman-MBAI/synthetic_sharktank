@@ -209,6 +209,12 @@ export default function PracticalityMatrix({ session, onSelect, onKeep, isKeepin
     </div>}
     </div></div>
     <p className="text-xs text-mist">AI estimates consider budget, size and build limits; your ideas and the chat answers are scored by the same model in the same batch. Shark score = average viability and feasibility × 10. The 50-point boundaries are guides, not proof an idea should be built or discarded.{session.mode === "demo" && " Sample mode: estimates, chat answers and Shark verdicts are scripted."}</p>
+    <details className="group rounded-lg border border-line px-4">
+    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm [&::-webkit-details-marker]:hidden">
+      <span><span className="font-semibold text-foam">Detailed report</span> <span className="text-mist">· every idea&apos;s novelty, AI estimate and reasoning ({rows.length} ideas{chat.length ? `, ${chat.length} chat answers` : ""})</span></span>
+      <span className="shrink-0 text-cyan"><span className="group-open:hidden">Show</span><span className="hidden group-open:inline">Hide</span></span>
+    </summary>
+    <div className="space-y-3 pb-4">
     <h3 className="text-sm font-semibold">All ideas and positions</h3>
     <ul className="workspace-stack grid gap-x-6 text-sm sm:grid-cols-2">{rows.map(r => <li key={r.idea.id} className="border-t border-line py-2">
       {onSelect ? <button className="min-h-11 text-left font-semibold text-cyan underline underline-offset-4" onClick={() => onSelect(r.idea)}>{r.idea.name}</button> : <strong>{r.idea.name}</strong>}
@@ -225,5 +231,7 @@ export default function PracticalityMatrix({ session, onSelect, onKeep, isKeepin
         {c.reason && <p className="mt-1 text-xs text-mist">{c.reason}</p>}
       </li>)}</ul>
     </>}
+    </div>
+    </details>
   </section>;
 }
