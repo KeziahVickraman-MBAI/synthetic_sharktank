@@ -1,10 +1,12 @@
 "use client";
-// The Plan tab, laid out like the Play step: a strip of numbered pills (here, jump links), then one
-// card per part: the chosen idea, the one task to do first, the milestones, the key risks and the
-// diagrams (one board whose tabs switch between the four views). Showcase and the Business Model
-// Canvas follow it in ReportScreen, using the same PlanBlock heading.
+// The Plan tab, in three screens with Back and Next (like the Play step's numbered strip):
+//   1. your idea, the one task to do first, the milestones;
+//   2. the diagrams (one board whose tabs switch between the four views), with the key risks below;
+//   3. the Business Model Canvas.
+// "Worth showcasing" is no longer on this tab; it stays in the printed project report.
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Flag, Maximize2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Flag, Maximize2 } from "lucide-react";
+import { useState } from "react";
 import { stagePath } from "@/lib/tank/flow";
 import { launchPlan, planMoney, PLAN_LANES } from "@/lib/tank/launchPlan";
 import { readPanel } from "@/lib/tank/panel";
@@ -15,32 +17,40 @@ import IdeaThumb from "@/components/tank/IdeaThumb";
 import { Badge } from "@/components/ui/badge";
 import { Panel } from "@/components/ui/panel";
 import PlanBoard from "./PlanBoard";
-import { BmcExportButtons } from "./BmcCanvas";
+import { Button } from "@/components/ui/button";
+import BmcCanvas from "./BmcCanvas";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const laneLabel = (id: string) => PLAN_LANES.find((l) => l.id === id)?.label ?? id;
 
 export const diagramsPath = (sessionId: string, view?: string) => `${stagePath(sessionId, "report")}/diagrams${view ? `?view=${encodeURIComponent(view)}` : ""}`;
 
-/** The parts of the Plan tab, in order: the jump strip at the top links to these ids. */
+/** The parts of the Plan tab, in order (their numbers run on across the three screens). */
 export const PLAN_PARTS = [
   { id: "plan-idea", label: "Your idea" },
   { id: "plan-first", label: "Do this first" },
   { id: "plan-milestones", label: "Milestones" },
-  { id: "plan-risks", label: "Key risks" },
   { id: "plan-diagrams", label: "Diagrams" },
-  { id: "plan-showcase", label: "Worth showcasing" },
+  { id: "plan-risks", label: "Key risks" },
   { id: "plan-bmc", label: "Business Model Canvas" },
 ] as const;
 
-/** One part of the Plan tab: a numbered heading, an optional note and action, then its cards. */
-export function PlanBlock({ id, title, note, action, children }: { id: (typeof PLAN_PARTS)[number]["id"]; title: string; note?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode }) {
+/** The three screens of the Plan tab. */
+export const PLAN_PAGES = [
+  { label: "Idea, first step and milestones", parts: ["plan-idea", "plan-first", "plan-milestones"] },
+  { label: "Diagrams and key risks", parts: ["plan-diagrams", "plan-risks"] },
+  { label: "Business Model Canvas", parts: ["plan-bmc"] },
+] as const;
+
+/** One part of the Plan tab: a numbered heading, an optional note and action, then its cards. Parts
+ *  outside the tab (Worth showcasing, in the printed report) have no number. */
+export function PlanBlock({ id, title, note, action, children }: { id: string; title: string; note?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode }) {
   const n = PLAN_PARTS.findIndex((p) => p.id === id) + 1;
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className="dt-num mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-foam text-sm font-semibold text-navy">{n}</span>
+          {n > 0 && <span className="dt-num mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-foam text-sm font-semibold text-navy">{n}</span>}
           <div className="min-w-0">
             <h2 id={`${id}-title`} className="text-xl font-semibold text-foam">
               {title}
@@ -103,6 +113,7 @@ function ChosenIdea({ session, m }: { session: TankSession; m: ReportModel }) {
 }
 
 export default function PlanSummary({ session, m }: { session: TankSession; m: ReportModel }) {
+  const [page, setPage] = useState(0);
   const plan = launchPlan(session, m.idea);
   const first = [...plan.tasks].sort((a, b) => a.week - b.week || a.day - b.day)[0];
   const risks: { key: string; title: string; text: string }[] = [
@@ -114,27 +125,50 @@ export default function PlanSummary({ session, m }: { session: TankSession; m: R
     ...(!plan.print.ready ? [{ key: "print", title: "Print", text: "The 3D model has not passed the printability check yet. Run it on the Prototype stage before printing." }] : []),
   ];
 
-  return (
-    <div className="space-y-12">
-      <div className="flex flex-col gap-4 print:hidden lg:flex-row lg:items-start lg:justify-between">
-        <nav aria-label="Parts of the plan">
-          <ol className="flex flex-wrap gap-2">
-            {PLAN_PARTS.map((p, k) => (
-              <li key={p.id}>
-                <a href={`#${p.id}`} className="flex items-center gap-2 rounded-full border border-line py-1.5 pr-4 pl-1.5 text-sm font-medium text-mist-hi transition-colors duration-200 hover:border-foam hover:text-foam">
-                  <span className="dt-num grid size-6 place-items-center rounded-full bg-ocean text-xs">{k + 1}</span>
-                  {p.label}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-        <div className="shrink-0">
-          <p className="dt-label mb-2">Business Model Canvas</p>
-          <BmcExportButtons session={session} size="sm" />
-        </div>
-      </div>
+  const go = (k: number) => {
+    setPage(k);
+    document.getElementById("plan-pages")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  };
+  const last = PLAN_PAGES.length - 1;
+  const pager = (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6 print:hidden">
+      {page > 0 ? (
+        <Button variant="secondary" onClick={() => go(page - 1)}>
+          <ArrowLeft aria-hidden /> Back: {PLAN_PAGES[page - 1].label}
+        </Button>
+      ) : (
+        <span />
+      )}
+      {page < last && (
+        <Button variant="primary" onClick={() => go(page + 1)}>
+          Next: {PLAN_PAGES[page + 1].label} <ArrowRight aria-hidden />
+        </Button>
+      )}
+    </div>
+  );
 
+  return (
+    <div id="plan-pages" className="scroll-mt-28 space-y-12">
+      <nav aria-label="Screens of the plan" className="print:hidden">
+        <ol className="flex flex-wrap gap-2">
+          {PLAN_PAGES.map((pg, k) => (
+            <li key={pg.label}>
+              <button
+                type="button"
+                onClick={() => go(k)}
+                aria-current={page === k ? "step" : undefined}
+                className={`flex min-h-11 items-center gap-2 rounded-full border py-1.5 pr-4 pl-1.5 text-sm font-medium transition-colors duration-200 ${page === k ? "border-foam bg-foam text-navy" : "border-line text-mist-hi hover:border-foam hover:text-foam"}`}
+              >
+                <span className={`dt-num grid size-6 place-items-center rounded-full text-xs ${page === k ? "bg-navy text-foam" : "bg-ocean"}`}>{k + 1}</span>
+                {pg.label}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      {page === 0 && (
+        <>
       <PlanBlock id="plan-idea" title="Your idea">
         <ChosenIdea session={session} m={m} />
       </PlanBlock>
@@ -179,6 +213,27 @@ export default function PlanSummary({ session, m }: { session: TankSession; m: R
         </ol>
       </PlanBlock>
 
+        </>
+      )}
+
+      {page === 1 && (
+        <>
+      <div className="print:hidden">
+        <PlanBlock
+          id="plan-diagrams"
+          title="Diagrams"
+          note="The same plan drawn four ways. Switch between them with the tabs; select a box to read more."
+          action={
+            <Link href={diagramsPath(session.id)} className="dt-link inline-flex min-h-11 shrink-0 items-center gap-2 text-[15px]">
+              <Maximize2 className="size-4" aria-hidden />
+              Open full-page view
+            </Link>
+          }
+        >
+          <PlanBoard session={session} compact />
+        </PlanBlock>
+      </div>
+
       <PlanBlock id="plan-risks" title="Key risks" note="The Sharks' open questions, and where the plan is tight.">
         {risks.length ? (
           <ul className="grid gap-3 md:grid-cols-2">
@@ -201,21 +256,12 @@ export default function PlanSummary({ session, m }: { session: TankSession; m: R
         )}
       </PlanBlock>
 
-      <div className="print:hidden">
-        <PlanBlock
-          id="plan-diagrams"
-          title="Diagrams"
-          note="The same plan drawn four ways. Switch between them with the tabs; select a box to read more."
-          action={
-            <Link href={diagramsPath(session.id)} className="dt-link inline-flex min-h-11 shrink-0 items-center gap-2 text-[15px]">
-              <Maximize2 className="size-4" aria-hidden />
-              Open full-page view
-            </Link>
-          }
-        >
-          <PlanBoard session={session} compact />
-        </PlanBlock>
-      </div>
+        </>
+      )}
+
+      {page === 2 && <BmcCanvas session={session} />}
+
+      {pager}
     </div>
   );
 }

@@ -19,8 +19,7 @@ import { StageHeader, StageNext } from "@/components/tank/StageHeader";
 import SessionDownload from "./SessionDownload";
 import PlanSummary from "./PlanSummary";
 import ProjectPrint from "./ProjectPrint";
-import Showcase from "./Showcase";
-import BmcCanvas from "./BmcCanvas";
+import { BmcExportButtons } from "./BmcCanvas";
 import PracticalityMatrix from "../ideas/PracticalityMatrix";
 import ProductReferences from "../ideas/ProductReferences";
 import { PLAN_VIEWS } from "@/lib/tank/planViews";
@@ -507,10 +506,16 @@ export default function ReportScreen() {
     <div className="mx-auto max-w-[1200px] space-y-6 print:hidden">
       <StageHeader stage="report" title={m?.crowned ? "Save the plan" : "Choose your winner"} intro={m?.crowned ? "Your concept, launch plan and supporting evidence are ready to save." : "Choose the idea you want to develop before saving the final plan."}>
         {m?.crowned && (
-          <Button variant="primary" onClick={() => window.print()} className="print:hidden">
-            <Printer aria-hidden />
-            Save project report as PDF
-          </Button>
+          <div className="flex flex-col items-stretch gap-3 print:hidden sm:items-end">
+            <Button variant="primary" onClick={() => window.print()}>
+              <Printer aria-hidden />
+              Save project report as PDF
+            </Button>
+            <div className="flex flex-col gap-2 sm:items-end">
+              <p className="dt-label">Business Model Canvas</p>
+              <BmcExportButtons session={session} size="sm" />
+            </div>
+          </div>
         )}
       </StageHeader>
       {!m ? (
@@ -541,11 +546,7 @@ export default function ReportScreen() {
               </TabsTrigger>
             </TabsList>
             <TabsContent value="plan" forceMount className={TAB}>
-              <div className="space-y-12">
-                <PlanSummary session={session} m={m} />
-                <Showcase session={session} />
-                <BmcCanvas session={session} />
-              </div>
+              <PlanSummary session={session} m={m} />
             </TabsContent>
             <TabsContent value="report" forceMount className={`${TAB} max-w-[820px] space-y-8`}>
               <Concept m={m} challenge={session.brief?.challenge ?? null} />

@@ -58,7 +58,6 @@ export default function BmcCanvas({ session }: { session: TankSession }) {
       id="plan-bmc"
       title="Business Model Canvas"
       note={`${m.name}, filled in from the idea, the brief and its launch plan.`}
-      action={<BmcExportButtons session={session} />}
     >
       <div className="grid gap-2 lg:grid-cols-10">
         {PLACE.map(([id, place]) => {
