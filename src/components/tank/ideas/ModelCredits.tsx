@@ -13,7 +13,7 @@ const atLeast = (s: TankSession, minor: number) => {
   const [ma, mi] = (s.prompt_versions_used?.tank_area_ideas ?? "0.0").split(".").map(Number);
   return ma > 1 || (ma === 1 && mi >= minor);
 };
-const method = (s: TankSession) => (atLeast(s, 6) ? ", with the antialgorithm method and TRIZ" : atLeast(s, 5) ? ", with the antialgorithm method" : "");
+const method = (s: TankSession) => (atLeast(s, 7) ? ", with the antialgorithm method, TRIZ and the Ten Types of Innovation" : atLeast(s, 6) ? ", with the antialgorithm method and TRIZ" : atLeast(s, 5) ? ", with the antialgorithm method" : "");
 
 function Line({ mark, color, label, credits }: { mark: string; color?: string; label: React.ReactNode; credits: Credit[] }) {
   const real = credits.filter((c) => !SCRIPTED(c.model));

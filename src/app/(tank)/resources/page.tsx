@@ -14,6 +14,7 @@ export const metadata: Metadata = {
 const contents: [string, string, string][] = [
   ...STAGES.map((x, k): [string, string, string] => [`screen-${k + 1}`, `Screen ${k + 1} · ${x.title}`, x.verb]),
   ["resource-models", "Models & “training”", "Which model does which job"],
+  ["resource-methods", "Design methods", "The 101 Design Methods, linked to the engine"],
   ["resource-limits", "Limits", "Short answers for the hard questions"],
   ["resource-personas", "Personas & cases", "What grounds each Shark"],
   ["resource-products", "Products fed in", "The gadgets behind the ideas"],

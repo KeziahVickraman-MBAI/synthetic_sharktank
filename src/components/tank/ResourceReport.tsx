@@ -8,6 +8,7 @@ import { SHELF } from "../../../config/tank/shelf";
 import { REFERENCE_GROUPS, REFERENCE_PATTERN, REFERENCE_SOURCES } from "../../../config/tank/referenceProducts";
 import { LENS_FRAMEWORKS, ANCHOR_BANDS } from "../../../config/tank/frameworks";
 import { TEMPERATURE } from "../../../config/tank/openModels";
+import { DESIGN_METHODS, DESIGN_METHODS_SOURCE, DESIGN_MODES, INNOVATION_TYPES, METHOD_LINKS, type LinkStatus } from "../../../config/tank/design-methods";
 import { allPersonas } from "@/lib/tank/sharks";
 import { loadCaseBook } from "@/lib/tank/sharkCases";
 import { DESIGN_DIMENSIONS } from "@/lib/tank/designReview";
@@ -63,6 +64,13 @@ function Topic({ id, title, note, children }: { id: string; title: string; note:
   </section>;
 }
 
+/** How each link status of the design-methods graph is shown. */
+const STATUS: Record<LinkStatus, { label: string; color: string }> = {
+  engine: { label: "in the engine", color: "#2f6f5e" },
+  new: { label: "new", color: "#1557d6" },
+  needs_input: { label: "needs observations", color: "#8a5a00" },
+};
+
 const first = (t: string) => (t.split(/(?<=[.!?:])\s/)[0] ?? t).replace(/:$/, ".");
 
 /** The sample run as the Ideas screen shows it: practicality estimates, and a Claude chat run on the map. */
@@ -88,6 +96,7 @@ export const QUESTIONS: [string, number][] = [
   ["Is novelty measured against the real products you fed in?", 5],
   ["How do you push the ideas away from the average answer?", 4],
   ["Do you use SCAMPER or TRIZ?", 4],
+  ["Which of the 101 Design Methods does the engine use?", 13],
   ["Are your ideas really more novel than just asking ChatGPT or Claude?", 7],
   ["How is practicality scored?", 6],
   ["What do the four corners of the map mean?", 11],
@@ -184,6 +193,7 @@ export default function ResourceReport() {
       <More>
         <p><strong className="text-foam">How our ideas are pushed: the antialgorithm method.</strong> From version 1.5 of the ideas prompt, every idea on the board is written with the method of <Ref href="https://github.com/mankidev/antialgorithm">antialgorithm</Ref> (MIT licence, by mankidev), a skill that stops the safe, average pick a model reaches for first. Before each idea the model names the default answer and does not make it. The server rolls a seed for each idea (a verb, a constraint, a scale, a pressure, a setting and an everyday object, never repeated in a session) so the start point comes from outside the model’s own taste. Ideas in one batch must differ in kind, each choice needs a one-sentence reason from the brief, and swapping a cliché for its opposite does not count. Each idea names its main “move”; moves already used are listed so later rounds do not repeat them. The seeds and moves are in the run log.</p>
         <p><strong className="text-foam">TRIZ: new and buildable.</strong> From version 1.6, each idea also gets one of Altshuller’s 40 TRIZ inventive principles, never repeated in a session while the list allows. Moving far from the obvious answer tends to make an idea harder to build, so the model names the brief’s contradiction (better at one thing it needs makes it worse at another) and uses the principle to keep both sides, instead of trading the new part away. On the Ideas screen, “Make it buildable (TRIZ)” runs the same idea on a moonshot. SCAMPER is not used for generation: its moves (substitute, combine, adapt) mostly vary existing products, which is close to what a plain chat already gives.</p>
+        <p><strong className="text-foam">Ten Types of Innovation: different in kind.</strong> From version 1.7, each idea in an area is handed a different innovation type from the Ten Types framework (101 Design Methods, method 1.7): {INNOVATION_TYPES.map((t) => t.name.toLowerCase()).join(", ")}. The idea stays a physical AI device; the type says where its main new part lies, so the three ideas of an area differ in kind and not only in wording. The two internal types (structure, process) are left out because they do not apply to a product sold online. See Figure 13 for every design method the engine uses.</p>
         <p><strong className="text-foam">Two candidates, the more novel kept.</strong> In a live run every slot is asked twice at once, with a different seed and TRIZ principle; when all answers are back, each candidate is measured against the plain answers (same yardstick and distance as the novelty score, word-based if the embedding service does not answer within 6 seconds) and the one further out is kept, idea by idea. If a backup model wrote one candidate, the whole set further out is kept so every idea names its real model. The run log records both names and both distances. This doubles the idea calls of our engine, not the wait. Sample runs are scripted and keep one candidate.</p>
         <p><strong className="text-foam">What does not get it.</strong> The direct AI chat and the “what any AI suggests” answers are asked plainly, with their own unchanged prompts (a test checks this), so the map compares our method with a plain question.</p>
         <p><strong className="text-foam">The yardstick.</strong> Each industry’s obvious answer (one plainly asked idea, written by the models in turn) plus, in a live run, Claude’s 3–5 answers to the brief asked as a plain chat question. The chat answers set the centre and radius but are not plotted as points. It is the average of these answers in meaning, not “ideas the models agree on”.</p>
@@ -202,7 +212,7 @@ export default function ResourceReport() {
           ["Rarity", "Mean distance to the three nearest neighbours; rank 1 is the most distant."],
           ["Model agreement", "Smallest distance to an idea from another model; centre gaps between models’ centroids."],
         ]} />
-        <p><Ref href={source("src/lib/tank/novelty.ts")}>Novelty maths</Ref> · <Ref href={source("src/lib/tank/noveltyServer.ts")}>Yardstick and embedding</Ref> · <Ref href={source("src/lib/tank/practicality.ts")}>Practicality and chat comparison</Ref> · <Ref href={source("prompts/tank_practicality.v1.0.md")}>Practicality prompt</Ref> · <Ref href={source("src/lib/tank/ideaBoard.ts")}>Board plan</Ref> · <Ref href={source("prompts/tank_area_ideas.v1.6.md")}>Ideas prompt v1.6</Ref> · <Ref href={source("config/tank/antialgorithm.ts")}>Antialgorithm seeds</Ref> · <Ref href={source("config/tank/triz.ts")}>TRIZ principles</Ref> · <Ref href={source("vendor/antialgorithm/SKILL.md")}>The skill (vendored)</Ref></p>
+        <p><Ref href={source("src/lib/tank/novelty.ts")}>Novelty maths</Ref> · <Ref href={source("src/lib/tank/noveltyServer.ts")}>Yardstick and embedding</Ref> · <Ref href={source("src/lib/tank/practicality.ts")}>Practicality and chat comparison</Ref> · <Ref href={source("prompts/tank_practicality.v1.0.md")}>Practicality prompt</Ref> · <Ref href={source("src/lib/tank/ideaBoard.ts")}>Board plan</Ref> · <Ref href={source("prompts/tank_area_ideas.v1.7.md")}>Ideas prompt v1.7</Ref> · <Ref href={source("config/tank/antialgorithm.ts")}>Antialgorithm seeds</Ref> · <Ref href={source("config/tank/triz.ts")}>TRIZ principles</Ref> · <Ref href={source("vendor/antialgorithm/SKILL.md")}>The skill (vendored)</Ref></p>
       </More>
     </Screen>
 
@@ -265,7 +275,7 @@ export default function ResourceReport() {
     <Topic id="resource-models" title="Models and what “training” means" note="Which model does which job, and what we did instead of training.">
       <Figure n={12} title="Which model does which job">
         <ModelMatrix cols={["Claude", "GLM", "Kimi", "GPT", "bge-small"]} rows={[
-          { job: "Ideas on the board (antialgorithm + TRIZ)", marks: ["yes", "yes", "yes", null, null] },
+          { job: "Ideas on the board (antialgorithm, TRIZ, Ten Types)", marks: ["yes", "yes", "yes", null, null] },
           { job: "Obvious answer per industry", marks: ["in turn", "in turn", "in turn", null, null] },
           { job: "Plain chat answer (yardstick)", marks: ["yes", null, null, null, null] },
           { job: "Backup for a slow GLM/Kimi job", marks: ["yes", null, null, null, null] },
@@ -276,13 +286,36 @@ export default function ResourceReport() {
         ]} />
         <p className="mt-5 rounded-lg px-4 py-2.5 text-sm font-semibold text-white" style={{ background: C.ink }}>This app does not train or fine-tune any model. “Training” here means the four steps below.</p>
         <div className="mt-3 grid gap-3 md:grid-cols-4">
-          {[["1 · Pretraining", "Done by each provider. Not us."], ["2 · Prompting", "Versioned prompts: brief, task, schema, pushes, the antialgorithm method and TRIZ for our ideas."], ["3 · Reference retrieval", "Shark cases and reference products added at run time. No weights change."], ["4 · Evaluation", "Replies checked; distances, totals and geometry computed in code."]].map(([t, d]) => <div key={t} className="rounded-lg p-3" style={{ background: C.soft }}><p className="font-semibold" style={{ color: C.ink }}>{t}</p><p className="text-sm" style={{ color: C.mute }}>{d}</p></div>)}
+          {[["1 · Pretraining", "Done by each provider. Not us."], ["2 · Prompting", "Versioned prompts: brief, task, schema, pushes, the antialgorithm method, TRIZ and the Ten Types for our ideas."], ["3 · Reference retrieval", "Shark cases and reference products added at run time. No weights change."], ["4 · Evaluation", "Replies checked; distances, totals and geometry computed in code."]].map(([t, d]) => <div key={t} className="rounded-lg p-3" style={{ background: C.soft }}><p className="font-semibold" style={{ color: C.ink }}>{t}</p><p className="text-sm" style={{ color: C.mute }}>{d}</p></div>)}
         </div>
       </Figure>
       <More>
         <p>Model ids are set by deployment configuration; the served model in the run log is authoritative. GLM and Kimi use temperature {TEMPERATURE.ideas} for ideas and {TEMPERATURE.sharks} for the Sharks; Claude keeps its default. On-screen jobs ask for quick answers (Claude at low effort; GLM and Kimi without their thinking pass). Sample mode uses scripted ideas, chat answers, estimates and verdicts. For an audit keep the session export and run log: model served, prompt versions, timestamps, embedding engine and any sample fallback. Repeating a live run can give different results. On the Ideas map, “Who made these ideas” lists the models that actually answered for our ideas, the obvious answers and the direct chat, read from what each idea recorded (so a Claude backup is shown as Claude).</p>
         <p>The antialgorithm method changes no weights either: it is prompting (the method in the ideas prompt) plus code (the seeds rolled by the server and the moves kept in the run log). Only the ideas prompt uses it.</p>
         <p><Ref href={source("src/lib/tank/llm.ts")}>Model routing</Ref> · <Ref href={source("config/tank/openModels.ts")}>Open-model settings</Ref> · <Ref href={`${REPO}/tree/main/prompts`}>All versioned prompts</Ref></p>
+      </More>
+    </Topic>
+
+    {/* ---------- Design methods ---------- */}
+    <Topic id="resource-methods" title="Design methods behind the engine" note={`The ${DESIGN_METHODS.length} methods of ${DESIGN_METHODS_SOURCE.author}’s “101 Design Methods”, linked to the part of the app that does each job.`}>
+      <Figure n={13} title="The design-methods knowledge graph" caption={<>Each link names the closest method in the book for a feature of this app; it does not claim the feature follows the book step by step. Method names and numbers are from the book’s table of contents; the descriptions are ours. <Ref href={DESIGN_METHODS_SOURCE.url}>{DESIGN_METHODS_SOURCE.title}</Ref> ({DESIGN_METHODS_SOURCE.publisher}, {DESIGN_METHODS_SOURCE.year}).</>}>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {DESIGN_MODES.map((mode) => {
+            const methods = DESIGN_METHODS.filter((x) => x.id.startsWith(`${mode.n}.`));
+            const linked = methods.filter((x) => METHOD_LINKS.some((l) => l.method === x.id));
+            return <div key={mode.n} className="rounded-lg p-3" style={{ background: C.soft }}>
+              <p className="font-semibold" style={{ color: C.ink }}>{mode.n} · {mode.name}</p>
+              <p className="text-xs" style={{ color: C.mute }}>{linked.length} of {methods.length} methods linked</p>
+              <ul className="mt-2 space-y-1 text-sm">{linked.map((x) => { const l = METHOD_LINKS.find((y) => y.method === x.id)!; return <li key={x.id}><span className="mr-1.5 rounded px-1 text-[11px] font-semibold text-white" style={{ background: STATUS[l.status].color }}>{STATUS[l.status].label}</span><span style={{ color: C.ink }}>{x.id} {x.name}</span><span className="block text-xs" style={{ color: C.mute }}>{l.feature}</span></li>; })}</ul>
+            </div>;
+          })}
+        </div>
+      </Figure>
+      <More title="Every link, and the methods not used">
+        <Table headings={["Method", "Status", "Where in the app", "How it does the job"]} rows={METHOD_LINKS.map((l) => [`${l.method} ${DESIGN_METHODS.find((x) => x.id === l.method)!.name}`, STATUS[l.status].label, <span key={l.method}>{l.feature}<span className="block text-xs text-mist">{l.where}</span></span>, l.how])} />
+        <p><strong className="text-foam">Waiting for real observations.</strong> POEMS and Five Human Factors would frame the team’s own observations of busy parents; Observations to Insights, Design Principles Generation and Principles to Opportunities would then turn them into principles the ideas prompt starts from. They are not used until real observations are added: the app does not invent research.</p>
+        <p><strong className="text-foam">Not used</strong> ({DESIGN_METHODS.filter((x) => !METHOD_LINKS.some((l) => l.method === x.id)).length}): {DESIGN_METHODS.filter((x) => !METHOD_LINKS.some((l) => l.method === x.id)).map((x) => `${x.id} ${x.name}`).join(" · ")}. Most are research, workshop or organisation methods a team does in person, outside an app.</p>
+        <p><Ref href={source("config/tank/design-methods.ts")}>The graph as data</Ref> · <Ref href={source("prompts/tank_area_ideas.v1.7.md")}>Ideas prompt v1.7</Ref></p>
       </More>
     </Topic>
 
@@ -325,7 +358,7 @@ export default function ResourceReport() {
     {/* ---------- Products ---------- */}
     <Topic id="resource-products" title="Products fed to the idea generator" note={`${REFERENCE_GROUPS.reduce((n, g) => n + g.products.length, 0)} real AI gadgets set the quality bar for every idea. They are not the novelty yardstick (Figure 5).`}>
       <div className="grid gap-3 md:grid-cols-3">
-        {[["Quality bar", "Ten products open the ideas prompt as the standard to meet, not answers to copy."], ["Fixed form and signal", "Code hands each idea a familiar form and a main sensing signal."], ["13-point product test", "One job, familiar form, AI is the point, named signal, real rival, price, buyer, not a curiosity, unlike the plain chat, uses the given form and signal, not the default, a new move, resolves its contradiction (TRIZ)."]].map(([t, d]) => <div key={t} className="rounded-lg p-4" style={{ background: C.soft }}><p className="font-semibold" style={{ color: C.ink }}>{t}</p><p className="text-sm" style={{ color: C.mute }}>{d}</p></div>)}
+        {[["Quality bar", "Ten products open the ideas prompt as the standard to meet, not answers to copy."], ["Fixed form and signal", "Code hands each idea a familiar form and a main sensing signal."], ["14-point product test", "One job, familiar form, AI is the point, named signal, real rival, price, buyer, not a curiosity, unlike the plain chat, uses the given form and signal, not the default, a new move, resolves its contradiction (TRIZ), new where its innovation type says."]].map(([t, d]) => <div key={t} className="rounded-lg p-4" style={{ background: C.soft }}><p className="font-semibold" style={{ color: C.ink }}>{t}</p><p className="text-sm" style={{ color: C.mute }}>{d}</p></div>)}
       </div>
       <More title="Sources and the full product list">
         <Table headings={["Source", "Type", "What was taken"]} rows={REFERENCE_SOURCES.map((x) => [
@@ -335,7 +368,7 @@ export default function ResourceReport() {
         <ol className="list-decimal space-y-1 pl-6">{REFERENCE_PATTERN.map((p) => <li key={p}>{p}</li>)}</ol>
         {REFERENCE_GROUPS.map((g) => <div key={g.title} className="space-y-2"><h3 className="font-semibold text-foam">{g.title} ({g.products.length})</h3>
           <Table headings={["Product", "Form", "Job", "Twist"]} rows={g.products.map((p) => [<span key={p.name}><span className="text-foam">{p.name}</span>{p.in_prompt && <span className="ml-2 rounded border border-line px-1.5 py-0.5 text-xs text-mist">in prompt</span>}</span>, p.form || "—", p.job || "—", p.twist || "—"])} /></div>)}
-        <p><Ref href={source("docs/reference-products.md")}>Team notes</Ref> · <Ref href={source("prompts/tank_area_ideas.v1.6.md")}>The ideas prompt</Ref> · <Ref href={source("vendor/antialgorithm/README.md")}>The antialgorithm method (MIT)</Ref> · <Ref href={source("config/tank/product-axes.ts")}>Forms and signals</Ref></p>
+        <p><Ref href={source("docs/reference-products.md")}>Team notes</Ref> · <Ref href={source("prompts/tank_area_ideas.v1.7.md")}>The ideas prompt</Ref> · <Ref href={source("vendor/antialgorithm/README.md")}>The antialgorithm method (MIT)</Ref> · <Ref href={source("config/tank/product-axes.ts")}>Forms and signals</Ref></p>
       </More>
     </Topic>
 

@@ -230,6 +230,7 @@ async function runPlans(s: TankSession, plans: IndustryPlan[], lanes: readonly P
       signals: slot.signals.map((x) => x.name),
       seeds: replies.map((_, k) => slotOf(k).seeds[k]).filter(Boolean).map(antiSeedText),
       triz: replies.map((_, k) => slotOf(k).triz[k]).filter(Boolean).map(trizLabel),
+      innovation: (slot.innovation ?? []).map((t) => t.name),
       ...(picks ? { picks } : {}),
       replies,
     };
