@@ -181,7 +181,7 @@ export default function ResourceReport() {
       <Figure n={6} title="Practicality: an AI estimate, replaced by the Sharks’ score">
         <PracticalityScale example={practicalExample} />
       </Figure>
-      <Figure n={7} title="The Ideas map, with a direct Claude chat on it (sample run)" caption={<>Blue: our ideas. Grey: the obvious answers. Purple diamonds: what Claude said when asked the brief directly. Pulsing and named: kept ideas. On the live screen you can point at any dot to keep or open it, and “See where this places on the map” highlights a chat run.</>}>
+      <Figure n={7} title="The Ideas map, with a direct Claude chat on it (sample run)" caption={<>Two groups only. Blue dots: our engine. Purple diamonds: plain AI asked directly (the obvious answers per industry and the direct Claude chat). Ringed and named: kept ideas. On the live screen you can point at any dot to keep or open it, and “See where this places on the map” highlights a chat run.</>}>
         {vs.ideas !== null && vs.chat !== null && <div className="mb-5"><GapBars ideas={vs.ideas} chat={vs.chat} chatLabel="Claude chat" /></div>}
         <PracticalityMatrix session={s} highlightRun="sample-chat" />
       </Figure>

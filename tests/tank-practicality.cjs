@@ -22,7 +22,7 @@ test('matrix renders without any product data and includes accessible positions'
  assert.match(html,/role="img"/); assert.match(html,/<ul/);assert.match(html,/All ideas and positions/);
  for(const label of ['Build this','Safe bet','Skip','Moonshot: worth showcasing'])assert.ok(html.includes(label));
  for(const idea of s.ideas)assert.ok(html.includes(idea.name));
- assert.match(html,/#737982/);
+ assert.match(html,/data-kind="plain"/); assert.doesNotMatch(html,/#737982/); // plain AI answers are purple diamonds, not grey
 });
 test('Shark position averages viability and feasibility and records vertical movement',()=>{
  const s=sample();const row=matrixRows(s).find(r=>r.shark!==null);const rank=s.panel.ranking.find(r=>r.idea_id===row.idea.id);

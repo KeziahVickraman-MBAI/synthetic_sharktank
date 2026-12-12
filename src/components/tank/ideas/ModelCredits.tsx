@@ -4,6 +4,8 @@
 import { askModelLabel, providerInfo, type TankSession } from "@/lib/tank/types";
 import { ASK_COLOR } from "./AskPanel";
 
+const IDEA_COLOR = "#2458d9";
+
 type Credit = { who: string; model: string };
 
 const uniq = (xs: Credit[]) => xs.filter((x, k) => xs.findIndex((y) => y.who === x.who && y.model === x.model) === k);
@@ -39,15 +41,16 @@ function Line({ mark, color, label, credits }: { mark: string; color?: string; l
 export default function ModelCredits({ session }: { session: TankSession }) {
   const made = session.ideas.filter((i) => i.op === "generate");
   const engine = uniq(made.filter((i) => i.set === "platform").map((i) => ({ who: providerInfo(i.provider).label, model: i.model })));
-  const obvious = uniq(made.filter((i) => i.set === "baseline").map((i) => ({ who: providerInfo(i.provider).label, model: i.model })));
-  const chat = uniq((session.ask ?? []).map((r) => ({ who: askModelLabel(r.model), model: r.served_model })));
+  const plain = uniq([
+    ...made.filter((i) => i.set === "baseline").map((i) => ({ who: providerInfo(i.provider).label, model: i.model })),
+    ...(session.ask ?? []).map((r) => ({ who: askModelLabel(r.model), model: r.served_model })),
+  ]);
   return (
-    <details className="rounded-lg border border-line px-3 text-xs text-mist-hi" open>
+    <details className="rounded-lg border border-line px-3 text-xs text-mist-hi">
       <summary className="min-h-9 cursor-pointer py-2 font-medium text-foam">Who made these ideas</summary>
       <ul className="space-y-1.5 pb-3">
-        <Line mark="●" label={<>Your ideas (this engine{method(session)}{session.mode === "live" && atLeast(session, 6) ? "; the more novel of two candidates kept" : ""})</>} credits={engine} />
-        <Line mark="●" label="What any AI suggests (asked plainly)" credits={obvious} />
-        <Line mark="◆" color={ASK_COLOR} label="Direct AI chat (asked plainly)" credits={chat} />
+        <Line mark="●" color={IDEA_COLOR} label={<>Our engine{method(session)}{session.mode === "live" && atLeast(session, 6) ? "; the more novel of two candidates kept" : ""}</>} credits={engine} />
+        <Line mark="◆" color={ASK_COLOR} label="Plain AI, asked directly (no method)" credits={plain} />
       </ul>
     </details>
   );

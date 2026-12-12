@@ -1,6 +1,7 @@
 "use client";
-// Novelty × practicality, with the direct AI chat answers (Claude or GPT, from "Compare with AI chat")
-// on the same chart as purple diamonds, so the gap between your ideas and a plain chat is visible.
+// Novelty × practicality: our engine (blue dots) against plain AI (purple diamonds). "Plain AI" is every
+// answer a model gave when simply asked: the obvious answers per industry and the direct chat answers
+// from "Compare with AI chat". Two groups only, so the comparison reads at a glance.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { chatPoints, chatVersusIdeas, matrixRows } from "@/lib/tank/practicality";
 import { askModelLabel, shortlist, type Idea, type TankSession } from "@/lib/tank/types";
@@ -26,22 +27,22 @@ function ChatSummary({ session }: { session: TankSession }) {
   const gap = v.ideas - v.chat;
   const verdict =
     gap >= 10
-      ? `On average, your ideas sit ${gap} points further from the obvious answer than a direct AI chat’s answers.`
+      ? `On average, our engine’s ideas sit ${gap} points further from the obvious answer than plain AI chat.`
       : gap > -10
-        ? "Your ideas sit about as far from the obvious answer as a direct AI chat’s answers. Shuffle or augment to push them further."
-        : `A direct AI chat’s answers sit ${-gap} points further out than your ideas here. Shuffle or augment to push them further.`;
+        ? "Our engine’s ideas sit about as far from the obvious answer as plain AI chat. Shuffle or augment to push them further."
+        : `Plain AI chat sits ${-gap} points further out than our engine here. Shuffle or augment to push them further.`;
   return (
     <div className="space-y-2 rounded-lg border border-line p-3" aria-label="Novelty against a direct AI chat">
       <dl className="flex flex-wrap gap-x-8 gap-y-2">
         <div>
-          <dt className="text-xs text-mist">Your ideas, mean novelty</dt>
+          <dt className="text-xs text-mist">Our engine, mean novelty</dt>
           <dd className="dt-num text-2xl font-semibold" style={{ color: IDEA_COLOR }}>
             {v.ideas} <span className="text-xs font-normal text-mist">({v.n_ideas} ideas)</span>
           </dd>
         </div>
         {v.by_model.map((m) => (
           <div key={m.model}>
-            <dt className="text-xs text-mist">{askModelLabel(m.model)} chat{m.served && <span className="dt-num"> ({m.served})</span>}, mean novelty</dt>
+            <dt className="text-xs text-mist">Plain AI: {askModelLabel(m.model)} chat{m.served && <span className="dt-num"> ({m.served})</span>}, mean novelty</dt>
             <dd className="dt-num text-2xl font-semibold" style={{ color: ASK_COLOR }}>
               {m.mean} <span className="text-xs font-normal text-mist">({m.n} answers)</span>
             </dd>
@@ -112,6 +113,8 @@ export default function PracticalityMatrix({ session, onSelect, onKeep, isKeepin
 
   const placedIdeas = rows.filter(r => r.novelty !== null && r.practicality !== null);
   const placedChat = chat.filter(c => c.practicality !== null);
+  const plainRows = placedIdeas.filter(r => r.idea.set === "baseline");
+  const engineRows = placedIdeas.filter(r => r.idea.set !== "baseline");
   const keptRows = placedIdeas.filter(r => r.idea.shortlisted && r.idea.set !== "baseline");
   const litChat = placedChat.filter(lit);
   const labels = placeLabels([
@@ -126,15 +129,15 @@ export default function PracticalityMatrix({ session, onSelect, onKeep, isKeepin
   const below = !!at && at.cy < 170;
 
   return <section aria-labelledby={`${marker}-title`} className="space-y-4 rounded-xl border border-line bg-navy p-4 sm:p-6 print:break-inside-avoid">
-    <header><h2 id={`${marker}-title`} className="text-xl font-semibold">Novelty × practicality</h2><p className="mt-1 text-sm text-mist">Across: further from “What any AI suggests”. Up: easier to deliver within your brief. All ideas stay visible here.{interactive && " Point at a dot to see the idea; click it to keep it or open it."}</p></header>
+    <header><h2 id={`${marker}-title`} className="text-xl font-semibold">Novelty × practicality</h2><p className="mt-1 text-sm text-mist">Our engine against plain AI. Across: further from the obvious answer. Up: easier to deliver within your brief.{interactive && " Point at a dot to see the idea; click it to keep it or open it."}</p></header>
     <ChatSummary session={session} />
-    <p className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-mist"><span>● Blue: your ideas</span><span className="font-semibold" style={{ color: IDEA_COLOR }}>◉ Pulsing and named: ideas you kept</span><span>● Grey: What any AI suggests</span><span style={{ color: ASK_COLOR }}>◆ Purple: direct AI chat (Claude or GPT)</span><span>○ AI estimate → ● Shark score</span></p>
+    <p className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm"><span className="font-semibold" style={{ color: IDEA_COLOR }}>● Our engine</span><span className="font-semibold" style={{ color: ASK_COLOR }}>◆ Plain AI, asked directly</span><span className="text-xs text-mist">Ringed and named: ideas you kept{litChat.length > 0 ? " and the chat answer you picked out" : ""}</span>{placedIdeas.some(r => r.shark !== null) && <span className="text-xs text-mist">○ AI estimate → ● Shark score</span>}</p>
     <ModelCredits session={session} />
     {waiting.length > 0 && <p role="status" className="text-sm" style={{ color: ASK_COLOR }}>Placing {waiting.length} direct AI chat answer{waiting.length === 1 ? "" : "s"} on the chart: the practicality estimate takes a few seconds.</p>}
     <p className="workspace-chart-hint text-xs text-mist sm:hidden">Swipe the chart to see both sides, or read the positions below.</p>
     <div className="overflow-x-auto print:overflow-visible"><div className="relative min-w-[600px] print:min-w-0">
     <svg viewBox={`0 0 ${W} ${H}`} role={interactive ? "group" : "img"} aria-labelledby={`${marker}-title ${marker}-desc`} className="w-full" onPointerDown={(e) => { if (e.target === e.currentTarget) setHover(null); }}>
-      <desc id={`${marker}-desc`}>Novelty and practicality from 0 to 100. Boundaries at 50 are navigation guides, not validated pass marks. An arrow shows the change from the AI estimate to the Shark score. Purple diamonds are answers from a direct AI chat. Every value is also listed below.</desc>
+      <desc id={`${marker}-desc`}>Novelty and practicality from 0 to 100. Boundaries at 50 are navigation guides, not validated pass marks. An arrow shows the change from the AI estimate to the Shark score. Blue dots are our engine’s ideas; purple diamonds are plain AI answers. Every value is also listed below.</desc>
       <defs><marker id={`${marker}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill={IDEA_COLOR} /></marker></defs>
       <g onPointerDown={() => setHover(null)}>
         <rect x="64" y="60" width="300" height="165" fill="#eef3fa" /><rect x="364" y="60" width="300" height="165" fill="#e9f4ed" />
@@ -146,10 +149,11 @@ export default function PracticalityMatrix({ session, onSelect, onKeep, isKeepin
       <text x="364" y="443" textAnchor="middle" fontSize="12" fill="#384052">Novelty →</text><text transform="translate(18 225) rotate(-90)" textAnchor="middle" fontSize="12" fill="#384052">Practicality →</text>
       {/* The chat answers first, so your ideas are drawn on top where they overlap. */}
       <g pointerEvents="none">
+      {plainRows.map(r => <path key={r.idea.id} data-kind="plain" d={diamond(x(r.novelty!), y(r.practicality!), hover?.id === r.idea.id ? 8 : 6)} fill={ASK_COLOR} stroke="white" strokeWidth="2"><title>{`Plain AI: ${r.idea.name}: novelty ${r.novelty}, practicality ${r.practicality} (${r.label})`}</title></path>)}
       {placedChat.filter(c => !lit(c)).map(c => <path key={c.key} d={diamond(x(c.novelty), y(c.practicality!))} fill={ASK_COLOR} stroke="white" strokeWidth="2"><title>{`${askModelLabel(c.model)} chat: ${c.name}: novelty ${c.novelty}, practicality ${c.practicality} (AI estimate)`}</title></path>)}
-      {placedIdeas.map(r => <g key={r.idea.id}>
+      {engineRows.map(r => <g key={r.idea.id}>
         {r.shark !== null && r.estimate && <><line x1={x(r.novelty!)} y1={y(r.estimate.score)} x2={x(r.novelty!)} y2={y(r.shark)} stroke={IDEA_COLOR} strokeWidth="2" markerEnd={r.shark !== r.estimate.score ? `url(#${marker}-arrow)` : undefined} /><circle cx={x(r.novelty!)} cy={y(r.estimate.score)} r="6" fill="white" stroke={IDEA_COLOR} strokeWidth="2" /></>}
-        <circle cx={x(r.novelty!)} cy={y(r.practicality!)} r={hover?.id === r.idea.id ? 8 : 6} fill={r.idea.set === "baseline" ? "#737982" : IDEA_COLOR} stroke="white" strokeWidth="2"><title>{`${r.idea.name}: novelty ${r.novelty}, practicality ${r.practicality} (${r.label}); ${r.box}`}</title></circle>
+        <circle cx={x(r.novelty!)} cy={y(r.practicality!)} r={hover?.id === r.idea.id ? 8 : 6} fill={IDEA_COLOR} stroke="white" strokeWidth="2"><title>{`${r.idea.name}: novelty ${r.novelty}, practicality ${r.practicality} (${r.label}); ${r.box}`}</title></circle>
       </g>)}
       {/* The ideas you kept: the same pick-out as a chat run (larger, pulsing, named), drawn on top. */}
       {keptRows.map(r => {
@@ -172,7 +176,7 @@ export default function PracticalityMatrix({ session, onSelect, onKeep, isKeepin
       {/* Hit areas, on top of everything: a 14-unit circle per point, reachable by keyboard too. */}
       {interactive && <g>
         {placedChat.map(c => <circle key={`hit-${c.key}`} data-hit="chat" cx={x(c.novelty)} cy={y(c.practicality!)} r="14" fill="transparent" className="cursor-pointer outline-none focus-visible:stroke-violet-600 focus-visible:[stroke-width:2]" tabIndex={0} role="button" aria-label={`${askModelLabel(c.model)} chat answer: ${c.name}. Novelty ${c.novelty}, practicality ${c.practicality}.`} onPointerEnter={() => show(`chat:${c.key}`)} onPointerLeave={leave} onFocus={() => show(`chat:${c.key}`)} onBlur={leave} onClick={() => pin(`chat:${c.key}`)} onKeyDown={onKey(`chat:${c.key}`)} />)}
-        {placedIdeas.map(r => <circle key={`hit-${r.idea.id}`} data-hit="idea" cx={x(r.novelty!)} cy={y(r.practicality!)} r="14" fill="transparent" className="cursor-pointer outline-none focus-visible:stroke-[#2458d9] focus-visible:[stroke-width:2]" tabIndex={0} role="button" aria-label={`${r.idea.set === "baseline" ? "What any AI suggests" : r.idea.shortlisted ? "Kept idea" : "Your idea"}: ${r.idea.name}. Novelty ${r.novelty}, practicality ${r.practicality}. ${r.box ?? ""}`} onPointerEnter={() => show(r.idea.id)} onPointerLeave={leave} onFocus={() => show(r.idea.id)} onBlur={leave} onClick={() => pin(r.idea.id)} onKeyDown={onKey(r.idea.id)} />)}
+        {placedIdeas.map(r => <circle key={`hit-${r.idea.id}`} data-hit="idea" cx={x(r.novelty!)} cy={y(r.practicality!)} r="14" fill="transparent" className="cursor-pointer outline-none focus-visible:stroke-[#2458d9] focus-visible:[stroke-width:2]" tabIndex={0} role="button" aria-label={`${r.idea.set === "baseline" ? "Plain AI answer" : r.idea.shortlisted ? "Kept idea" : "Your idea"}: ${r.idea.name}. Novelty ${r.novelty}, practicality ${r.practicality}. ${r.box ?? ""}`} onPointerEnter={() => show(r.idea.id)} onPointerLeave={leave} onFocus={() => show(r.idea.id)} onBlur={leave} onClick={() => pin(r.idea.id)} onKeyDown={onKey(r.idea.id)} />)}
       </g>}
     </svg>
     {at && (activeRow || activeChat) && <div
@@ -184,7 +188,7 @@ export default function PracticalityMatrix({ session, onSelect, onKeep, isKeepin
       onPointerLeave={leave}
     >
       {activeRow ? <>
-        <p className="text-xs" style={{ color: activeRow.idea.set === "baseline" ? "#737982" : IDEA_COLOR }}>{activeRow.idea.set === "baseline" ? "What any AI suggests" : activeRow.idea.shortlisted ? "★ Kept idea" : "Your idea"}</p>
+        <p className="text-xs" style={{ color: activeRow.idea.set === "baseline" ? ASK_COLOR : IDEA_COLOR }}>{activeRow.idea.set === "baseline" ? "◆ Plain AI answer" : activeRow.idea.shortlisted ? "★ Kept idea" : "Your idea"}</p>
         <p className="font-semibold text-foam">{activeRow.idea.name}</p>
         <p className="mt-1 line-clamp-3 text-xs text-mist-hi">{activeRow.idea.pitch}</p>
         <p className="mt-2 text-xs text-mist">Novelty <span className="dt-num text-foam">{activeRow.novelty}</span> · {activeRow.label} <span className="dt-num text-foam">{activeRow.practicality}</span>{activeRow.box ? ` · ${activeRow.box}` : ""}</p>
@@ -200,7 +204,7 @@ export default function PracticalityMatrix({ session, onSelect, onKeep, isKeepin
           {onSelect && <button type="button" onClick={() => { onSelect(activeRow.idea); setHover(null); }} className="inline-flex min-h-10 items-center rounded-md border border-line-strong px-3 text-sm text-foam hover:bg-ocean">Open details</button>}
         </div>}
       </> : <>
-        <p className="text-xs" style={{ color: ASK_COLOR }}>◆ {askModelLabel(activeChat!.model)} chat answer</p>
+        <p className="text-xs" style={{ color: ASK_COLOR }}>◆ Plain AI: {askModelLabel(activeChat!.model)} chat answer</p>
         <p className="font-semibold text-foam">{activeChat!.name}</p>
         <p className="mt-2 text-xs text-mist">Novelty <span className="dt-num text-foam">{activeChat!.novelty}</span> · AI estimate <span className="dt-num text-foam">{activeChat!.practicality}</span></p>
         {activeChat!.reason && <p className="mt-1 text-xs text-mist">{activeChat!.reason}</p>}
@@ -208,7 +212,7 @@ export default function PracticalityMatrix({ session, onSelect, onKeep, isKeepin
       {hover?.pinned && <button type="button" onClick={() => setHover(null)} className="absolute right-1.5 top-1 min-h-8 min-w-8 text-mist hover:text-foam" aria-label="Close">×</button>}
     </div>}
     </div></div>
-    <p className="text-xs text-mist">AI estimates consider budget, size and build limits; your ideas and the chat answers are scored by the same model in the same batch. Shark score = average viability and feasibility × 10. The 50-point boundaries are guides, not proof an idea should be built or discarded.{session.mode === "demo" && " Sample mode: estimates, chat answers and Shark verdicts are scripted."}</p>
+    <p className="text-xs text-mist">AI estimates consider budget, size and build limits; our engine’s ideas and plain AI’s answers are scored by the same model in the same batch. Shark score = average viability and feasibility × 10. The 50-point boundaries are guides, not proof an idea should be built or discarded.{session.mode === "demo" && " Sample mode: estimates, chat answers and Shark verdicts are scripted."}</p>
     <details className="group rounded-lg border border-line px-4">
     <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm [&::-webkit-details-marker]:hidden">
       <span><span className="font-semibold text-foam">Detailed report</span> <span className="text-mist">· every idea&apos;s novelty, AI estimate and reasoning ({rows.length} ideas{chat.length ? `, ${chat.length} chat answers` : ""})</span></span>
@@ -218,7 +222,7 @@ export default function PracticalityMatrix({ session, onSelect, onKeep, isKeepin
     <h3 className="text-sm font-semibold">All ideas and positions</h3>
     <ul className="workspace-stack grid gap-x-6 text-sm sm:grid-cols-2">{rows.map(r => <li key={r.idea.id} className="border-t border-line py-2">
       {onSelect ? <button className="min-h-11 text-left font-semibold text-cyan underline underline-offset-4" onClick={() => onSelect(r.idea)}>{r.idea.name}</button> : <strong>{r.idea.name}</strong>}
-      <p className="text-mist-hi">{r.idea.set === "baseline" ? "What any AI suggests · " : ""}Novelty {r.novelty ?? "pending"} · {r.label}: {r.practicality === null ? "pending" : `${r.practicality}/100`}{r.box ? ` · ${r.box}` : ""}</p>
+      <p className="text-mist-hi">{r.idea.set === "baseline" ? "Plain AI · " : ""}Novelty {r.novelty ?? "pending"} · {r.label}: {r.practicality === null ? "pending" : `${r.practicality}/100`}{r.box ? ` · ${r.box}` : ""}</p>
       {r.shark !== null && r.estimate && <p className="text-mist">AI estimate {r.estimate.score} → Shark score {r.shark} ({r.shark - r.estimate.score >= 0 ? "+" : ""}{r.shark - r.estimate.score} points).</p>}
       {r.estimate && <p className="mt-1 text-xs text-mist">{r.estimate.reason}</p>}
       {!r.estimate && <p className="text-xs text-mist">AI estimate not available yet. This idea remains eligible for your shortlist.</p>}
