@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { useTank } from "../TankProvider";
+import ChatTyping from "../wait/ChatTyping";
 
 export const ASK_COLOR = "#7c3aed";
 
@@ -155,6 +156,7 @@ export default function AskPanel({
           {asking ? `Asking ${askModelLabel(model)}…` : "Ask and compare"}
         </Button>
       </div>
+      {asking && <ChatTyping model={askModelLabel(model)} />}
       {demo && (
         <p className="border-t border-blue-200/70 pt-3 text-xs leading-5 text-mist">
           Sample mode: all models return the same scripted answers.
