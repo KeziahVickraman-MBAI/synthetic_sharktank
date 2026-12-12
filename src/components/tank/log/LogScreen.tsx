@@ -12,6 +12,7 @@ import { Badge, ModelChip } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { Sonar } from "@/components/ui/sonar";
+import SessionDownload from "@/components/tank/report/SessionDownload";
 
 const SELECT = "min-h-11 rounded-lg border border-line-strong bg-navy px-3 text-[15px] text-foam";
 const isLane = (v: string | undefined): v is ProviderId => (PROVIDER_IDS as string[]).includes(v ?? "");
@@ -141,10 +142,10 @@ export default function LogScreen() {
             Refresh
           </Button>
           <Button asChild>
-            <a href={`/api/tank/export?id=${encodeURIComponent(session.id)}&kind=calls`} download>
+            <SessionDownload session={session} endpoint="export" params={{ kind: "calls" }} filename="calls.json">
               <Download aria-hidden />
               Calls as JSON
-            </a>
+            </SessionDownload>
           </Button>
         </div>
       </div>

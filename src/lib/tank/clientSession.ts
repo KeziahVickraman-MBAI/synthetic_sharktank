@@ -78,3 +78,44 @@ export async function tankApi<T = unknown>(url: string, method = "GET", body?: u
   queues.set(id, next);
   return next as Promise<T>;
 }
+
+/** A file built from a session on the server (a plan diagram, an export), and the name the server gave it. */
+export interface TankFile {
+  blob: Blob;
+  filename: string | null;
+}
+
+/**
+ * POST for a file rather than JSON (/api/tank/plan, /api/tank/export). Always carries this
+ * browser's newest copy of the session, so the file can be built by any server instance, including
+ * one that has never seen the session. `fallback` is the session to send when this browser has
+ * not stored one yet (the screen's own copy).
+ */
+export async function tankFile(url: string, body: { id: string } & Record<string, unknown>, fallback?: TankSession | null): Promise<TankFile> {
+  const copy = recall(body.id) ?? fallback ?? null;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(copy ? { ...body, _session: copy } : body),
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const j = (await res.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(j?.error || `The file could not be made (${res.status}).`);
+  }
+  const disposition = res.headers.get("content-disposition") ?? "";
+  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? null;
+  return { blob: await res.blob(), filename };
+}
+
+/** Save a blob as a download with the given name. */
+export function saveFile(file: TankFile, fallbackName: string) {
+  const url = URL.createObjectURL(file.blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = file.filename ?? fallbackName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}

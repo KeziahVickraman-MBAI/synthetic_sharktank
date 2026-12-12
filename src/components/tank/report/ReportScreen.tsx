@@ -16,7 +16,7 @@ import { LENSES, LENS_MAX, TOTAL_MAX, ideaById, type SetStats, type TankSession 
 import IdeaThumb from "@/components/tank/IdeaThumb";
 import { SharkBadge } from "@/components/tank/SharkPortrait";
 import { StageHeader, StageNext } from "@/components/tank/StageHeader";
-import { planSrc } from "./PlanBoard";
+import SessionDownload from "./SessionDownload";
 import PlanSummary from "./PlanSummary";
 import { PLAN_VIEWS } from "@/lib/tank/planViews";
 import { useTank } from "@/components/tank/TankProvider";
@@ -453,11 +453,11 @@ function Downloads({ session, crowned }: { session: TankSession; crowned: boolea
             </div>
             {/* One primary button per view: while a winner is still to be crowned, crowning is the main action. */}
             <Button asChild variant={crowned && d.kind === "report" ? "primary" : "secondary"}>
-              <a href={`/api/tank/export?id=${encodeURIComponent(session.id)}&kind=${d.kind}`} download>
+              <SessionDownload session={session} endpoint="export" params={{ kind: d.kind }} filename={`${session.id}-${d.kind}`}>
                 <Download aria-hidden />
                 Download
                 <span className="sr-only">: {d.title}</span>
-              </a>
+              </SessionDownload>
             </Button>
           </li>
         ))}
@@ -471,11 +471,11 @@ function Downloads({ session, crowned }: { session: TankSession; crowned: boolea
               <p className="text-sm text-mist">{p.hint.split(". ")[0]}. One file that works offline.</p>
             </div>
             <Button asChild variant="secondary">
-              <a href={planSrc(session.id, p.id, true)} download>
+              <SessionDownload session={session} endpoint="plan" params={{ view: p.id }} filename={`plan-${p.id}.html`}>
                 <Download aria-hidden />
                 Download
                 <span className="sr-only">: {p.label}</span>
-              </a>
+              </SessionDownload>
             </Button>
           </li>
         ))}
