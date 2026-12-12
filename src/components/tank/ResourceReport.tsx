@@ -85,6 +85,8 @@ export const QUESTIONS: [string, number][] = [
   ["Which AI models make the ideas?", 4],
   ["What is “the obvious answer” you compare against?", 4],
   ["How is novelty calculated?", 5],
+  ["Is novelty measured against the real products you fed in?", 5],
+  ["How do you push the ideas away from the average answer?", 4],
   ["Are your ideas really more novel than just asking ChatGPT or Claude?", 7],
   ["How is practicality scored?", 6],
   ["What do the four corners of the map mean?", 11],
@@ -175,11 +177,14 @@ export default function ResourceReport() {
       </Figure>
       <ScreenNotes
         see={<p>Industries of ideas, the map (Figure 7), Keep on up to four, and “Compare with AI chat”.</p>}
-        behind={<p>Embeddings measure novelty against the obvious answers; one batch call estimates practicality for ideas and chat answers alike.</p>}
-        asked={<><p>“Is the gap fair?” Same yardstick, same formula, same practicality model for both.</p><p>Be open that the idea prompt is told to avoid the plain chat’s answers, so part of the gap is by design.</p></>}
+        behind={<p>Our ideas are written with the antialgorithm method (a seed per idea, the default named and avoided). Embeddings measure novelty against the obvious answers; one batch call estimates practicality for ideas and chat answers alike. “Who made these ideas”, under the map, names the models that answered.</p>}
+        asked={<><p>“Is the gap fair?” Same yardstick, same formula, same practicality model for both. The method is given to our ideas only, never to the chat or the obvious answers.</p><p>Be open that the idea prompt is told to avoid the plain chat’s answers and to move off the default, so part of the gap is by design.</p></>}
       />
       <More>
+        <p><strong className="text-foam">How our ideas are pushed: the antialgorithm method.</strong> From version 1.5 of the ideas prompt, every idea on the board is written with the method of <Ref href="https://github.com/mankidev/antialgorithm">antialgorithm</Ref> (MIT licence, by mankidev), a skill that stops the safe, average pick a model reaches for first. Before each idea the model names the default answer and does not make it. The server rolls a seed for each idea (a verb, a constraint, a scale, a pressure, a setting and an everyday object, never repeated in a session) so the start point comes from outside the model’s own taste. Ideas in one batch must differ in kind, each choice needs a one-sentence reason from the brief, and swapping a cliché for its opposite does not count. Each idea names its main “move”; moves already used are listed so later rounds do not repeat them. The seeds and moves are in the run log.</p>
+        <p><strong className="text-foam">What does not get it.</strong> The direct AI chat and the “what any AI suggests” answers are asked plainly, with their own unchanged prompts (a test checks this), so the map compares our method with a plain question.</p>
         <p><strong className="text-foam">The yardstick.</strong> Each industry’s obvious answer (one plainly asked idea, written by the models in turn) plus, in a live run, Claude’s 3–5 answers to the brief asked as a plain chat question. The chat answers set the centre and radius but are not plotted as points. It is the average of these answers in meaning, not “ideas the models agree on”.</p>
+        <p><strong className="text-foam">Not the reference products.</strong> Novelty is not measured against the {REFERENCE_GROUPS.reduce((n, g) => n + g.products.length, 0)} real AI gadgets the team fed in (see “Products fed to the idea generator”). Those set the quality bar inside the prompt and are shown beside each idea as its closest existing products (by shared words), but no distance to them enters any score. The question the map answers is “how far from what an AI says when asked plainly”, not “how far from what is already on sale”.</p>
         <Formula>cosine distance(a, b) = 1 − dot(a, b) / (‖a‖ × ‖b‖)</Formula>
         <Formula>novelty = clamp(round(100 × (distance / R − 0.5) / 2.5), 0, 100)</Formula>
         <p>Scores are relative to one run, not “60% original”, and not comparable across briefs. If R is effectively zero the code returns 0 at the centre and 100 elsewhere (a degenerate case). If the embedding service is unreachable a word-matching fallback (512 numbers, labelled “lexical (fallback)”) is used; it notices wording, not meaning.</p>
@@ -194,7 +199,7 @@ export default function ResourceReport() {
           ["Rarity", "Mean distance to the three nearest neighbours; rank 1 is the most distant."],
           ["Model agreement", "Smallest distance to an idea from another model; centre gaps between models’ centroids."],
         ]} />
-        <p><Ref href={source("src/lib/tank/novelty.ts")}>Novelty maths</Ref> · <Ref href={source("src/lib/tank/noveltyServer.ts")}>Yardstick and embedding</Ref> · <Ref href={source("src/lib/tank/practicality.ts")}>Practicality and chat comparison</Ref> · <Ref href={source("prompts/tank_practicality.v1.0.md")}>Practicality prompt</Ref> · <Ref href={source("src/lib/tank/ideaBoard.ts")}>Board plan</Ref></p>
+        <p><Ref href={source("src/lib/tank/novelty.ts")}>Novelty maths</Ref> · <Ref href={source("src/lib/tank/noveltyServer.ts")}>Yardstick and embedding</Ref> · <Ref href={source("src/lib/tank/practicality.ts")}>Practicality and chat comparison</Ref> · <Ref href={source("prompts/tank_practicality.v1.0.md")}>Practicality prompt</Ref> · <Ref href={source("src/lib/tank/ideaBoard.ts")}>Board plan</Ref> · <Ref href={source("prompts/tank_area_ideas.v1.5.md")}>Ideas prompt v1.5</Ref> · <Ref href={source("config/tank/antialgorithm.ts")}>Antialgorithm seeds</Ref> · <Ref href={source("vendor/antialgorithm/SKILL.md")}>The skill (vendored)</Ref></p>
       </More>
     </Screen>
 
@@ -257,7 +262,7 @@ export default function ResourceReport() {
     <Topic id="resource-models" title="Models and what “training” means" note="Which model does which job, and what we did instead of training.">
       <Figure n={12} title="Which model does which job">
         <ModelMatrix cols={["Claude", "GLM", "Kimi", "GPT", "bge-small"]} rows={[
-          { job: "Ideas on the board", marks: ["yes", "yes", "yes", null, null] },
+          { job: "Ideas on the board (antialgorithm method)", marks: ["yes", "yes", "yes", null, null] },
           { job: "Obvious answer per industry", marks: ["in turn", "in turn", "in turn", null, null] },
           { job: "Plain chat answer (yardstick)", marks: ["yes", null, null, null, null] },
           { job: "Backup for a slow GLM/Kimi job", marks: ["yes", null, null, null, null] },
@@ -268,11 +273,12 @@ export default function ResourceReport() {
         ]} />
         <p className="mt-5 rounded-lg px-4 py-2.5 text-sm font-semibold text-white" style={{ background: C.ink }}>This app does not train or fine-tune any model. “Training” here means the four steps below.</p>
         <div className="mt-3 grid gap-3 md:grid-cols-4">
-          {[["1 · Pretraining", "Done by each provider. Not us."], ["2 · Prompting", "Versioned prompts: brief, task, schema, pushes."], ["3 · Reference retrieval", "Shark cases and reference products added at run time. No weights change."], ["4 · Evaluation", "Replies checked; distances, totals and geometry computed in code."]].map(([t, d]) => <div key={t} className="rounded-lg p-3" style={{ background: C.soft }}><p className="font-semibold" style={{ color: C.ink }}>{t}</p><p className="text-sm" style={{ color: C.mute }}>{d}</p></div>)}
+          {[["1 · Pretraining", "Done by each provider. Not us."], ["2 · Prompting", "Versioned prompts: brief, task, schema, pushes, and the antialgorithm method for our ideas."], ["3 · Reference retrieval", "Shark cases and reference products added at run time. No weights change."], ["4 · Evaluation", "Replies checked; distances, totals and geometry computed in code."]].map(([t, d]) => <div key={t} className="rounded-lg p-3" style={{ background: C.soft }}><p className="font-semibold" style={{ color: C.ink }}>{t}</p><p className="text-sm" style={{ color: C.mute }}>{d}</p></div>)}
         </div>
       </Figure>
       <More>
-        <p>Model ids are set by deployment configuration; the served model in the run log is authoritative. GLM and Kimi use temperature {TEMPERATURE.ideas} for ideas and {TEMPERATURE.sharks} for the Sharks; Claude keeps its default. On-screen jobs ask for quick answers (Claude at low effort; GLM and Kimi without their thinking pass). Sample mode uses scripted ideas, chat answers, estimates and verdicts. For an audit keep the session export and run log: model served, prompt versions, timestamps, embedding engine and any sample fallback. Repeating a live run can give different results.</p>
+        <p>Model ids are set by deployment configuration; the served model in the run log is authoritative. GLM and Kimi use temperature {TEMPERATURE.ideas} for ideas and {TEMPERATURE.sharks} for the Sharks; Claude keeps its default. On-screen jobs ask for quick answers (Claude at low effort; GLM and Kimi without their thinking pass). Sample mode uses scripted ideas, chat answers, estimates and verdicts. For an audit keep the session export and run log: model served, prompt versions, timestamps, embedding engine and any sample fallback. Repeating a live run can give different results. On the Ideas map, “Who made these ideas” lists the models that actually answered for our ideas, the obvious answers and the direct chat, read from what each idea recorded (so a Claude backup is shown as Claude).</p>
+        <p>The antialgorithm method changes no weights either: it is prompting (the method in the ideas prompt) plus code (the seeds rolled by the server and the moves kept in the run log). Only the ideas prompt uses it.</p>
         <p><Ref href={source("src/lib/tank/llm.ts")}>Model routing</Ref> · <Ref href={source("config/tank/openModels.ts")}>Open-model settings</Ref> · <Ref href={`${REPO}/tree/main/prompts`}>All versioned prompts</Ref></p>
       </More>
     </Topic>
@@ -282,7 +288,8 @@ export default function ResourceReport() {
       <ul className="grid gap-3 md:grid-cols-2">
         {[
           ["Novelty is relative", "It compares ideas within one run against what AI suggests. It is not patent novelty or proof of a market gap."],
-          ["The gap is partly by design", "The idea prompt is told to avoid the plain chat’s answers. The map shows the method working, not a blind test."],
+          ["The gap is partly by design", "The idea prompt is told to avoid the plain chat’s answers and uses the antialgorithm method; the chat does not. The map shows the method working, not a blind test."],
+          ["Not against what is on sale", "Novelty is distance from what AI suggests, not from the real products fed in. A high score does not mean no such product exists."],
           ["Practicality is an estimate", "A model’s plausibility judgement until the Sharks score it; not engineering validation."],
           ["Sharks are simulated", "One model, four personas. “In” and “out” are positions for discussion, not funding offers."],
           ["Printable is not working", "The print check proves a buildable form, not electronics, safety or comfort."],
@@ -313,9 +320,9 @@ export default function ResourceReport() {
     </Topic>
 
     {/* ---------- Products ---------- */}
-    <Topic id="resource-products" title="Products fed to the idea generator" note={`${REFERENCE_GROUPS.reduce((n, g) => n + g.products.length, 0)} real AI gadgets set the quality bar for every idea.`}>
+    <Topic id="resource-products" title="Products fed to the idea generator" note={`${REFERENCE_GROUPS.reduce((n, g) => n + g.products.length, 0)} real AI gadgets set the quality bar for every idea. They are not the novelty yardstick (Figure 5).`}>
       <div className="grid gap-3 md:grid-cols-3">
-        {[["Quality bar", "Ten products open the ideas prompt as the standard to meet, not answers to copy."], ["Fixed form and signal", "Code hands each idea a familiar form and a main sensing signal."], ["10-point product test", "One job, familiar form, AI is the point, named signal, real rival, price, buyer, not a curiosity, unlike the plain chat, uses the given form and signal."]].map(([t, d]) => <div key={t} className="rounded-lg p-4" style={{ background: C.soft }}><p className="font-semibold" style={{ color: C.ink }}>{t}</p><p className="text-sm" style={{ color: C.mute }}>{d}</p></div>)}
+        {[["Quality bar", "Ten products open the ideas prompt as the standard to meet, not answers to copy."], ["Fixed form and signal", "Code hands each idea a familiar form and a main sensing signal."], ["12-point product test", "One job, familiar form, AI is the point, named signal, real rival, price, buyer, not a curiosity, unlike the plain chat, uses the given form and signal, not the default, a new move."]].map(([t, d]) => <div key={t} className="rounded-lg p-4" style={{ background: C.soft }}><p className="font-semibold" style={{ color: C.ink }}>{t}</p><p className="text-sm" style={{ color: C.mute }}>{d}</p></div>)}
       </div>
       <More title="Sources and the full product list">
         <Table headings={["Source", "Type", "What was taken"]} rows={REFERENCE_SOURCES.map((x) => [
@@ -336,6 +343,7 @@ export default function ResourceReport() {
         <li><Ref href="https://designthinking.ideo.com/">IDEO: design thinking</Ref>: desirability, feasibility, viability.</li>
         <li><Ref href="https://huggingface.co/BAAI/bge-small-en-v1.5">BGE embedding model card</Ref> · <Ref href="https://arxiv.org/abs/2309.07597">Xiao et al., C-Pack (2023)</Ref></li>
         <li><Ref href="https://platform.claude.com/docs/en/home">Anthropic</Ref> · <Ref href="https://platform.openai.com/docs/overview">OpenAI</Ref> · <Ref href="https://docs.z.ai/guides/overview/quick-start">Z.ai</Ref> · <Ref href="https://platform.kimi.ai/docs/get-your-api-key">Moonshot</Ref> · <Ref href="https://huggingface.co/docs/inference-providers/index">Hugging Face Inference Providers</Ref></li>
+        <li><Ref href="https://github.com/mankidev/antialgorithm">mankidev/antialgorithm</Ref> (MIT): the method our idea prompt uses to move off the default answer.</li>
         <li><Ref href="https://github.com/qdrant/fastembed">FastEmbed</Ref> · <Ref href="https://github.com/elalish/manifold">Manifold</Ref>: embedding runtime and geometry engine.</li>
         <li>Prototype design dimensions adapted from the MGMT6114 course material.</li>
       </ul>
