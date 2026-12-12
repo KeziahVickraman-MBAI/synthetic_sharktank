@@ -49,8 +49,8 @@ export default function StageRail() {
             )}
           </span>
           {session.mode === "demo" ? (
-            <Badge tone="outline" title="Scripted sample output. No model is being called.">
-              Sample run
+            <Badge tone="outline" title={session.example ? "Inspired by our in-house entrepreneur. Scripted, no model is called." : "Scripted sample output. No model is being called."}>
+              {session.example ? "Example run" : "Sample run"}
             </Badge>
           ) : (
             <Badge tone="outline" title="Ideas come from the connected models.">

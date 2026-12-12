@@ -1,13 +1,15 @@
 "use client";
-// The wait while what-if cards are written: a deck shuffles, deals four cards face up, gathers and
-// shuffles again until the cards arrive. Waiting screens are the one place motion loops (DESIGN.md §6).
+// The wait while what-if cards are written, in the slide deck's look: pastel sticker cards shuffle, deal
+// four face up, gather and shuffle again until the cards arrive; Parks deals, Snarks lurks in the water. Waiting screens are the one place motion loops (DESIGN.md §6).
 // Under reduced motion the four cards sit still, face down.
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Sparkles } from "lucide-react";
+import { Fin, Mascot, Water } from "./Water";
 
 const LINES = ["Shuffling the deck…", "Reading your brief…", "Bending one rule of your brief…", "Writing a card for your brief…", "Dealing four cards…"];
 const FACES = ["What if…", "What if…", "What if…", "What if…"];
+// The deck's pastels, one per card back.
+const BACKS = ["bg-deck-mint", "bg-deck-sky", "bg-deck-lavender", "bg-deck-pink"];
 const SPOTS = [-168, -56, 56, 168];
 const CYCLE = 3.6;
 
@@ -39,26 +41,26 @@ function DealLine() {
     return () => clearInterval(t);
   }, []);
   return (
-    <motion.p key={line} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mt-1 text-sm text-violet-700" aria-hidden>
+    <motion.p key={line} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mt-1 font-hand text-xl text-deck-ink/80" aria-hidden>
       {LINES[line]}
     </motion.p>
   );
 }
 
-function CardBack() {
+function CardBack({ tone }: { tone: string }) {
   return (
-    <div className="absolute inset-0 grid place-items-center overflow-hidden rounded-xl border-2 border-white bg-gradient-to-br from-violet-500 via-blue-600 to-cyan-500 shadow-lg [backface-visibility:hidden]">
-      <div className="absolute inset-2 rounded-lg border border-white/40" />
-      <span className="text-3xl font-black text-white/90">?</span>
+    <div className={`deck-sticker absolute inset-0 grid place-items-center overflow-hidden rounded-xl ${tone} [backface-visibility:hidden]`}>
+      <div className="absolute inset-2 rounded-lg border-2 border-dashed border-deck-ink/30" />
+      <Fin className="h-8 w-11" />
     </div>
   );
 }
 
 function CardFace({ text }: { text: string }) {
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-violet-300 bg-white p-2 text-center shadow-lg [backface-visibility:hidden] [transform:rotateY(180deg)]">
-      <Sparkles className="size-5 text-violet-500" aria-hidden />
-      <span className="text-xs font-semibold text-violet-700">{text}</span>
+    <div className="deck-sticker absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-xl bg-deck-cream p-2 text-center [backface-visibility:hidden] [transform:rotateY(180deg)]">
+      <span className="font-hand text-2xl leading-none text-deck-ink">{text}</span>
+      <span className="text-[10px] font-semibold tracking-wider text-deck-ink/60 uppercase">for your brief</span>
     </div>
   );
 }
@@ -66,7 +68,7 @@ function CardFace({ text }: { text: string }) {
 export default function DealDeck({ label = "Dealing your cards", detail }: { label?: string; detail?: string }) {
   const reduce = useReducedMotion();
   return (
-    <div role="status" aria-live="polite" className="flex w-full flex-col items-center gap-4 py-4">
+    <div role="status" aria-live="polite" className="relative flex w-full flex-col items-center gap-4 overflow-hidden rounded-2xl bg-deck-cream px-4 pt-6 pb-16">
       <span className="sr-only">{label}. {detail}</span>
       <div className="relative h-40 w-full max-w-[460px] origin-top scale-[0.7] sm:scale-100 [perspective:900px]" aria-hidden>
         {CARD_MOVES.map((m, i) => (
@@ -77,21 +79,23 @@ export default function DealDeck({ label = "Dealing your cards", detail }: { lab
             animate={reduce ? m.still : m.loop}
             transition={reduce ? NO_TIME : m.timing}
           >
-            <CardBack />
+            <CardBack tone={BACKS[i]} />
             <CardFace text={FACES[i]} />
           </motion.div>
         ))}
         {!reduce && SPARKS.map((sp, k) => (
-          <motion.span key={`spark${k}`} className="absolute top-1/2 left-1/2 text-amber-400" animate={sp.move} transition={sp.timing}>
+          <motion.span key={`spark${k}`} className="absolute top-1/2 left-1/2 text-deck-butter" animate={sp.move} transition={sp.timing}>
             ✦
           </motion.span>
         ))}
       </div>
+      <Mascot who="parks" size={84} className="absolute bottom-9 left-3 z-10 hidden sm:block" />
       <div className="-mt-10 text-center sm:mt-0">
-        <p className="text-[15px] font-medium text-foam">{label}</p>
+        <p className="font-deck text-2xl font-semibold text-deck-ink">{label}</p>
         <DealLine />
-        {detail && <p className="mt-1 text-sm text-mist">{detail}</p>}
+        {detail && <p className="mt-1 text-sm text-deck-ink/70">{detail}</p>}
       </div>
+      <Water />
     </div>
   );
 }

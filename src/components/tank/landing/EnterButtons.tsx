@@ -51,6 +51,7 @@ export default function EnterButtons({ showHint = true }: { showHint?: boolean }
         <Button variant="outline" size="lg" disabled={!!busy} onClick={() => start(true)}>
           {busy === "example" ? "Opening the example…" : "See an example run"}
         </Button>
+        <span className="font-hand text-lg text-mist-hi">← inspired by our in-house entrepreneur</span>
       </div>
       {error && (
         <p role="alert" className="text-sm text-coral">

@@ -149,6 +149,11 @@ Almost none. Motion is used only where it explains a change.
   sparks fly to the right, and the frameworks the engine really applies float and light up in turn).
   These loop until the result arrives; the line under them names the framework at work. Only
   frameworks that are in the engine may appear there.
+- **The slide deck's look** (`deck-*` colours, `.deck-sticker`, `font-deck` Fraunces, `font-hand` Caveat in
+  `globals.css`) is used only by those two waits (cream scene, navy-outlined pastel stickers, the wavy
+  water line with Snarks's fin, Parks, Bucks and Sparks bobbing) and by the handwritten "inspired by our
+  in-house entrepreneur" notes beside the example run. The Sharks' own hover and click animations are
+  unchanged. Everything else keeps the colours in section 2.
 - `prefers-reduced-motion`: everything becomes instant.
 
 ## 7. The Sharks

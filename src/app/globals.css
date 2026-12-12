@@ -42,6 +42,26 @@
   --font-display: var(--font-geist), "Helvetica Neue", Arial, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* ---- The slide deck's look (DESIGN.md section 6, "The two long waits"). Used only by the waiting
+     animations and a few accent labels; the app's own colours above are unchanged. ---- */
+  --color-deck-cream: #faf5ea;
+  --color-deck-ink: #1e3348;
+  --color-deck-mint: #9fdcd5;
+  --color-deck-sky: #a9d1ef;
+  --color-deck-lavender: #c9c5f0;
+  --color-deck-pink: #f4b6b4;
+  --color-deck-butter: #f2c14e;
+  --color-deck-coral: #e06b56;
+  --color-deck-water: #d7eef0;
+  --font-deck: var(--font-fraunces), Georgia, serif;
+  --font-hand: var(--font-caveat), "Comic Sans MS", cursive;
+}
+
+/* The deck's sticker: a navy outline and a hard offset shadow. */
+.deck-sticker {
+  border: 2px solid var(--color-deck-ink);
+  box-shadow: 3px 3px 0 var(--color-deck-ink);
 }
 
 :root {

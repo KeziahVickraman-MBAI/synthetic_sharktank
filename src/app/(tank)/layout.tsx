@@ -1,12 +1,15 @@
 // Root layout of the Synthetic Shark Tank journey (DESIGN.md). The older research pages have
 // their own root layout in (legacy)/layout.tsx.
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Caveat, Fraunces, Geist, Geist_Mono } from "next/font/google";
 import "../globals.css";
 import ResourceGuide from "@/components/tank/ResourceGuide";
 
 const sans = Geist({ subsets: ["latin"], variable: "--font-geist" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
+// The slide deck's display serif and handwriting, used only by the waiting animations and accent labels.
+const deck = Fraunces({ subsets: ["latin"], variable: "--font-fraunces" });
+const hand = Caveat({ subsets: ["latin"], variable: "--font-caveat" });
 
 export const metadata: Metadata = {
   title: "Synthetic Shark Tank",
@@ -17,7 +20,7 @@ export const viewport: Viewport = { themeColor: "#fafaf9" };
 
 export default function TankRootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`tank ${sans.variable} ${mono.variable} h-full`}>
+    <html lang="en" className={`tank ${sans.variable} ${mono.variable} ${deck.variable} ${hand.variable} h-full`}>
       <body className="min-h-full overflow-x-hidden">
         <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:border focus:border-line-strong focus:bg-navy focus:p-3">
           Skip to content

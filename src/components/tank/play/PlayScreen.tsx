@@ -193,9 +193,9 @@ export default function PlayScreen() {
               </Panel>
             ) : null}
             {dealing && (
-              <Panel pad="lg" className="mt-6">
+              <div className="mt-6">
                 <DealDeck detail={waitLine} />
-              </Panel>
+              </div>
             )}
             {hand.length === 0 || dealing ? null : (
               <div className="space-y-6">

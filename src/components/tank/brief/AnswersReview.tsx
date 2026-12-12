@@ -98,7 +98,7 @@ export default function AnswersReview({
       <div className="dt-prose space-y-6">
         <div>
           <p className="text-mist-hi">
-            Check your answers, then continue with the follow-up questions about the AI, build, pricing and requirements. You will review the finished brief before moving to Explore.
+            Check your answers, then continue with the follow-up questions about the AI, build, pricing and requirements. You will review the finished brief before moving to Play.
           </p>
           {rebuilding && (
             <p className="mt-2 text-sm text-mist">

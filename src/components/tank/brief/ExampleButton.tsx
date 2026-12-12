@@ -27,8 +27,11 @@ export default function ExampleButton({ hasTyped, busy, label = "Use the example
       </span>
     );
   return (
-    <Button size="sm" variant="ghost" disabled={busy} onClick={() => (hasTyped ? setConfirm(true) : onExample())}>
-      {busy ? "Loading…" : label}
-    </Button>
+    <span className="inline-flex flex-wrap items-center gap-x-2">
+      <Button size="sm" variant="ghost" disabled={busy} onClick={() => (hasTyped ? setConfirm(true) : onExample())} title="The example is inspired by our in-house entrepreneur.">
+        {busy ? "Loading…" : label}
+      </Button>
+      <span className="font-hand text-base text-mist-hi">inspired by our in-house entrepreneur</span>
+    </span>
   );
 }

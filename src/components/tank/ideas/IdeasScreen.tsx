@@ -95,7 +95,7 @@ export default function IdeasScreen() {
         <Panel className="dt-prose">
           <p>{locked}</p>
           <Button asChild variant="primary" className="mt-4">
-            <Link href={`/tank/${session.id}/${session.brief ? "play" : "brief"}`}>{session.brief ? "Go to Explore" : "Go to the brief"}</Link>
+            <Link href={`/tank/${session.id}/${session.brief ? "play" : "brief"}`}>{session.brief ? "Go to Play" : "Go to the brief"}</Link>
           </Button>
         </Panel>
       </div>
