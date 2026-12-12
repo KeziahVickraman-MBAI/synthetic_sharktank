@@ -23,7 +23,7 @@ export interface ChoiceStep {
   type: string;
   at: string;
   /** Where the choice was made. */
-  where: "Brief" | "Explore" | "Ideas" | "Prototype" | "Sharks";
+  where: "Brief" | "Play" | "Ideas" | "Prototype" | "Sharks";
   title: string;
   detail: string | null;
   /** What the owner typed for this step (an augment instruction, their own industries). */
@@ -78,12 +78,12 @@ export function choiceSteps(s: TankSession): ChoiceStep[] {
       }
       case "provocation_chosen": {
         const card = d as Partial<Provocation>;
-        steps.push({ ...base, where: "Explore", title: `Picked the what-if “${card.title ?? "a what-if"}”`, detail: card.text ?? null, said: card.source === "user" ? (card.text ?? null) : null });
+        steps.push({ ...base, where: "Play", title: `Picked the what-if “${card.title ?? "a what-if"}”`, detail: card.text ?? null, said: card.source === "user" ? (card.text ?? null) : null });
         break;
       }
       case "persona_chosen": {
         const p = d as Partial<Persona>;
-        if (p.name) steps.push({ ...base, where: "Explore", title: `Added the wild card: ${p.name}`, detail: p.lens ?? null });
+        if (p.name) steps.push({ ...base, where: "Play", title: `Added the wild card: ${p.name}`, detail: p.lens ?? null });
         break;
       }
       case "open_model_set":
