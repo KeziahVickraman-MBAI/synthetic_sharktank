@@ -13,7 +13,6 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Input, Label } from "@/components/ui/input";
 import { NoveltyBadge } from "@/components/ui/novelty";
 import { Ping } from "@/components/ui/sonar";
-import ShelfCheck from "./ShelfCheck";
 
 const AI_WORDS = /\b(AI|model|learns?|learned|recognis\w*|predicts?|sensors?|senses|sensing|listens?|measures?|weighs?)\b/i;
 
@@ -79,7 +78,6 @@ export default function IdeaPanel({ session, idea, onClose, onKeep, onAugment, k
               <NoveltyBadge index={index} showWords />
             </dd>
           </div>
-          <ShelfCheck session={session} idea={idea} />
         </dl>
         <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mist">
           <ModelChip provider={idea.provider} model={idea.model} demo={idea.demo} />

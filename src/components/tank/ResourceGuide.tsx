@@ -38,10 +38,9 @@ export default function ResourceGuide() {
       <MethodFold id="resource-and-model-training" title="Resource and model training" note="How the models work, how scores are calculated, and the sources behind the Sharks.">
         <p className="max-w-3xl py-5 text-[15px] leading-relaxed text-mist-hi">This project uses pretrained models. It does not train or fine-tune their weights. Here, “model training” means the prompts, reference material, persona instructions and evaluation rules used to guide them. The calculations below describe this application, not an independently validated measure of creativity or business success.</p>
 
-        <Topic id="resource-metrics" title="1. Novelty, shelf distance and chart metrics" note="What the numbers mean, their formulas, and their limits.">
+        <Topic id="resource-metrics" title="1. Novelty and comparison metrics" note="What the numbers mean, their formulas, and their limits.">
           <Table headings={["Measure", "Meaning", "How to read it"]} rows={[
             ["Novelty · 0–100", "Distance from the centre of the baseline AI answers in this run.", "20 = one baseline radius; 60 = twice that radius; 100 = three times or further."],
-            ["Shelf · 0–100", "Distance to the nearest product in the curated reference catalogue.", "20 = typical nearest-rival distance; 60 = twice that distance; 100 = three times or further."],
             ["Design scores · 1–10", "A review of the physical design and its measured geometry.", "Shown separately from novelty and the Sharks’ business assessment."],
             ["Shark total · 0–30", "Average desirability, viability and feasibility, less the Contrarian penalty.", "A simulated judgement for deciding what to test next."],
           ]} />
@@ -50,14 +49,20 @@ export default function ResourceGuide() {
           <Formula>cosine distance(a, b) = 1 − dot(a, b) / (‖a‖ × ‖b‖)</Formula>
           <Formula>novelty = clamp(round(100 × (distance / baseline radius − 0.5) / 2.5), 0, 100)</Formula>
           <p>Example: a radius of 0.10 and an idea distance of 0.20 gives a novelty score of 60. These are relative units, not “60% original.” When the radius is effectively zero, the code returns 0 at the centre and 100 elsewhere; that is a degenerate comparison, not strong evidence of novelty. Without a baseline, novelty cannot be calculated.</p>
+          <details className="rounded-lg border border-line p-4">
+            <summary className="cursor-pointer font-medium text-foam">Archived shelf calculation (older runs only)</summary>
+            <div className="mt-4 space-y-4">
+              <p>The shelf score has been removed from the interface. This calculation is retained only to explain older saved measurements; it is not part of the current novelty comparison.</p>
           <h3 className="font-semibold text-foam">Shelf: distance from reference products</h3>
           <p>Ideas and products use the same six fields: where it lives, physical form, input, output, AI job and revenue model. Each field is embedded separately. The product distance is the equally weighted mean of the six cosine distances. The nearest match is searched across the whole catalogue, including withdrawn products retained as historical references.</p>
           <Formula>D(idea, product) = (d₁ + d₂ + d₃ + d₄ + d₅ + d₆) / 6</Formula>
           <p>For each catalogue product, find the closest product from a different maker. R is the median of those nearest-rival distances; a maker’s own variants are excluded from this calibration.</p>
           <Formula>shelf = clamp(round(100 × (nearest product distance / R − 0.5) / 2.5), 0, 100)</Formula>
           <p>Field labels use the median distance for that field to the same nearest rivals: “same” at or below that reference, “close” up to 1.5 times it, and “different” above that. Up to two runner-up products are stored; differences within 0.01 of the closest distance are reported as near-ties. If R is zero, the shelf index is 0. An industry with no shelf coverage gets no shelf score.</p>
+            </div>
+          </details>
           <Table headings={["Other metric", "Calculation / interpretation"]} rows={[
-            ["Chart axes", "Horizontal = novelty; vertical = shelf. AI-chat answers use the run’s baseline reference and the same shelf calculation. The 50/50 region boundaries are project heuristics, not validated cut-offs."],
+            ["Chart axes", "A single horizontal novelty scale compares baseline answers, your ideas and direct AI-chat answers. Higher means further from the run’s baseline; the rows are categories, not a second score."],
             ["Diversity", "Mean cosine distance across every pair of ideas in a set; 0 for fewer than two ideas."],
             ["Diversity uplift", "Platform-set diversity ÷ baseline-set diversity, rounded to two decimals; null if either set has fewer than two ideas or baseline diversity is effectively zero."],
             ["Set averages", "Mean distance from the baseline centre (four decimals) and mean novelty index (nearest integer), alongside the number of ideas in each set."],
@@ -125,7 +130,7 @@ export default function ResourceGuide() {
             <li><strong className="text-foam">Reference retrieval:</strong> Shark profiles and relevant published cases are inserted into the prompt at inference time. No weight update happens.</li>
             <li><strong className="text-foam">Evaluation:</strong> generated replies are checked; distances, totals, ranking and geometry checks are calculated by application code.</li>
           </ol>
-          <p>Sample mode uses scripted ideas and verdicts. Novelty prefers semantic embeddings, can reuse still-valid stored vectors, and otherwise uses a labelled 512-dimensional lexical fallback. Shelf distance has no lexical fallback: sample runs can use a dated saved measurement; live runs leave it unavailable if the semantic service cannot measure it. Scores from different engines should not be treated as directly interchangeable.</p>
+          <p>Sample mode uses scripted ideas and verdicts. Novelty prefers semantic embeddings, can reuse still-valid stored vectors, and otherwise uses a labelled 512-dimensional lexical fallback. The archived shelf measurement has no lexical fallback: sample runs can use a dated saved measurement; live runs leave it unavailable if the semantic service cannot measure it. Scores from different engines should not be treated as directly interchangeable.</p>
           <p>For an audit, retain the session export and run log: model served, prompt versions, mode, timestamps, idea versions, embedding engine, any sample fallback and the reference data matter. Prompt versions can be pinned; otherwise the latest version for that prompt is selected. Repeating a live run can produce different results.</p>
           <p><Ref href={source("src/lib/tank/llm.ts")}>Model routing and defaults</Ref> · <Ref href={source("config/tank/openModels.ts")}>Open-model settings</Ref> · <Ref href={`${REPO}/tree/main/prompts`}>All versioned prompts</Ref> · <Ref href={source("src/lib/prompts.ts")}>Prompt selection</Ref> · <Ref href={source("src/lib/tank/noveltyServer.ts")}>Novelty fallback</Ref> · <Ref href={source("src/lib/tank/shelfServer.ts")}>Shelf fallback</Ref></p>
         </Topic>

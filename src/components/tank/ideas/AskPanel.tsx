@@ -4,7 +4,6 @@
 // exactly like the board's ideas (src/lib/tank/askServer.ts).
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
-import { shelfProduct } from "../../../../config/tank/shelf";
 import { MAX_QUESTION, baselineKey, defaultQuestion } from "@/lib/tank/ask";
 import {
   ASK_MODELS,
@@ -22,10 +21,9 @@ export const ASK_COLOR = "#7c3aed";
 
 export default function AskPanel({
   session,
-  boxOf,
 }: {
   session: TankSession;
-  boxOf: (x: number, y: number) => string;
+  boxOf?: (x: number, y: number) => string; // Compatibility with the archived two-axis chart.
 }) {
   const { status, call, busy } = useTank();
   const demo = session.mode === "demo";
@@ -175,14 +173,12 @@ export default function AskPanel({
                     <li
                       key={k}
                       className="flex justify-between gap-2"
-                      title={`${i.pitch}${i.nearest ? ` Closest product: ${shelfProduct(i.nearest)?.name ?? i.nearest}.` : ""}`}
+                      title={i.pitch}
                     >
                       <span className="text-mist-hi">{i.name}</span>
-                      {i.x != null && i.y != null ? (
+                      {i.x != null ? (
                         <span className="shrink-0 text-xs text-mist">
-                          <span className="dt-num">{i.x}</span>,{" "}
-                          <span className="dt-num">{i.y}</span> ·{" "}
-                          {boxOf(i.x, i.y)}
+                          Novelty <span className="dt-num">{i.x}</span>/100
                         </span>
                       ) : (
                         <span className="shrink-0 text-xs text-mist">
