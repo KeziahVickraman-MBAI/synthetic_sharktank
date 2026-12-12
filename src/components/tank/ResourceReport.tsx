@@ -37,35 +37,58 @@ export default function ResourceReport() {
   return <article className="space-y-12">
         <p className="max-w-3xl py-5 text-[15px] leading-relaxed text-mist-hi">This project uses pretrained models. It does not train or fine-tune their weights. Here, “model training” means the prompts, reference material, persona instructions and evaluation rules used to guide them. The calculations below describe this application, not an independently validated measure of creativity or business success.</p>
 
-        <Topic id="resource-metrics" title="1. Novelty and comparison metrics" note="What the numbers mean, their formulas, and their limits.">
+        <Topic id="resource-metrics" title="1. Novelty, practicality and the direct AI chat" note="The two axes of the Ideas chart, their formulas, how a direct AI chat is placed on the same chart, and the limits of each.">
           <Table headings={["Measure", "Meaning", "How to read it"]} rows={[
-            ["Novelty · 0–100", "Distance from the centre of the baseline AI answers in this run.", "20 = one baseline radius; 60 = twice that radius; 100 = three times or further."],
+            ["Novelty · 0–100 (across)", "Distance from what AI suggests when simply asked, in this run.", "20 = as far out as a typical obvious answer; 60 = twice that; 100 = three times or further."],
+            ["Practicality · 0–100 (up)", "How plausibly the idea can be delivered within the brief’s budget, size and build limits.", "An AI estimate on the Ideas page; replaced by the Sharks’ viability and feasibility once a kept idea is judged."],
+            ["Your ideas vs a direct AI chat", "Mean novelty of your ideas beside the mean novelty of Claude’s or GPT’s answers to the same question.", "Both are measured against the same yardstick, so the gap in points is a like-for-like comparison within one run."],
             ["Design scores · 1–10", "A review of the physical design and its measured geometry.", "Shown separately from novelty and the Sharks’ business assessment."],
             ["Shark total · 0–30", "Average desirability, viability and feasibility, less the Contrarian penalty.", "A simulated judgement for deciding what to test next."],
           ]} />
-          <h3 className="font-semibold text-foam">Novelty: distance from baseline AI answers</h3>
-          <p>The name, pitch, description and form of each idea are embedded as a vector. Vectors are normalised to unit length. The baseline centre is the mean of the baseline vectors; the baseline radius is their mean cosine distance from that centre. All baseline ideas in the run contribute—not just those in the currently visible industry.</p>
+
+          <h3 className="font-semibold text-foam">The yardstick: what AI suggests when simply asked</h3>
+          <p>Novelty needs something to be novel against. In this app that is the set of answers a model gives when asked plainly, with no what-if card, persona, analogy, fixed form or signal:</p>
+          <ul className="list-disc space-y-2 pl-5">
+            <li><strong className="text-foam">The obvious answer for each industry.</strong> One plainly asked idea per industry on the board, written by one of the connected models in turn. These are the grey dots labelled “What any AI suggests”.</li>
+            <li><strong className="text-foam">The plain chat answer.</strong> In a live run the brief is also put to Claude as a plain question, exactly as someone would type it into a chat window. Its 3 to 5 answers join the yardstick: they set its centre and radius, but are not drawn as points of their own.</li>
+          </ul>
+          <p>The yardstick is not “ideas the models agree on”. It is the average of these answers in meaning, so it moves with the brief, the industries on the board and the models that answered.</p>
+
+          <h3 className="font-semibold text-foam">Novelty: distance from that yardstick</h3>
+          <p>The name, pitch, description and form of every idea and answer are turned into 384 numbers (an embedding) by the BAAI/bge-small-en-v1.5 model, then scaled to unit length. Texts that mean similar things get similar numbers. The centre is the mean of the yardstick answers’ vectors; the radius R is their mean cosine distance from that centre.</p>
           <Formula>cosine distance(a, b) = 1 − dot(a, b) / (‖a‖ × ‖b‖)</Formula>
-          <Formula>novelty = clamp(round(100 × (distance / baseline radius − 0.5) / 2.5), 0, 100)</Formula>
-          <p>Example: a radius of 0.10 and an idea distance of 0.20 gives a novelty score of 60. These are relative units, not “60% original.” When the radius is effectively zero, the code returns 0 at the centre and 100 elsewhere; that is a degenerate comparison, not strong evidence of novelty. Without a baseline, novelty cannot be calculated.</p>
+          <Formula>novelty = clamp(round(100 × (distance / R − 0.5) / 2.5), 0, 100)</Formula>
+          <p>Example: R = 0.10 and an idea at distance 0.20 scores 60. An idea at exactly the radius scores 20. That 20 is built into the formula, not a measurement: individual obvious answers score above or below it. The scores are relative units for comparing ideas within one run, not “60% original”, and not comparable across runs with different briefs. When R is effectively zero the code returns 0 at the centre and 100 elsewhere; that is a degenerate comparison, not strong evidence of novelty. Without a yardstick, novelty is not calculated.</p>
+          <p>If the embedding service cannot be reached, the app falls back to a word-matching measure (shared words and word pairs, 512 numbers) and labels it “lexical (fallback)”. It notices shared wording, not shared meaning, so its scores should not be compared with semantic ones.</p>
+
           <h3 className="font-semibold text-foam">Practicality: AI estimate → Shark score</h3>
           <Table headings={["Stage", "Calculation", "Meaning"]} rows={[
-            ["Ideas · AI estimate", "One short batch model call scores each idea 0–100 against the brief’s budget, size and build limits. Sample mode uses hand-written estimates.", "A plausibility judgement, not measured engineering performance. Missing estimates remain visible and can be retried."],
-            ["After judging · Shark score", "(average viability + average feasibility) / 2 × 10, rounded to the nearest integer.", "Only currently kept ideas with a current panel verdict move. Arrows and the run log retain the original estimate and point change."],
-            ["Matrix guides", "Novelty ≥ 50 and practicality ≥ 50: Build this. High novelty / low practicality: Moonshot: worth showcasing. Low novelty / high practicality: Safe bet. Both low: Skip.", "The thresholds are editorial guides, not validated pass marks. Moonshots are never automatically removed and are included in the project report."],
+            ["Ideas · AI estimate", "One short batch model call scores each idea 0–100 against the brief’s budget, size and build limits (0 = cannot meet them; 50 = plausible after resolving major assumptions; 100 = straightforward with known parts). Novelty and similarity to real products are deliberately left out. Sample mode uses hand-written estimates.", "A plausibility judgement, not measured engineering performance. A changed brief makes an estimate stale. Missing estimates stay visible and can be retried."],
+            ["After judging · Shark score", "(average viability + average feasibility) / 2 × 10, rounded to the nearest integer.", "Only currently kept ideas with a current panel verdict move. An arrow on the chart and the run log keep the original estimate and the point change."],
+            ["Matrix guides", "Novelty ≥ 50 and practicality ≥ 50: Build this. High novelty / low practicality: Moonshot: worth showcasing. Low novelty / high practicality: Safe bet. Both low: Skip.", "The thresholds are editorial guides, not validated pass marks. Moonshots are never removed automatically and are included in the project report."],
           ]} />
-          <p>Product references do not enter either axis. Named products and source links are Evidence for the recorded product description. Suggested similarity to an idea is an Assumption, not proof of a nearest match or market gap.</p>
+
+          <h3 className="font-semibold text-foam">Your ideas against a direct AI chat</h3>
+          <p>“Compare with AI chat” sends a question (by default the brief, phrased as a plain question) unchanged to Claude or GPT, the way it would go in a chat window, and asks for 3 to 5 product ideas. The button beside each model shows the exact model that answers.</p>
+          <ol className="list-decimal space-y-2 pl-6">
+            <li><strong className="text-foam">Novelty.</strong> Each answer is embedded by the same engine and scored with the same centre, radius and formula as your ideas, so a chat answer and an idea at the same novelty are equally far from the obvious.</li>
+            <li><strong className="text-foam">Practicality.</strong> The answers are scored in the same batch call, by the same model and prompt, as your ideas, so both sit on one practicality axis. A chat answer has no dimensions or materials, so it is judged from its text alone.</li>
+            <li><strong className="text-foam">The chart.</strong> Answers appear as purple diamonds. “See where this places on the map” jumps to the chart and picks that run out (larger, pulsing, named). The ideas you keep are picked out the same way in blue.</li>
+            <li><strong className="text-foam">The summary.</strong> Above the chart: the mean novelty of your ideas and of each chat model’s answers. It states the gap when your ideas are 10 or more points further out, says “about as far” within 10 points either way, and says so plainly when the chat’s answers are further out.</li>
+          </ol>
+          <Formula>gap = mean novelty(your ideas) − mean novelty(direct AI chat answers on the chart)</Formula>
+          <p>Read the gap with three limits in mind. First, the idea prompt is shown the plain chat answers as off-limits and must differ from each in at least two of form, signal and moment of use, so part of the gap is designed in: it shows that the method does what it was built to do, not that it was tested blind. Second, a run holds a handful of answers, so a few points either way is noise. Third, a chat run is only drawn while the yardstick it was measured against is unchanged; after new obvious answers arrive, ask again to place it.</p>
+
           <Table headings={["Other metric", "Calculation / interpretation"]} rows={[
-            ["Chart axes", "Across: novelty against baseline AI answers. Up: practicality from an AI estimate or current Shark score. Grey dots show the baseline."],
+            ["Chart marks", "Blue dots: your ideas. Grey dots: the obvious answers. Purple diamonds: direct AI chat answers. Pulsing and named: the ideas you kept, and a chat run you chose to see. Hollow dot → arrow: AI estimate moving to the Shark score."],
             ["Diversity", "Mean cosine distance across every pair of ideas in a set; 0 for fewer than two ideas."],
-            ["Diversity uplift", "Platform-set diversity ÷ baseline-set diversity, rounded to two decimals; null if either set has fewer than two ideas or baseline diversity is effectively zero."],
-            ["Set averages", "Mean distance from the baseline centre (four decimals) and mean novelty index (nearest integer), alongside the number of ideas in each set."],
+            ["Diversity uplift", "Your ideas’ diversity ÷ the obvious answers’ diversity, rounded to two decimals; null if either set has fewer than two ideas or the obvious answers’ diversity is effectively zero."],
+            ["Set averages", "Mean distance from the yardstick’s centre (four decimals) and mean novelty index (nearest integer), alongside the number of ideas in each set."],
             ["Model agreement", "Nearest-other-model distance is the smallest distance to an idea from another model. Centre gaps compare model-specific centroids; smaller means more similar. These are not confidence scores."],
-            ["Rarity", "Mean distance to the three nearest neighbours among all ideas (or fewer if necessary). Rank 1 is the most distant; ties use distance from the baseline centre, then input order."],
-            ["Earlier divergence map", "Two principal components of the centred vector similarities. Its plotted coordinates are a projection, not the novelty score. The current industry idea map is a navigation layout, not a distance plot."],
+            ["Rarity", "Mean distance to the three nearest neighbours among all ideas (or fewer if necessary). Rank 1 is the most distant; ties use distance from the centre, then input order."],
           ]} />
-          <p>A high score can reflect unusual wording or an incomplete reference set. It does not establish patent novelty, market demand, technical feasibility or absence of competitors. Scores can change when the baseline, catalogue, text or embedding engine changes.</p>
-          <p><Ref href={source("src/lib/tank/novelty.ts")}>Novelty calculations</Ref> · <Ref href={source("src/lib/tank/askServer.ts")}>Direct-chat measurement</Ref></p>
+          <p>Product references do not enter either axis. Named products and source links are evidence for the recorded product description; suggested similarity to an idea is an assumption, not proof of a nearest match or a market gap. A high novelty score can reflect unusual wording. It does not establish patent novelty, market demand, technical feasibility or the absence of competitors. Scores change when the yardstick, the text or the embedding engine changes.</p>
+          <p><Ref href={source("src/lib/tank/novelty.ts")}>Novelty calculations</Ref> · <Ref href={source("src/lib/tank/noveltyServer.ts")}>Yardstick and embedding</Ref> · <Ref href={source("src/lib/tank/practicality.ts")}>Practicality and the chat comparison</Ref> · <Ref href={source("prompts/tank_practicality.v1.0.md")}>Practicality prompt</Ref> · <Ref href={source("src/lib/tank/askServer.ts")}>Direct-chat measurement</Ref></p>
         </Topic>
 
         <Topic id="resource-shark-scores" title="2. Shark scores, ranking and disagreement" note="The three scoring lenses, anchors, penalty and tie-break rules.">
@@ -110,21 +133,21 @@ export default function ResourceReport() {
         </Topic>
 
         <Topic id="resource-models" title="4. Model choice and what “training” means" note="Generation, judging, embeddings, sample mode and reproducibility.">
-          <p>The same structured brief is used across the idea-generation lanes. The what-if and distant analogy guide the exploratory ideas. Baseline prompts omit that creative intervention. Different models provide alternative suggestions; this is not an ensemble vote or a controlled benchmark proving one vendor is better.</p>
+          <p>Every connected model (Claude, GLM and Kimi) writes ideas in every live run. For each industry on the board, three ideas are shared out across the models, so with all three connected each writes one idea per industry; each idea is given its own distant analogy, familiar form and main signal, picked in code. The industry’s one obvious answer goes to the models in turn. In a live run Claude also answers the plain chat question that joins the novelty yardstick. If GLM or Kimi has not answered after 18 seconds, the same job is also sent to Claude and the first good answer is used and credited to the model that wrote it, so Claude can write more than a third of a board. A failed job is logged and left empty; it is never filled with scripted ideas. Different models provide alternative suggestions; this is not an ensemble vote or a controlled benchmark proving one vendor is better.</p>
           <Table headings={["Model / service", "Role in this app", "What the choice means"]} rows={[
             ["Claude · Anthropic", "Idea generation and supported helper/judging tasks; also direct AI chat.", "A configured pretrained Claude model. Choosing it changes the generator or judge, not the scoring formulas."],
             ...OPEN_MODELS.map((m) => [`${m.label} · ${m.vendor}`, `Separate generation lane through the Hugging Face router; also supported for judging. Repository default: ${m.fallback}.`, "Model identifiers can be overridden by deployment configuration; the served model recorded in the run log is authoritative."]),
             ["GPT · OpenAI", "Direct AI-chat comparison.", "An additional comparison option, not a fourth main idea-generation lane. Availability depends on the connection configured for this deployment."],
             ["BAAI/bge-small-en-v1.5", "Semantic embeddings used for distance calculations.", "Converts text into vectors; it does not generate the ideas or decide the Shark verdicts."],
           ]} />
-          <p>GLM and Kimi use temperature {TEMPERATURE.ideas} for idea-generation stages and {TEMPERATURE.sharks} for panel stages. These settings encourage exploration versus steadier judging; they do not guarantee diversity or repeatability. They are not universal settings for Claude or GPT. The model chosen to judge is distinct from a Shark persona: one model can play all four roles, so four Sharks are not four independent models.</p>
+          <p>GLM and Kimi use temperature {TEMPERATURE.ideas} for idea-generation stages and {TEMPERATURE.sharks} for panel stages. These settings encourage exploration versus steadier judging; they do not guarantee diversity or repeatability. They are not universal settings for Claude or GPT: Claude keeps its default temperature. Jobs a person waits for on screen (ideas, practicality estimates and the Sharks) ask every model for a quick answer: Claude at low effort, and GLM and Kimi with their thinking pass switched off. The model chosen to judge is distinct from a Shark persona: one model can play all four roles, so four Sharks are not four independent models.</p>
           <ol className="list-decimal space-y-2 pl-6">
             <li><strong className="text-foam">Pretraining:</strong> performed by each model’s provider, outside this project.</li>
             <li><strong className="text-foam">Prompting:</strong> versioned instructions combine the brief, task, required output schema and selected creative constraints.</li>
             <li><strong className="text-foam">Reference retrieval:</strong> Shark profiles and relevant published cases are inserted into the prompt at inference time. No weight update happens.</li>
             <li><strong className="text-foam">Evaluation:</strong> generated replies are checked; distances, totals, ranking and geometry checks are calculated by application code.</li>
           </ol>
-          <p>Sample mode uses scripted ideas and verdicts. Novelty prefers semantic embeddings, can reuse still-valid stored vectors, and otherwise uses a labelled 512-dimensional lexical fallback. Scores from different engines should not be treated as directly interchangeable.</p>
+          <p>Sample mode uses scripted ideas, chat answers, practicality estimates and verdicts. Novelty prefers semantic embeddings, can reuse still-valid stored vectors, and otherwise uses a labelled 512-dimensional lexical fallback. Scores from different engines should not be treated as directly interchangeable.</p>
           <p>For an audit, retain the session export and run log: model served, prompt versions, mode, timestamps, idea versions, embedding engine, any sample fallback and the reference data matter. Prompt versions can be pinned; otherwise the latest version for that prompt is selected. Repeating a live run can produce different results.</p>
           <p><Ref href={source("src/lib/tank/llm.ts")}>Model routing and defaults</Ref> · <Ref href={source("config/tank/openModels.ts")}>Open-model settings</Ref> · <Ref href={`${REPO}/tree/main/prompts`}>All versioned prompts</Ref> · <Ref href={source("src/lib/prompts.ts")}>Prompt selection</Ref> · <Ref href={source("src/lib/tank/noveltyServer.ts")}>Novelty fallback</Ref></p>
         </Topic>
@@ -169,9 +192,9 @@ export default function ResourceReport() {
           <p>Video links were checked on 12 December 2026: the title and channel match, and each video&apos;s page names products in the set below. The team did not record which product came from which source.</p>
           <h3 className="font-semibold text-foam">How the products reach the model</h3>
           <ol className="list-decimal space-y-2 pl-6">
-            <li>The ideas prompt opens with ten of these products as worked examples (marked <strong className="text-foam">in prompt</strong> below).</li>
-            <li>It asks for ideas &ldquo;in the style of the reference set&rdquo;: the pattern the team found in every entry.</li>
-            <li>It makes the model name the 3 to 5 obvious products first and forbids them, then checks every idea against an 8-point product test (one job, familiar form, the AI is the point, a named signal, a real rival, a price, a buyer, not a curiosity).</li>
+            <li>The ideas prompt opens with ten of these products (marked <strong className="text-foam">in prompt</strong> below) as the quality bar: the standard each idea must meet, not answers to copy.</li>
+            <li>Each idea is handed a familiar form and a main signal chosen in code, never by the model, so the board does not settle on the clip-on recorder or speaker a plain chat suggests.</li>
+            <li>It lists what a plain chat already answered for this brief as off-limits, makes the model name 3 obvious products and forbids them, then checks every idea against a 10-point product test: one job, familiar form, the AI is the point, a named signal, a real rival, a price, a buyer, not a curiosity, different from every off-limits answer in at least two of form, signal and moment of use, and built on the given form and signal.</li>
           </ol>
           <h3 className="font-semibold text-foam">The pattern taken from every entry</h3>
           <ol className="list-decimal space-y-1 pl-6">{REFERENCE_PATTERN.map((p) => <li key={p}>{p}</li>)}</ol>
@@ -182,7 +205,7 @@ export default function ResourceReport() {
               p.form || "—", p.job || "—", p.twist || "—",
             ])} />
           </div>)}
-          <p>Products are as the team recorded them; names, prices and availability can change, and some are concept-stage. <Ref href={source("docs/reference-products.md")}>The team&apos;s notes</Ref> · <Ref href={source("config/tank/referenceProducts.ts")}>The same list as data</Ref> · <Ref href={source("prompts/tank_area_ideas.v1.2.md")}>The ideas prompt that uses it</Ref></p>
+          <p>Products are as the team recorded them; names, prices and availability can change, and some are concept-stage. <Ref href={source("docs/reference-products.md")}>The team&apos;s notes</Ref> · <Ref href={source("config/tank/referenceProducts.ts")}>The same list as data</Ref> · <Ref href={source("prompts/tank_area_ideas.v1.4.md")}>The ideas prompt that uses it</Ref> · <Ref href={source("config/tank/product-axes.ts")}>The forms and signals handed to each idea</Ref></p>
         </Topic>
 
         <Topic id="resource-sources" title="7. Reference library and resources" note="Frameworks, model documentation, every product source and the implementation.">

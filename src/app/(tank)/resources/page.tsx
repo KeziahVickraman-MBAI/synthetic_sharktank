@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 const contents = [
-  ["resource-metrics", "Novelty & comparison", "Definitions, formulas and interpretation"],
+  ["resource-metrics", "Novelty, practicality & AI chat", "The two chart axes, their formulas, and the comparison with a direct AI chat"],
   ["resource-shark-scores", "Shark scores", "Lenses, ranking and disagreement"],
   ["resource-design", "Prototype review", "Design dimensions and print checks"],
   ["resource-models", "Models & training", "Model choices, prompting and sample mode"],
@@ -36,10 +36,11 @@ export default function ResourcesPage() {
       <p className="resource-report-eyebrow">At a glance</p>
       <h2 id="overview-title">From your brief to a decision</h2>
       <ol className="resource-report-flow">
-        {[["01", "Frame", "Your brief + creative prompts"], ["02", "Generate", "Model ideas + baseline answers"], ["03", "Evaluate", "Novelty, design and Shark reviews"], ["04", "Decide", "Compare feedback and plan a test"]].map(([n, title, detail]) => <li key={n}><span>{n}</span><strong>{title}</strong><p>{detail}</p></li>)}
+        {[["01", "Frame", "Your brief + creative prompts"], ["02", "Generate", "Your ideas + the obvious AI answers"], ["03", "Evaluate", "Novelty × practicality, design and Shark reviews"], ["04", "Decide", "Compare feedback and plan a test"]].map(([n, title, detail]) => <li key={n}><span>{n}</span><strong>{title}</strong><p>{detail}</p></li>)}
       </ol>
       <div className="resource-report-scoreCards">
-        <div><span>Novelty</span><strong>0–100</strong><p>Distance from this run’s baseline AI answers.</p></div>
+        <div><span>Novelty</span><strong>0–100</strong><p>Distance from what AI suggests when simply asked, in this run.</p></div>
+        <div><span>Practicality</span><strong>0–100</strong><p>AI estimate against your brief’s limits; the Sharks’ score once judged.</p></div>
         <div><span>Design review</span><strong>1–10</strong><p>Six dimensions of the proposed physical design.</p></div>
         <div><span>Shark assessment</span><strong>0–30</strong><p>Three averaged lenses, less the Contrarian penalty.</p></div>
       </div>
