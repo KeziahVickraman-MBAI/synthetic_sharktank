@@ -32,26 +32,27 @@ const Arrow = () => <span aria-hidden className="hidden self-center text-xl md:b
 
 // ---------- Figure 1: the journey ----------
 
-export const SCREENS = [
-  { n: 1, title: "Brief", makes: "A structured brief", tint: "#eef3fa" },
-  { n: 2, title: "Play", makes: "A what-if, a persona, distant analogies", tint: "#eef3fa" },
-  { n: 3, title: "Ideas", makes: "Ideas + the obvious AI answers, on a novelty × practicality map", tint: "#e9f4ed" },
-  { n: 4, title: "Prototype", makes: "A printable 3D model + design scores", tint: "#fff4de" },
-  { n: 5, title: "Sharks", makes: "Four verdicts and a ranked total", tint: "#fde9e7" },
-  { n: 6, title: "Plan", makes: "A launch plan and the project report", tint: "#f4f4f3" },
-] as const;
+/** What each screen produces, in the journey diagram; the screens' names come from src/lib/tank/flow.ts. */
+const MAKES: Record<string, { makes: string; tint: string }> = {
+  brief: { makes: "A structured brief", tint: "#eef3fa" },
+  play: { makes: "A what-if, a persona, distant analogies", tint: "#eef3fa" },
+  generate: { makes: "Ideas + the obvious AI answers, on a novelty × practicality map", tint: "#e9f4ed" },
+  studio: { makes: "A printable 3D model + design scores", tint: "#fff4de" },
+  sharks: { makes: "Four verdicts and a ranked total", tint: "#fde9e7" },
+  report: { makes: "A launch plan and the project report", tint: "#f4f4f3" },
+};
 
-export function JourneyDiagram() {
+export function JourneyDiagram({ screens }: { screens: { id: string; title: string }[] }) {
   return (
     <ol className="flex flex-col gap-2 md:flex-row md:items-stretch">
-      {SCREENS.map((s, k) => (
-        <li key={s.n} className="flex flex-1 gap-2 md:flex-row">
-          <a href={`#screen-${s.n}`} className="flex flex-1 flex-col rounded-lg p-3 hover:outline hover:outline-2" style={{ background: s.tint, outlineColor: C.idea }}>
-            <span className="text-xs font-semibold" style={{ color: C.idea }}>Screen {s.n}</span>
+      {screens.map((s, k) => (
+        <li key={s.id} className="flex flex-1 gap-2 md:flex-row">
+          <a href={`#screen-${k + 1}`} className="flex flex-1 flex-col rounded-lg p-3 hover:outline hover:outline-2" style={{ background: MAKES[s.id]?.tint ?? C.soft, outlineColor: C.idea }}>
+            <span className="text-xs font-semibold" style={{ color: C.idea }}>Screen {k + 1}</span>
             <span className="text-base font-semibold" style={{ color: C.ink }}>{s.title}</span>
-            <span className="mt-1 text-xs leading-snug" style={{ color: C.mute }}>{s.makes}</span>
+            <span className="mt-1 text-xs leading-snug" style={{ color: C.mute }}>{MAKES[s.id]?.makes ?? ""}</span>
           </a>
-          {k < SCREENS.length - 1 && <Arrow />}
+          {k < screens.length - 1 && <Arrow />}
         </li>
       ))}
     </ol>

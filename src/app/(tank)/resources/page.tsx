@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import ResourceReport from "@/components/tank/ResourceReport";
+import ResourceReport, { QUESTIONS } from "@/components/tank/ResourceReport";
+import { STAGES } from "@/lib/tank/flow";
 import ReportPrintButton from "@/components/tank/ReportPrintButton";
 import "./report.css";
 
@@ -9,14 +10,14 @@ export const metadata: Metadata = {
   description: "A methodology report covering model choices, score calculations, Shark personas and linked references.",
 };
 
-const contents = [
-  ["resource-metrics", "Novelty, practicality & AI chat", "The two chart axes, their formulas, and the comparison with a direct AI chat"],
-  ["resource-shark-scores", "Shark scores", "Lenses, ranking and disagreement"],
-  ["resource-design", "Prototype review", "Design dimensions and print checks"],
-  ["resource-models", "Models & training", "Model choices, prompting and sample mode"],
-  ["resource-personas", "Roles & personas", "Rationale, case rules and evidence"],
-  ["resource-products", "Products fed in", "The gadgets, videos and platforms behind the ideas"],
-  ["resource-sources", "Reference library", "Frameworks, product sources and code"],
+/** The report's contents: one entry per screen of the app (named as the app names them), then the background. */
+const contents: [string, string, string][] = [
+  ...STAGES.map((x, k): [string, string, string] => [`screen-${k + 1}`, `Screen ${k + 1} · ${x.title}`, x.verb]),
+  ["resource-models", "Models & “training”", "Which model does which job"],
+  ["resource-limits", "Limits", "Short answers for the hard questions"],
+  ["resource-personas", "Personas & cases", "What grounds each Shark"],
+  ["resource-products", "Products fed in", "The gadgets behind the ideas"],
+  ["resource-sources", "References", "Frameworks, docs and code"],
 ];
 
 export default function ResourcesPage() {
@@ -28,28 +29,25 @@ export default function ResourcesPage() {
     <header className="resource-report-cover">
       <p className="resource-report-eyebrow">Synthetic Shark Tank / Methodology report</p>
       <h1>Resource and<br />model training</h1>
-      <p className="resource-report-subtitle">How ideas are generated, how scores are calculated, and what grounds the Sharks’ judgement.</p>
+      <p className="resource-report-subtitle">Screen by screen: what you see, what happens behind it, and a worked example.</p>
       <div className="resource-report-coverMeta"><span>Methods · Models · Evidence</span><span>MGMT6114 / Creative Idea</span></div>
     </header>
 
     <section className="resource-report-overview" aria-labelledby="overview-title">
       <p className="resource-report-eyebrow">At a glance</p>
-      <h2 id="overview-title">From your brief to a decision</h2>
-      <ol className="resource-report-flow">
-        {[["01", "Frame", "Your brief + creative prompts"], ["02", "Generate", "Your ideas + the obvious AI answers"], ["03", "Evaluate", "Novelty × practicality, design and Shark reviews"], ["04", "Decide", "Compare feedback and plan a test"]].map(([n, title, detail]) => <li key={n}><span>{n}</span><strong>{title}</strong><p>{detail}</p></li>)}
-      </ol>
+      <h2 id="overview-title">Four numbers on screen</h2>
       <div className="resource-report-scoreCards">
-        <div><span>Novelty</span><strong>0–100</strong><p>Distance from what AI suggests when simply asked, in this run.</p></div>
-        <div><span>Practicality</span><strong>0–100</strong><p>AI estimate against your brief’s limits; the Sharks’ score once judged.</p></div>
-        <div><span>Design review</span><strong>1–10</strong><p>Six dimensions of the proposed physical design.</p></div>
-        <div><span>Shark assessment</span><strong>0–30</strong><p>Three averaged lenses, less the Contrarian penalty.</p></div>
+        <a href="#fig-5"><span>Novelty · Figure 5</span><strong>0–100</strong><p>How far from what AI suggests when simply asked.</p></a>
+        <a href="#fig-6"><span>Practicality · Figure 6</span><strong>0–100</strong><p>AI estimate against the brief; the Sharks’ score once judged.</p></a>
+        <a href="#fig-8"><span>Design review · Figure 8</span><strong>1–10</strong><p>Six dimensions of the physical design.</p></a>
+        <a href="#fig-10"><span>Shark total · Figure 10</span><strong>0–30</strong><p>Three lenses, less the Contrarian’s penalty.</p></a>
       </div>
-      <figure className="resource-report-scale">
-        <figcaption><strong>Reading novelty</strong><span>Illustrative scale · relative distance, not percentage originality</span></figcaption>
-        <div className="resource-report-track" aria-hidden="true" />
-        <div className="resource-report-ticks"><span><b>0</b>Near baseline</span><span><b>20</b>1× radius</span><span><b>60</b>2× radius</span><span><b>100</b>3× radius or more</span></div>
-      </figure>
-      <p className="resource-report-note">Pretrained models are guided with prompts and reference material; this project does not train their weights. Scores support comparison and discussion, not proof of originality or business success.</p>
+    </section>
+
+    <section className="resource-report-qa" aria-labelledby="qa-title">
+      <p className="resource-report-eyebrow">If someone asks</p>
+      <h2 id="qa-title">Question → figure</h2>
+      <ol>{QUESTIONS.map(([q, n]) => <li key={q}><a href={`#fig-${n}`}><span>Fig. {n}</span>{q}</a></li>)}</ol>
     </section>
 
     <nav aria-label="Report contents" className="resource-report-contents">
