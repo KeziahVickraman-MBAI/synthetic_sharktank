@@ -487,3 +487,41 @@ test('compare GLM and Kimi: identical jobs for both lanes, diversity measured pe
   assert.equal(ev.type, 'open_compared');
   assert.deepEqual(ev.detail.models.map((m) => m.model_id), ['zai-org/GLM-5.3', 'moonshotai/Kimi-K3']);
 });
+
+test('every idea on a board gets its own form and main signal, picked by the server and sent to the model', () => {
+  const s = ready();
+  const picks = board.pickIndustries(s.brief, { example: true });
+  const plans = board.planIndustries(s, picks, PROVIDER_IDS, board.seededRng('axes'));
+  const slots = plans.flatMap((p) => p.slots);
+  const forms = slots.flatMap((x) => x.forms.map((f) => f.name));
+  const signals = slots.flatMap((x) => x.signals.map((f) => f.name));
+  assert.equal(forms.length, slots.flatMap((x) => x.domains).length);
+  assert.equal(new Set(forms).size, forms.length, 'no form twice on one board');
+  assert.equal(new Set(signals).size, signals.length, 'no signal twice on one board');
+  const job = board.areaIdeasJob(s, plans[0].industry, slots[0]);
+  assert.match(job.vars.domains, new RegExp(`Form \\(kind\\): ${slots[0].forms[0].name.replace(/[()]/g, '\\$&')}`));
+  const reply = job.schema.parse(job.demo());
+  assert.equal(reply.ideas[0].kind, slots[0].forms[0].name);
+  assert.equal(reply.ideas[0].works_by, slots[0].signals[0].name);
+  // The log remembers them, so the next board starts with fresh ones.
+  s.events.push({ at: '', type: 'ideas_made', detail: { domains: [], forms, signals } });
+  const next = board.planIndustries(s, picks, PROVIDER_IDS, board.seededRng('axes2')).flatMap((p) => p.slots.flatMap((x) => x.forms.map((f) => f.name)));
+  assert.ok(next.every((f) => !forms.includes(f)), 'the next board uses forms not used yet');
+});
+
+test('the plain chat answers become off-limits for the idea prompt, for the brief they were asked about', () => {
+  const s = ready();
+  assert.equal(board.plainChatFresh(s), false);
+  const job = board.plainChatJob(s);
+  assert.equal(job.promptId, 'tank_ask');
+  board.applyPlainChat(s, { provider: 'claude', model: 'demo', demo: true, ideas: job.schema.parse(job.demo()).ideas });
+  assert.equal(board.plainChatFresh(s), true);
+  const first = s.plain_chat.ideas[0].name;
+  assert.ok(board.offLimits(s).some((x) => x.name === first));
+  const plan = board.planIndustry(s, industryById('kitchen'), ['claude']);
+  assert.match(board.areaIdeasJob(s, plan.industry, plan.slots[0]).vars.avoid, new RegExp(first));
+  // A changed brief makes the stored answer stale: it is no longer off-limits.
+  s.brief = { ...s.brief, problem: 'Something else entirely.' };
+  assert.equal(board.plainChatFresh(s), false);
+  assert.ok(!board.offLimits(s).some((x) => x.name === first));
+});

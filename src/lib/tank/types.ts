@@ -642,6 +642,16 @@ export interface AskRun {
   ideas: AskIdea[];
 }
 
+/** The plain chat answer kept for the idea board (src/lib/tank/ideaBoard.ts offLimits). */
+export interface PlainChat {
+  question: string;
+  provider: ProviderId;
+  model: string;
+  demo: boolean;
+  at: string;
+  ideas: { name: string; pitch: string; form: string }[];
+}
+
 export interface TankSession {
   /** Original run preserved when trying another what-if. */
   exploration_parent?: string;
@@ -678,6 +688,11 @@ export interface TankSession {
   open_compare?: OpenCompare | null;
   /** Ideas page, "Ask an AI yourself": plain questions to one model, placed on the shelf chart. Newest last. Not on the board. */
   ask?: AskRun[] | null;
+  /**
+   * Stage 3 (Ideas): what a model says to the plain question from the brief (the same prompt as the
+   * "Try a direct AI chat" box), asked once per brief. The board's ideas are told to stay away from it.
+   */
+  plain_chat?: PlainChat | null;
   /**
    * Stage 3 (Ideas): ideas that left the board (shuffled away, or their industry removed), kept so
    * "Your choices" can put them back. Newest last, at most ARCHIVE_MAX (src/lib/tank/ideaBoard.ts).

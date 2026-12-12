@@ -5,6 +5,8 @@
 // No "server-only" here, so tests can load it.
 import { z } from "zod";
 import { ANALOGY_DOMAINS, domainByName, type AnalogyDomain } from "../../../config/tank/analogy-domains";
+import { PRODUCT_FORMS, PRODUCT_SIGNALS, type ProductForm, type ProductSignal } from "../../../config/tank/product-axes";
+import { AskOutput, SAMPLE_ANSWERS, defaultQuestion } from "./ask";
 import { EXAMPLE_INDUSTRY_IDS, IDEAS_PER_INDUSTRY, INDUSTRIES, INDUSTRIES_MAX, INDUSTRIES_SHOWN, industryById, industryIn, type Industry } from "../../../config/tank/industries";
 import { briefText, playText } from "./brief";
 import { EXAMPLE_AUGMENTS, EXAMPLE_BY_INDUSTRY } from "./demo/example";
@@ -14,11 +16,13 @@ import { PlatformDraftOutput } from "./generate";
 import { ideaPromptText, makeIdea, type IdeaReply } from "./ideas";
 import { pickDomains, shuffled, type Rng } from "./seeds";
 import { QUICK } from "./speed";
-import { AugmentIdeaOutput, BaselineIdeasOutput, PROVIDER_IDS, industryIdeas, obviousIdea, type ArchivedIdea, type Brief, type Idea, type IdeaVersion, type ProviderId, type ProviderStatus, type TankSession } from "./types";
+import { AugmentIdeaOutput, BaselineIdeasOutput, PROVIDER_IDS, industryIdeas, obviousIdea, type ArchivedIdea, type Brief, type Idea, type IdeaVersion, type ProviderId, type PlainChat, type ProviderStatus, type TankSession } from "./types";
 
 export const PROMPT_AREA_IDEAS = "tank_area_ideas";
 export const PROMPT_AREA_OBVIOUS = "tank_area_obvious";
 export const PROMPT_AUGMENT = "tank_augment";
+/** The plain chat question uses the same prompt as the "Try a direct AI chat" box, so it is what that box would say. */
+export const PROMPT_PLAIN_CHAT = "tank_ask";
 
 // ---------- small helpers ----------
 
@@ -99,6 +103,8 @@ export function assertBoardOpen(s: TankSession): void {
 export interface Slot {
   provider: ProviderId;
   domains: AnalogyDomain[]; // one idea per domain
+  forms: ProductForm[]; // the familiar form for each idea, fixed here (never by the model)
+  signals: ProductSignal[]; // the main sensing method for each idea, fixed here
   at: number[]; // each idea's position among the industry's new ideas (0, 1, 2)
 }
 export interface IndustryPlan {
@@ -108,42 +114,128 @@ export interface IndustryPlan {
   obvious: ProviderId | null;
 }
 
-/** Distant domains already used for ideas in this session (from the log). */
-export const usedBoardDomains = (s: TankSession): string[] =>
-  s.events.filter((e) => e.type === "ideas_made" || e.type === "ideas_shuffled").flatMap((e) => ((e.detail as { domains?: string[] } | undefined)?.domains ?? []));
+/** Distant domains (or forms, or signals) already used for ideas in this session (from the log). */
+const usedOnBoard = (s: TankSession, key: "domains" | "forms" | "signals"): string[] =>
+  s.events.filter((e) => e.type === "ideas_made" || e.type === "ideas_shuffled").flatMap((e) => ((e.detail as Partial<Record<typeof key, string[]>> | undefined)?.[key] ?? []));
+export const usedBoardDomains = (s: TankSession) => usedOnBoard(s, "domains");
+export const usedBoardForms = (s: TankSession) => usedOnBoard(s, "forms");
+export const usedBoardSignals = (s: TankSession) => usedOnBoard(s, "signals");
+
+export interface UsedAxes {
+  domains: string[];
+  forms: string[];
+  signals: string[];
+}
+const usedAxes = (s: TankSession): UsedAxes => ({ domains: usedBoardDomains(s), forms: usedBoardForms(s), signals: usedBoardSignals(s) });
 
 /**
- * Plan `count` new ideas for one area: a forced distant domain for each (picked here, never by the
- * model), spread across the lanes so that more than one model contributes when more than one is connected.
+ * Plan `count` new ideas for one area: a forced distant domain, a familiar form and a main sensing
+ * method for each (all picked here, never by the model, and all different within the plan), spread
+ * across the lanes so that more than one model contributes when more than one is connected.
+ * Left to choose, models give every idea the same form and signal as a plain chat would.
  */
-export function planIndustry(s: TankSession, industry: Industry, lanes: readonly ProviderId[], o: { count?: number; turn?: number; used?: readonly string[]; rng?: Rng } = {}): IndustryPlan {
+export function planIndustry(s: TankSession, industry: Industry, lanes: readonly ProviderId[], o: { count?: number; turn?: number; used?: readonly string[]; usedAxes?: Partial<UsedAxes>; rng?: Rng } = {}): IndustryPlan {
   const count = o.count ?? IDEAS_PER_INDUSTRY;
   const scripted = s.mode === "demo" && s.example ? EXAMPLE_BY_INDUSTRY[industry.id] : undefined;
   const firstTime = !(s.industries_seen ?? []).includes(industry.id);
-  const domains = scripted && firstTime && count === IDEAS_PER_INDUSTRY ? scripted.domains.map((n) => domainByName(n)!) : pickDomains(ANALOGY_DOMAINS, o.used ?? usedBoardDomains(s), count, o.rng ?? Math.random);
+  const rng = o.rng ?? Math.random;
+  const domains = scripted && firstTime && count === IDEAS_PER_INDUSTRY ? scripted.domains.map((n) => domainByName(n)!) : pickDomains(ANALOGY_DOMAINS, o.used ?? o.usedAxes?.domains ?? usedBoardDomains(s), count, rng);
+  // Picked after the domains, so the domains are the same as before for the same random source.
+  const forms = pickDomains(PRODUCT_FORMS, o.usedAxes?.forms ?? usedBoardForms(s), count, rng);
+  const signals = pickDomains(PRODUCT_SIGNALS, o.usedAxes?.signals ?? usedBoardSignals(s), count, rng);
   const slots: Slot[] = [];
   domains.forEach((domain, k) => {
     const provider = lanes[((o.turn ?? 0) + k) % lanes.length];
     const slot = slots.find((x) => x.provider === provider);
     if (slot) {
       slot.domains.push(domain);
+      slot.forms.push(forms[k]);
+      slot.signals.push(signals[k]);
       slot.at.push(k);
-    } else slots.push({ provider, domains: [domain], at: [k] });
+    } else slots.push({ provider, domains: [domain], forms: [forms[k]], signals: [signals[k]], at: [k] });
   });
   return { industry, slots, obvious: obviousIdea(s, industry.id) ? null : lanes[(o.turn ?? 0) % lanes.length] };
 }
 
-/** Plans for several areas at once. Each area starts on a different lane, and no domain is used twice. */
+/** Plans for several areas at once. Each area starts on a different lane, and no domain, form or signal is used twice (as far as the pools allow). */
 export function planIndustries(s: TankSession, industries: readonly Industry[], lanes: readonly ProviderId[], rng?: Rng): IndustryPlan[] {
-  const used = [...usedBoardDomains(s)];
+  const used = usedAxes(s);
   return industries.map((industry, turn) => {
-    const plan = planIndustry(s, industry, lanes, { turn, used, rng });
-    used.push(...plan.slots.flatMap((x) => x.domains.map((d) => d.name)));
+    const plan = planIndustry(s, industry, lanes, { turn, usedAxes: used, rng });
+    for (const x of plan.slots) {
+      used.domains.push(...x.domains.map((d) => d.name));
+      used.forms.push(...x.forms.map((d) => d.name));
+      used.signals.push(...x.signals.map((d) => d.name));
+    }
     return plan;
   });
 }
 
 // ---------- what each model is asked ----------
+
+/** As PlatformDraftOutput, but "kind" and "works_by" are handed to the model, not chosen by it. */
+export const BoardDraftOutput = PlatformDraftOutput.extend({
+  ideas: z.array(
+    PlatformDraftOutput.shape.ideas.element.extend({
+      kind: z.string().describe("the form given for this idea, copied exactly"),
+      works_by: z.string().describe("the main sensing method given for this idea, copied exactly"),
+    }),
+  ),
+});
+
+// ---------- the plain chat answer (what a chatbot says when simply asked) ----------
+
+/** The lane that answers the plain question: Claude when it is connected (it is the chat most people use), otherwise the first lane. */
+export const plainChatLane = (lanes: readonly ProviderId[]): ProviderId => (lanes.includes("claude") ? "claude" : lanes[0]);
+
+/** True when the stored plain chat answer is for the brief as it is now. */
+export const plainChatFresh = (s: TankSession) => !!s.plain_chat && s.plain_chat.question === defaultQuestion(s.brief);
+
+/** The plain question, as typed into a chat window: the same prompt and question as the "Try a direct AI chat" box. */
+export function plainChatJob(s: TankSession) {
+  return {
+    stage: "ideas:plain_chat",
+    effort: QUICK,
+    promptId: PROMPT_PLAIN_CHAT,
+    vars: { question: defaultQuestion(s.brief) },
+    schema: AskOutput,
+    demo: () => ({ ideas: SAMPLE_ANSWERS.map(({ name, pitch, description, form }) => ({ name, pitch, description, form })) }),
+    meta: { purpose: "off-limits for the board" },
+  };
+}
+
+export function applyPlainChat(s: TankSession, a: { provider: ProviderId; model: string; demo: boolean; ideas: { name: string; pitch: string; form: string }[]; now?: Date }): void {
+  const at = (a.now ?? new Date()).toISOString();
+  s.plain_chat = { question: defaultQuestion(s.brief), provider: a.provider, model: a.model, demo: a.demo, at, ideas: a.ideas.map(({ name, pitch, form }) => ({ name, pitch, form })) } satisfies PlainChat;
+  s.events.push({ at, type: "plain_chat", detail: { provider: a.provider, model: a.model, ideas: a.ideas.map((x) => x.name), demo: a.demo } });
+}
+
+/** How many plain answers the idea prompt lists as off-limits, at most. */
+export const OFF_LIMITS_MAX = 14;
+
+/**
+ * The answers the board's ideas must not repeat: the plain chat answer, the owner's own "Try a
+ * direct AI chat" answers (newest first) and the "what any AI suggests" ideas. One per name.
+ */
+export function offLimits(s: TankSession): { name: string; pitch: string; form: string }[] {
+  const all = [
+    ...(plainChatFresh(s) ? s.plain_chat!.ideas : []),
+    ...[...(s.ask ?? [])].reverse().flatMap((r) => r.ideas),
+    ...s.ideas.filter((x) => x.set === "baseline").map((x) => ({ name: x.name, pitch: x.pitch, form: x.form })),
+  ];
+  const out: typeof all = [];
+  for (const x of all) if (!out.some((y) => same(y.name, x.name))) out.push(x);
+  return out.slice(0, OFF_LIMITS_MAX);
+}
+
+const shortForm = (t: string) => {
+  const one = t.replace(/\s+/g, " ").trim();
+  return one.length > 90 ? `${one.slice(0, 90).replace(/\s+\S*$/, "")}...` : one;
+};
+export const offLimitsText = (s: TankSession): string => {
+  const list = offLimits(s);
+  return list.length ? list.map((x) => `- ${x.name}: ${x.pitch.trim()} (form: ${shortForm(x.form)})`).join("\n") : "(none yet: rely on your own list of obvious products)";
+};
 
 export interface BoardOutput {
   obvious?: string[];
@@ -195,19 +287,20 @@ export function areaIdeasJob(s: TankSession, industry: Industry, slot: Slot): Bo
       whatif: play.provocation,
       persona: brief.persona ? play.persona : "(none chosen: skip this lens)",
       count: String(n),
-      domains: slot.domains.map((d, k) => `Idea ${k + 1}: ${d.name} (for example: ${d.principle})`).join("\n"),
+      domains: slot.domains.map((d, k) => `Idea ${k + 1}: ${d.name} (for example: ${d.principle})\n  Form (kind): ${slot.forms[k].name}\n  Main signal (works_by): ${slot.signals[k].name}`).join("\n"),
+      avoid: offLimitsText(s),
     },
-    schema: PlatformDraftOutput as unknown as z.ZodType<BoardOutput>,
+    schema: BoardDraftOutput as unknown as z.ZodType<BoardOutput>,
     check: (d) => checkBoardIdeas(d, n, taken),
     // The scratch fields (obvious, principle, kind, works_by) are filled in too, so the sample answer has the shape a model's has.
     demo: () => ({
       obvious: [industry.sample.obvious],
       ideas: slot.domains.map((d, k) => {
         const idea = sampleIdea(s, industry, d, slot.at[k] ?? k, taken);
-        return { domain: d.name, principle: `In ${lowerFirst(d.name)}, ${d.principle}.`, kind: idea.name, works_by: `borrowed from ${lowerFirst(d.name)}`, ...idea };
+        return { domain: d.name, principle: `In ${lowerFirst(d.name)}, ${d.principle}.`, kind: slot.forms[k].name, works_by: slot.signals[k].name, ...idea };
       }),
     }),
-    meta: { industry: industry.id, analogy_domains: slot.domains.map((d) => d.name) },
+    meta: { industry: industry.id, analogy_domains: slot.domains.map((d) => d.name), forms: slot.forms.map((d) => d.name), signals: slot.signals.map((d) => d.name), off_limits: offLimits(s).map((x) => x.name) },
   };
 }
 
@@ -343,6 +436,9 @@ export interface MadeIdeas {
   prompt_version: string;
   obvious: boolean;
   domains: string[];
+  /** The forms and signals handed to the model (missing on results made before they were fixed in code). */
+  forms?: string[];
+  signals?: string[];
   replies: IdeaReply[];
 }
 export interface BoardResult {
@@ -401,6 +497,8 @@ function logMade(s: TankSession, industry: string, made: { m: MadeIdeas; ideas: 
       obvious_model: mine.filter((x) => x.m.obvious).map((x) => ({ provider: x.m.provider, model: x.m.model }))[0] ?? null,
       obvious: mine.filter((x) => x.m.obvious).flatMap((x) => x.ideas.map(brief))[0] ?? null,
       domains: mine.filter((x) => !x.m.obvious).flatMap((x) => x.m.domains),
+      forms: mine.filter((x) => !x.m.obvious).flatMap((x) => x.m.forms ?? []),
+      signals: mine.filter((x) => !x.m.obvious).flatMap((x) => x.m.signals ?? []),
       demo: mine.every((x) => x.m.demo),
     },
   });
@@ -508,6 +606,8 @@ export function applyShuffleIdeas(s: TankSession, a: Stamp & { industry: string;
       kept: industryIdeas(s, a.industry).filter((x) => x.shortlisted).map(brief),
       ideas: made.filter((x) => !x.m.obvious).flatMap((x) => x.ideas.map((idea) => ({ ...brief(idea), provider: idea.provider, model: idea.model }))),
       domains: fresh.flatMap((m) => m.domains),
+      forms: fresh.flatMap((m) => m.forms ?? []),
+      signals: fresh.flatMap((m) => m.signals ?? []),
       demo: fresh.every((m) => m.demo),
     },
   });

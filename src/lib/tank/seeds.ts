@@ -54,8 +54,8 @@ export function plantSeeds(s: TankSession): Idea[] {
 export const usedDomains = (s: TankSession, except?: { provider: string; set: string }) =>
   s.runs.filter((r) => !(except && r.provider === except.provider && r.set === except.set)).flatMap((r) => r.analogy_domains);
 
-/** `n` different domains at random, avoiding the ones already used (as far as the pool allows). */
-export function pickDomains(pool: readonly AnalogyDomain[], used: readonly string[], n = 3, rng: Rng = Math.random): AnalogyDomain[] {
+/** `n` different domains (or any named items: forms, signals) at random, avoiding the ones already used (as far as the pool allows). */
+export function pickDomains<T extends Pick<AnalogyDomain, "name">>(pool: readonly T[], used: readonly string[], n = 3, rng: Rng = Math.random): T[] {
   const taken = new Set(used.map((u) => u.toLowerCase()));
   const fresh = shuffled(pool.filter((d) => !taken.has(d.name.toLowerCase())), rng);
   const stale = shuffled(pool.filter((d) => taken.has(d.name.toLowerCase())), rng);
