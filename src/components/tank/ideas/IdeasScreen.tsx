@@ -264,7 +264,7 @@ export default function IdeasScreen() {
       )}
       {/* The chart and the direct AI chat sit together: answers asked below appear on the chart as purple diamonds. */}
       <div ref={matrixRef} tabIndex={-1} aria-label="Novelty and practicality chart" className="scroll-mt-[120px] rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-violet-600">
-        <PracticalityMatrix session={session} onSelect={select} highlightRun={highlightRun} />
+        <PracticalityMatrix session={session} onSelect={select} onKeep={star} isKeeping={cardActions.isKeeping} highlightRun={highlightRun} />
       </div>
       {(session.ideas.some(i => !estimateFor(session, i)) || askNeeding(session).length > 0) && <Button variant="ghost" disabled={busy("practicality")} onClick={() => call("practicality").catch(() => {})}>{busy("practicality") ? "Estimating practicality…" : "Retry AI practicality estimates"}</Button>}
       <details ref={comparisonRef} id="ai-chat-comparison" tabIndex={-1} className="scroll-mt-[120px] border-t border-line pt-4">

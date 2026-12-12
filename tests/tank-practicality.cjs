@@ -118,3 +118,30 @@ test('the ideas you kept are picked out on the chart (pulsing and named); the ot
   for (const i of s.ideas) i.shortlisted = false;
   assert.doesNotMatch(renderToStaticMarkup(React.createElement(Matrix, { session: s })), /data-highlight="kept"/);
 });
+test('name labels on the chart do not run into each other', () => {
+  const { placeLabels } = require('../src/components/tank/ideas/PracticalityMatrix.tsx');
+  // The screenshot case: two picked-out answers close together on the same line.
+  const placed = placeLabels([
+    { key: 'a', cx: 214, cy: 112, text: 'Family Voice Recorder', color: '#000' },
+    { key: 'b', cx: 289, cy: 119, text: 'AI Reminder Speaker', color: '#000' },
+    { key: 'c', cx: 660, cy: 200, text: 'Right Edge Idea', color: '#000' },
+  ]);
+  const box = (p) => { const w = p.text.length * 6.9 + 4; return { x0: p.anchor === 'start' ? p.lx : p.lx - w, x1: p.anchor === 'start' ? p.lx + w : p.lx, y0: p.ly - 12, y1: p.ly + 4 }; };
+  const [a, b, c] = placed.map(box);
+  assert.ok(!(a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0), 'the two labels overlap');
+  assert.equal(placed[2].anchor, 'end', 'a point near the right edge is labelled to its left');
+  assert.ok(c.x1 <= 716);
+});
+test('on the Ideas page every placed point is a keyboard-reachable button; elsewhere the chart stays a picture', () => {
+  const s = withChat('claude');
+  for (const a of s.ask[0].ideas) a.practicality = { ...sampleAskPracticality(a), input: askPracticalityKey(s, a), model: 'sample', sample: true, at: s.created_at };
+  const placed = matrixRows(s).filter((r) => r.novelty !== null && r.practicality !== null).length;
+  const html = renderToStaticMarkup(React.createElement(Matrix, { session: s, onSelect: () => {}, onKeep: () => {} }));
+  assert.equal((html.match(/data-hit="idea"/g) || []).length, placed);
+  assert.equal((html.match(/data-hit="chat"/g) || []).length, 4);
+  assert.match(html, /tabindex="0" role="button"/);
+  assert.match(html, /click it to keep it or open it/);
+  const still = renderToStaticMarkup(React.createElement(Matrix, { session: s }));
+  assert.doesNotMatch(still, /data-hit=/);
+  assert.match(still, /role="img"/);
+});
