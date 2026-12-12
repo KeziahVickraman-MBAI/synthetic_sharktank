@@ -12,6 +12,7 @@ import { allPersonas } from "@/lib/tank/sharks";
 import { loadCaseBook } from "@/lib/tank/sharkCases";
 import { DESIGN_DIMENSIONS } from "@/lib/tank/designReview";
 import { fixtureSession } from "@/lib/tank/demo/fixture";
+import { STAGES } from "@/lib/tank/flow";
 import { SAMPLE_ANSWERS, SAMPLE_POINTS, baselineKey, defaultQuestion } from "@/lib/tank/ask";
 import { askPracticalityKey, chatVersusIdeas, practicalityKey, sampleAskPracticality, samplePracticality, sharkPracticality } from "@/lib/tank/practicality";
 import type { AskRun, TankSession } from "@/lib/tank/types";
@@ -39,8 +40,13 @@ function More({ title = "Full method", children }: { title?: string; children: R
     <div className="space-y-4 pb-4 text-[15px] leading-relaxed text-mist-hi">{children}</div>
   </details>;
 }
-/** One screen of the app: its number and name, the idea behind it, then figures and notes. */
-function Screen({ n, title, concept, children }: { n: number; title: string; concept: string; children: ReactNode }) {
+/** One screen of the app, named and explained as the app itself does (src/lib/tank/flow.ts). */
+const stage = (id: (typeof STAGES)[number]["id"]) => {
+  const k = STAGES.findIndex((x) => x.id === id);
+  return { n: k + 1, title: STAGES[k].title, concept: STAGES[k].concept };
+};
+function Screen({ id, children }: { id: (typeof STAGES)[number]["id"]; children: ReactNode }) {
+  const { n, title, concept } = stage(id);
   return <section id={`screen-${n}`} className="report-topic scroll-mt-8 space-y-5 border-t border-line pt-10">
     <header>
       <p className="text-xs font-semibold uppercase tracking-[.14em]" style={{ color: C.idea }}>Screen {n}</p>
@@ -61,7 +67,8 @@ const first = (t: string) => (t.split(/(?<=[.!?:])\s/)[0] ?? t).replace(/:$/, ".
 
 /** The sample run as the Ideas screen shows it: practicality estimates, and a Claude chat run on the map. */
 function sampleRun(): TankSession {
-  const s = fixtureSession("resources-sample");
+  // A fixed date: this page is prerendered at build time, where `new Date()` is not allowed.
+  const s = fixtureSession("resources-sample", "2026-01-01T00:00:00.000Z");
   for (const i of s.ideas) i.practicality = { ...samplePracticality(i), input: practicalityKey(s, i), model: "sample", sample: true, at: s.created_at };
   const run: AskRun = {
     id: "sample-chat", at: s.created_at, model: "claude", served_model: "demo", question: defaultQuestion(s.brief), demo: true,
@@ -117,13 +124,13 @@ export default function ResourceReport() {
   return <article className="space-y-14">
     <section id="journey" className="space-y-5">
       <Figure n={1} title="The six screens, and what each one produces" caption="Click a screen to jump to its explanation. The ideas, scores and verdicts below come from the built-in sample run unless marked illustrative.">
-        <JourneyDiagram />
+        <JourneyDiagram screens={STAGES.map((x) => ({ id: x.id, title: x.title }))} />
       </Figure>
       <p className="max-w-3xl text-[15px] leading-relaxed text-mist-hi">We use pretrained models and do not change their weights. “Training” here means the prompts, reference products, Shark personas and scoring rules that guide them (Figure 12).</p>
     </section>
 
     {/* ---------- Screen 1 ---------- */}
-    <Screen n={1} title="Brief" concept="Problem framing: one structured brief that every later step reads.">
+    <Screen id="brief">
       <Figure n={2} title="The brief feeds every model call">
         <BriefMock fields={[
           { label: "Target user", text: first(s.brief!.target_user) },
@@ -140,7 +147,7 @@ export default function ResourceReport() {
     </Screen>
 
     {/* ---------- Screen 2 ---------- */}
-    <Screen n={2} title="Explore" concept="Provocation: a playful push, chosen first, pulls the ideas away from the average answer.">
+    <Screen id="play">
       <Figure n={3} title="Three pushes every idea must use (sample run)">
         <PushCards cards={pushes} />
       </Figure>
@@ -152,7 +159,7 @@ export default function ResourceReport() {
     </Screen>
 
     {/* ---------- Screen 3 ---------- */}
-    <Screen n={3} title="Ideas" concept="Regression to the mean: ideas are pushed away from the obvious answer, and the distance is measured.">
+    <Screen id="generate">
       <Figure n={4} title="Who writes what on the board" caption="With Claude, GLM and Kimi all connected, each writes one idea per industry and the obvious answers rotate. A failed job is logged and left empty, never filled with scripted ideas.">
         <BoardDiagram />
       </Figure>
@@ -192,7 +199,7 @@ export default function ResourceReport() {
     </Screen>
 
     {/* ---------- Screen 4 ---------- */}
-    <Screen n={4} title="Prototype" concept="Prototyping and iteration: an idea you can hold, score and rework is harder to fool yourself about.">
+    <Screen id="studio">
       <Figure n={8} title="Two separate checks on each kept idea">
         <DesignTree dims={DESIGN_DIMENSIONS.map((d) => ({ key: d.key, label: d.label, question: d.question, parent: d.parent }))} />
       </Figure>
@@ -213,7 +220,7 @@ export default function ResourceReport() {
     </Screen>
 
     {/* ---------- Screen 5 ---------- */}
-    <Screen n={5} title="Sharks" concept="Evaluation frameworks: four simulated judges, three named lenses, one transparent sum.">
+    <Screen id="sharks">
       <Figure n={9} title="The panel">
         <SharkPanel sharks={TANK_SHARKS.map((x) => ({ id: x.id, name: x.name, role: x.role, home: x.home, intro: x.intro }))} />
       </Figure>
@@ -235,7 +242,7 @@ export default function ResourceReport() {
     </Screen>
 
     {/* ---------- Screen 6 ---------- */}
-    <Screen n={6} title="Plan" concept="Convergence: the shortlist becomes a plan and a printable project report.">
+    <Screen id="report">
       <Figure n={11} title="Reading the map’s four corners">
         <QuadrantGuide />
       </Figure>

@@ -87,8 +87,8 @@ const MAP: Record<string, [number, number, number]> = {
   "School Doc Slip": [0.5, 0.42, 72], "Readback Slip": [0.78, 0.5, 95], "Holdfast Chime": [0.84, 0.02, 90], "Holdline": [0.32, 0.4, 77],
 };
 
-export function fixtureSession(id: string): TankSession {
-  const now = new Date().toISOString();
+/** `now` is optional so prerendered pages (the /resources report) can pass a fixed date. */
+export function fixtureSession(id: string, now: string = new Date().toISOString()): TankSession {
   const brief = buildBrief(EXAMPLE_ANSWERS);
   brief.provocation = EXAMPLE_CARDS[2];
   brief.persona = EXAMPLE_PERSONAS[2];
