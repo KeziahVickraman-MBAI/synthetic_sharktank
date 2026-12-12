@@ -131,13 +131,11 @@ export default function PlanSummary({ session, m }: { session: TankSession; m: R
   };
   const last = PLAN_PAGES.length - 1;
   const pager = (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6 print:hidden">
-      {page > 0 ? (
-        <Button variant="secondary" onClick={() => go(page - 1)}>
-          <ArrowLeft aria-hidden /> Back: {PLAN_PAGES[page - 1].label}
+    <div className="flex flex-wrap items-center gap-3 print:hidden">
+      {page > 0 && (
+        <Button variant="secondary" onClick={() => go(page - 1)} aria-label={`Back: ${PLAN_PAGES[page - 1].label}`}>
+          <ArrowLeft aria-hidden /> Back
         </Button>
-      ) : (
-        <span />
       )}
       {page < last && (
         <Button variant="primary" onClick={() => go(page + 1)}>
@@ -149,7 +147,8 @@ export default function PlanSummary({ session, m }: { session: TankSession; m: R
 
   return (
     <div id="plan-pages" className="scroll-mt-28 space-y-12">
-      <nav aria-label="Screens of the plan" className="print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+      <nav aria-label="Screens of the plan">
         <ol className="flex flex-wrap gap-2">
           {PLAN_PAGES.map((pg, k) => (
             <li key={pg.label}>
@@ -166,8 +165,8 @@ export default function PlanSummary({ session, m }: { session: TankSession; m: R
           ))}
         </ol>
       </nav>
-
       {pager}
+      </div>
 
       {page === 0 && (
         <>
