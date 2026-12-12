@@ -1,0 +1,44 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Render the server documentation with the repository's TypeScript test harness. */
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const Module = require('node:module');
+const ts = require('typescript');
+const React = require('react');
+const { renderToStaticMarkup } = require('react-dom/server');
+const root = path.resolve(__dirname, '..');
+const originalLoad = Module._load;
+Module._load = function (name, parent, isMain) {
+  if (name === 'server-only') return {};
+  return originalLoad.call(this, name.startsWith('@/') ? path.join(root, 'src', name.slice(2)) : name, parent, isMain);
+};
+for (const extension of ['.ts', '.tsx']) {
+  require.extensions[extension] = (module, filename) => module._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
+  }).outputText, filename);
+}
+const ResourceGuide = require('../src/components/tank/ResourceGuide.tsx').default;
+const { SHELF } = require('../config/tank/shelf.ts');
+const graph = require('../config/tank/shark-graph.json');
+const book = require('../config/tank/shark-cases.json');
+const html = renderToStaticMarkup(React.createElement(ResourceGuide));
+const escaped = (value) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+
+test('resource guide links every recorded product, persona and case source', () => {
+  const urls = new Set([
+    ...SHELF.flatMap((p) => p.sources.map((s) => s.url)),
+    ...graph.nodes.flatMap((n) => [n.source, n.also_source]),
+    ...book.cases.flatMap((c) => [c.source, c.also_source]),
+  ].filter(Boolean));
+  for (const url of urls) assert.ok(html.includes(`href="${escaped(url)}"`), `Missing recorded source: ${url}`);
+});
+
+test('resource guide renders closed disclosures and unique destinations for contextual links', () => {
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(ids.length, new Set(ids).size, 'duplicate IDs make reference navigation ambiguous');
+  for (const id of ['resource-and-model-training', 'resource-metrics', 'resource-shark-scores', 'resource-design', 'resource-models', 'resource-personas', 'resource-sources']) assert.ok(ids.includes(id));
+  assert.doesNotMatch(html, /<details[^>]*\sopen(?:[\s=>])/);
+  assert.match(html, /does not train or fine-tune/);
+  assert.match(html, /Exact sample-design formulas/);
+});

@@ -1,8 +1,6 @@
 "use client";
-// "More about the method" on the landing page, folded away so the page leads with the journey: one
-// disclosure holding the topics (the Sharks, why models agree, the course ideas, the Double Diamond,
-// the models), each of which opens on its own. Closed until clicked. A link to #more, or to a topic
-// inside it (#sharks, #models), opens it, and that topic too, so the nav link still lands somewhere.
+// Shared resource disclosure. Hash links reveal the target and all enclosing topics,
+// including when a previously visited topic has since been closed.
 import { useEffect, useRef } from "react";
 import { ChevronRight } from "lucide-react";
 
@@ -11,17 +9,30 @@ export default function MethodFold({ id, title, note, className, children }: { i
   useEffect(() => {
     const reveal = () => {
       const fold = ref.current;
-      const hash = decodeURIComponent(window.location.hash.slice(1));
+      let hash: string;
+      try { hash = decodeURIComponent(window.location.hash.slice(1)); } catch { return; }
       if (!fold || !hash) return;
       const target = hash === id ? fold : fold.querySelector<HTMLElement>(`[id="${CSS.escape(hash)}"]`);
       if (!target) return;
       fold.open = true;
-      if (target instanceof HTMLDetailsElement) target.open = true;
+      let ancestor: HTMLElement | null = target;
+      while (ancestor && ancestor !== fold) {
+        if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
+        ancestor = ancestor.parentElement;
+      }
       requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
     };
     reveal();
+    const revisit = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest("a") : null;
+      if (link?.getAttribute("href")?.startsWith("#")) requestAnimationFrame(reveal);
+    };
     window.addEventListener("hashchange", reveal);
-    return () => window.removeEventListener("hashchange", reveal);
+    document.addEventListener("click", revisit);
+    return () => {
+      window.removeEventListener("hashchange", reveal);
+      document.removeEventListener("click", revisit);
+    };
   }, [id]);
 
   return (
