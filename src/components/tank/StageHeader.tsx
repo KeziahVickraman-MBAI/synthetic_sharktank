@@ -32,7 +32,7 @@ export function StageHeader({ stage, title, intro, children, className }: { stag
             <div className="mt-1 ml-5 max-w-[720px] space-y-2 rounded-lg border border-line bg-navy px-4 py-3 text-mist-hi">
               <p className="dt-label">{info.label}</p>
               <p>{info.about || info.principle}</p>
-              <a href="#resource-and-model-training" className="dt-link">Method, scoring and references</a>
+              <a href="/resources" target="_blank" rel="noopener noreferrer" className="dt-link">Method, scoring and references</a>
             </div>
           </details>
         )}

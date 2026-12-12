@@ -19,10 +19,11 @@ for (const extension of ['.ts', '.tsx']) {
   }).outputText, filename);
 }
 const ResourceGuide = require('../src/components/tank/ResourceGuide.tsx').default;
+const ResourceReport = require('../src/components/tank/ResourceReport.tsx').default;
 const { SHELF } = require('../config/tank/shelf.ts');
 const graph = require('../config/tank/shark-graph.json');
 const book = require('../config/tank/shark-cases.json');
-const html = renderToStaticMarkup(React.createElement(ResourceGuide));
+const html = renderToStaticMarkup(React.createElement(ResourceReport));
 const escaped = (value) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
 
 test('resource guide links every recorded product, persona and case source', () => {
@@ -34,11 +35,17 @@ test('resource guide links every recorded product, persona and case source', () 
   for (const url of urls) assert.ok(html.includes(`href="${escaped(url)}"`), `Missing recorded source: ${url}`);
 });
 
-test('resource guide renders closed disclosures and unique destinations for contextual links', () => {
+test('resource guide renders readable report sections and unique destinations for contextual links', () => {
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(ids.length, new Set(ids).size, 'duplicate IDs make reference navigation ambiguous');
-  for (const id of ['resource-and-model-training', 'resource-metrics', 'resource-shark-scores', 'resource-design', 'resource-models', 'resource-personas', 'resource-sources']) assert.ok(ids.includes(id));
-  assert.doesNotMatch(html, /<details[^>]*\sopen(?:[\s=>])/);
+  for (const id of ['resource-metrics', 'resource-shark-scores', 'resource-design', 'resource-models', 'resource-personas', 'resource-sources']) assert.ok(ids.includes(id));
+  assert.doesNotMatch(html, /<details/);
   assert.match(html, /does not train or fine-tune/);
   assert.match(html, /Exact sample-design formulas/);
 });
+
+ test('app footer opens the standalone report without embedding its content', () => {
+  const footer = renderToStaticMarkup(React.createElement(ResourceGuide));
+  assert.match(footer, /href="\/resources" target="_blank"/);
+  assert.doesNotMatch(footer, /cosine distance|<table|<details/);
+ });
