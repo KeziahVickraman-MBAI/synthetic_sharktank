@@ -30,7 +30,7 @@ import IndustryFilter from "./IndustryFilter";
 import IdeasWait from "./IdeasWait";
 import PracticalityMatrix from "./PracticalityMatrix";
 import AskPanel from "./AskPanel";
-import { estimateFor, moonshots } from "@/lib/tank/practicality";
+import { askNeeding, estimateFor, moonshots } from "@/lib/tank/practicality";
 import { AddIndustryDialog, RemoveIndustryDialog } from "./IndustryDialogs";
 import { useStored } from "./useStored";
 
@@ -255,16 +255,9 @@ export default function IdeasScreen() {
           )}
         </section>
       )}
+      {/* The chart and the direct AI chat sit together: answers asked below appear on the chart as purple diamonds. */}
       <PracticalityMatrix session={session} onSelect={select} />
-      {session.ideas.some(i => !estimateFor(session, i)) && <Button variant="ghost" disabled={busy("practicality")} onClick={() => call("practicality").catch(() => {})}>{busy("practicality") ? "Estimating practicality…" : "Retry AI practicality estimates"}</Button>}
-      <details className="rounded-xl border border-line p-4">
-        <summary className="cursor-pointer font-medium text-mist-hi">Explore more directions</summary>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <Button variant="secondary" disabled={working || industries.length >= INDUSTRIES_MAX} onClick={() => setAdding(true)}><Plus aria-hidden /> Add industry</Button>
-          <Button variant="secondary" disabled={working} onClick={shuffleIndustries}>{shufflingAll ? <Ping /> : <Shuffle aria-hidden />} Shuffle industries</Button>
-        </div>
-
-      </details>
+      {(session.ideas.some(i => !estimateFor(session, i)) || askNeeding(session).length > 0) && <Button variant="ghost" disabled={busy("practicality")} onClick={() => call("practicality").catch(() => {})}>{busy("practicality") ? "Estimating practicality…" : "Retry AI practicality estimates"}</Button>}
       <details ref={comparisonRef} id="ai-chat-comparison" tabIndex={-1} className="scroll-mt-[120px] border-t border-line pt-4">
         <summary className="min-h-11 cursor-pointer font-medium text-mist-hi">Compare with AI chat</summary>
         <div className="space-y-4 pt-3">
@@ -284,6 +277,14 @@ export default function IdeasScreen() {
           </details>
           <Button variant="ghost" onClick={backToMap}><ArrowUp aria-hidden /> Back to idea map</Button>
         </div>
+      </details>
+      <details className="rounded-xl border border-line p-4">
+        <summary className="cursor-pointer font-medium text-mist-hi">Explore more directions</summary>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button variant="secondary" disabled={working || industries.length >= INDUSTRIES_MAX} onClick={() => setAdding(true)}><Plus aria-hidden /> Add industry</Button>
+          <Button variant="secondary" disabled={working} onClick={shuffleIndustries}>{shufflingAll ? <Ping /> : <Shuffle aria-hidden />} Shuffle industries</Button>
+        </div>
+
       </details>
       <ChoiceLog session={session} onRestore={restore} onRevert={revert} onOpen={select} onKeep={star} isBusy={busy} working={working} error={choiceError} />
       {earlier.length > 0 && <EarlierIdeas session={session} ideas={earlier} selectedId={selectedId} onSelect={select} {...cardActions} />}

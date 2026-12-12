@@ -6,7 +6,7 @@
 // never have to remember to ask for them.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { estimateFor, practicalityKey } from "@/lib/tank/practicality";
+import { askNeeding, askPracticalityKey, estimateFor, practicalityKey } from "@/lib/tank/practicality";
 import { api } from "@/lib/client";
 import { chatKey } from "@/lib/tank/ask";
 import { rememberTank, serverForgets, tankApi } from "@/lib/tank/clientSession";
@@ -145,8 +145,10 @@ export function TankProvider({ id, children }: { id: string; children: React.Rea
     }
 
     const needing = session.ideas.filter(i => !estimateFor(session, i));
-    const practicalAttempt = needing.map(i => `${i.id}:${practicalityKey(session, i)}`).join(",");
-    if (needing.length && t.practicality !== practicalAttempt) {
+    // The direct AI chat answers are scored in the same batch, so they sit on the same matrix.
+    const asksNeeding = askNeeding(session);
+    const practicalAttempt = [...needing.map(i => `${i.id}:${practicalityKey(session, i)}`), ...asksNeeding.map(a => `${a.id}:${askPracticalityKey(session, a.answer)}`)].join(",");
+    if ((needing.length || asksNeeding.length) && t.practicality !== practicalAttempt) {
       t.practicality = practicalAttempt;
       call("practicality", {}, { quiet: true }).catch(() => {});
     }

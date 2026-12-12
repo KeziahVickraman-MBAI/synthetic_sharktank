@@ -48,3 +48,48 @@ test('Markdown report includes unkept moonshots, movement and sourced product no
  assert.match(report,/## Worth showcasing/);assert.match(report,/## Product references/);assert.match(report,/Estimate to Shark score/);
  for(const r of moonshots(s)) assert.ok(report.includes(r.idea.name));
 });
+
+// ---------- the direct AI chat answers on the same matrix ----------
+const { SAMPLE_ANSWERS, baselineKey } = require('../src/lib/tank/ask.ts');
+const { chatPoints, chatVersusIdeas, askNeeding, askPracticalityKey, sampleAskPracticality } = require('../src/lib/tank/practicality.ts');
+function withChat(model = 'claude', xs = [20, 25, 30, 35]) {
+  const s = sample();
+  const ideas = SAMPLE_ANSWERS.slice(0, xs.length).map(({ name, pitch, description, form }, k) => ({ name, pitch, description, form, x: xs[k] }));
+  s.ask = [{ id: 'r1', at: s.created_at, model, served_model: 'demo', question: 'q', demo: true, baseline_key: baselineKey(s), engine: 'sample', note: null, ideas }];
+  return s;
+}
+test('chat answers need an estimate until they get one for the brief as it is now', () => {
+  const s = withChat();
+  assert.equal(askNeeding(s).length, 4);
+  assert.equal(askNeeding(s)[0].id, 'ask:r1:0');
+  for (const a of s.ask[0].ideas) a.practicality = { ...sampleAskPracticality(a), input: askPracticalityKey(s, a), model: 'sample', sample: true, at: s.created_at };
+  assert.equal(askNeeding(s).length, 0);
+  assert.ok(chatPoints(s).every((c) => c.practicality !== null));
+  s.brief.budget = 'S$20';
+  assert.equal(askNeeding(s).length, 4, 'a changed brief makes the estimates stale');
+});
+test('a chat run measured against an older yardstick is not drawn', () => {
+  const s = withChat();
+  s.ask[0].baseline_key = 'old';
+  assert.equal(chatPoints(s).length, 0);
+  assert.equal(chatVersusIdeas(s).chat, null);
+});
+test('the matrix draws chat answers as purple diamonds and compares mean novelty per model', () => {
+  const s = withChat('gpt');
+  for (const a of s.ask[0].ideas) a.practicality = { ...sampleAskPracticality(a), input: askPracticalityKey(s, a), model: 'sample', sample: true, at: s.created_at };
+  const v = chatVersusIdeas(s);
+  assert.equal(v.chat, 28);
+  assert.deepEqual(v.by_model.map((m) => m.model), ['gpt']);
+  const html = renderToStaticMarkup(React.createElement(Matrix, { session: s }));
+  assert.match(html, /#7c3aed/);
+  assert.match(html, /GPT chat, mean novelty/);
+  assert.match(html, /Direct AI chat answers/);
+  for (const a of s.ask[0].ideas) assert.ok(html.includes(a.name));
+});
+test('without a chat run the matrix invites one instead of claiming a gap', () => {
+  const s = sample();
+  s.ask = [];
+  const html = renderToStaticMarkup(React.createElement(Matrix, { session: s }));
+  assert.match(html, /Ask Claude or GPT the same question/);
+  assert.doesNotMatch(html, /points further/);
+});

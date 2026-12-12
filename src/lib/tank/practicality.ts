@@ -1,6 +1,7 @@
+import { askText, plottedRuns } from "./ask";
 import { textHash } from "./novelty";
 import { readPanel } from "./panel";
-import { ideaText, type Idea, type TankSession } from "./types";
+import { ideaText, type AskIdea, type AskModelId, type Idea, type TankSession } from "./types";
 
 export interface PracticalityEstimate { score: number; reason: string; input: string; model: string; sample: boolean; at: string }
 export const practicalityKey = (s: TankSession, i: Idea) => textHash(JSON.stringify([ideaText(i), i.dimensions, i.materials, s.brief?.budget, s.brief?.constraints, s.profile]));
@@ -26,7 +27,43 @@ export function matrixRows(s: TankSession) {
     return { idea, novelty, estimate, shark, practicality, label: shark !== null ? "Shark score" : "AI estimate", box: novelty !== null && practicality !== null ? quadrant(novelty, practicality) : null };
   });
 }
-export const moonshots = (s: TankSession) => matrixRows(s).filter(r => r.idea.set !== "baseline" && r.novelty !== null && r.novelty >= 50 && (r.box === "Moonshot: worth showcasing" || (r.estimate && r.estimate.score < 50)));
+// ---------- the direct AI chat answers, on the same matrix ----------
+
+/** An answer from "Try a direct AI chat", scored on the same inputs as an idea (it has no size or materials). */
+export const askPracticalityKey = (s: TankSession, a: AskIdea) => textHash(JSON.stringify([askText(a), s.brief?.budget, s.brief?.constraints, s.profile]));
+export function askEstimateFor(s: TankSession, a: AskIdea) {
+  const e = a.practicality;
+  return e?.input === askPracticalityKey(s, a) ? e : null;
+}
+/** Every placed chat answer that still needs an estimate, with the id it is sent under. */
+export const askNeeding = (s: TankSession) =>
+  plottedRuns(s).flatMap((r) => r.ideas.flatMap((a, k) => (a.x !== null && !askEstimateFor(s, a) ? [{ id: `ask:${r.id}:${k}`, run: r.id, k, answer: a }] : [])));
+
+export interface ChatPoint { key: string; name: string; model: AskModelId; novelty: number; practicality: number | null; reason: string | null }
+/** The chat answers that can be drawn: placed on this session's yardstick, newest run first. */
+export const chatPoints = (s: TankSession): ChatPoint[] =>
+  [...plottedRuns(s)].reverse().flatMap((r) => r.ideas.flatMap((a, k) => {
+    if (a.x === null) return [];
+    const e = askEstimateFor(s, a);
+    return [{ key: `${r.id}:${k}`, name: a.name, model: r.model, novelty: a.x, practicality: e?.score ?? null, reason: e?.reason ?? null }];
+  }));
+
+const avg = (xs: number[]) => (xs.length ? Math.round(xs.reduce((t, x) => t + x, 0) / xs.length) : null);
+/** Mean novelty of your ideas against the direct chat answers, per model and overall. */
+export function chatVersusIdeas(s: TankSession) {
+  const mine = matrixRows(s).filter((r) => r.idea.set === "platform" && r.novelty !== null).map((r) => r.novelty!);
+  const chat = chatPoints(s);
+  const models = [...new Set(chat.map((c) => c.model))];
+  return {
+    ideas: avg(mine),
+    n_ideas: mine.length,
+    chat: avg(chat.map((c) => c.novelty)),
+    n_chat: chat.length,
+    by_model: models.map((m) => ({ model: m, mean: avg(chat.filter((c) => c.model === m).map((c) => c.novelty))!, n: chat.filter((c) => c.model === m).length })),
+  };
+}
+
+export const moonshots =(s: TankSession) => matrixRows(s).filter(r => r.idea.set !== "baseline" && r.novelty !== null && r.novelty >= 50 && (r.box === "Moonshot: worth showcasing" || (r.estimate && r.estimate.score < 50)));
 export const matrixMovement = (s: TankSession) => matrixRows(s).filter(r => r.shark !== null && r.estimate).map(r => ({ idea_id: r.idea.id, name: r.idea.name, novelty: r.novelty, estimate: r.estimate!.score, shark: r.shark!, delta: r.shark! - r.estimate!.score }));
 
 // Written examples, not a model prediction. These are deliberately independent of novelty.
@@ -43,7 +80,17 @@ const SAMPLE: Record<string, [number, string]> = {
   "Stepline": [66, "A compact light strip is feasible; recognition and setup need testing."],
   "Scenedial": [41, "Context-sensitive translation and scene recognition stretch the compute budget."],
   "Talkspan": [44, "Reliable translation in a compact device is constrained by latency and compute."],
+  // The direct AI chat's sample answers: familiar products, built from off-the-shelf parts.
+  "Family Voice Recorder": [84, "Off-the-shelf microphone and phone app; transcription accuracy in a noisy flat needs testing."],
+  "Smart Family Hub Display": [76, "A standard tablet-class display fits the budget; wall mounting and setup add cost."],
+  "AI Reminder Speaker": [82, "A smart-speaker build with known parts; voice separation in a busy home needs testing."],
+  "AI Note Pendant": [70, "Small enough to build, but battery life in a wearable is the tightest limit."],
 };
+/** The scripted estimate for a direct AI chat answer in a sample run. */
+export function sampleAskPracticality(a: Pick<AskIdea, "name">): { score: number; reason: string } {
+  const pair = SAMPLE[a.name] ?? [78, "Scripted estimate: a familiar product built from known components; costs still need checking."];
+  return { score: pair[0], reason: pair[1] };
+}
 export function samplePracticality(i: Idea): { score: number; reason: string } {
   const pair = SAMPLE[i.name] ?? (i.set === "baseline" ? [80, "Familiar components and a conventional form; costs and reliability still need validation."] as const : [55, "Scripted mid-range estimate: the concept needs cost and component validation against the brief."] as const);
   return { score: pair[0], reason: pair[1] };

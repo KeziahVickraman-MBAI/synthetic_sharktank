@@ -607,7 +607,8 @@ export interface AskIdea {
   form: string;
   /** Distance from what any AI suggests (novelty index, 0-100), on this session's yardstick. */
   x: number | null;
-
+  /** The same AI practicality estimate the board's ideas get, so the answer sits on the same matrix (practicality.ts). */
+  practicality?: import("./practicality").PracticalityEstimate;
 }
 
 export interface AskRun {
