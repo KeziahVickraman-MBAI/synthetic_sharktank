@@ -19,6 +19,7 @@ import { Panel } from "@/components/ui/panel";
 import PlanBoard from "./PlanBoard";
 import { Button } from "@/components/ui/button";
 import BmcCanvas from "./BmcCanvas";
+import { usePhoneNav } from "../PhoneNav";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const laneLabel = (id: string) => PLAN_LANES.find((l) => l.id === id)?.label ?? id;
@@ -112,7 +113,7 @@ function ChosenIdea({ session, m }: { session: TankSession; m: ReportModel }) {
   );
 }
 
-export default function PlanSummary({ session, m }: { session: TankSession; m: ReportModel }) {
+export default function PlanSummary({ session, m, phoneActive = false }: { session: TankSession; m: ReportModel; /** Phone app: this tab is showing, so its pages drive the bottom bar. */ phoneActive?: boolean }) {
   const [page, setPage] = useState(0);
   const plan = launchPlan(session, m.idea);
   const first = [...plan.tasks].sort((a, b) => a.week - b.week || a.day - b.day)[0];
@@ -130,8 +131,19 @@ export default function PlanSummary({ session, m }: { session: TankSession; m: R
     document.getElementById("plan-pages")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   };
   const last = PLAN_PAGES.length - 1;
+  // Phone app: the pages' Back and Next live in the bottom bar (the last page leaves Next to the screen).
+  usePhoneNav(
+    "step",
+    phoneActive
+      ? {
+          back: page > 0 ? { label: "Back", onClick: () => go(page - 1) } : undefined,
+          next: page < last ? { label: PLAN_PAGES[page + 1].label, onClick: () => go(page + 1) } : undefined,
+          hint: page < last ? `${page + 1} of ${PLAN_PAGES.length}: ${PLAN_PAGES[page].label}` : undefined,
+        }
+      : null,
+  );
   const pager = (
-    <div className="flex flex-wrap items-center gap-3 print:hidden">
+    <div className="phone-app-hide flex flex-wrap items-center gap-3 print:hidden">
       {page > 0 && (
         <Button variant="secondary" onClick={() => go(page - 1)} aria-label={`Back: ${PLAN_PAGES[page - 1].label}`}>
           <ArrowLeft aria-hidden /> Back

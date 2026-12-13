@@ -30,6 +30,9 @@ import { Button } from "@/components/ui/button";
 import { Field, Textarea } from "@/components/ui/input";
 import { Panel } from "@/components/ui/panel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { usePhoneApp } from "@/components/tank/LayoutPreference";
+import { usePhoneNav } from "@/components/tank/PhoneNav";
 
 const one = (v: number) => v.toFixed(1);
 const f3 = (v: number | null | undefined) => (typeof v === "number" ? v.toFixed(3) : "not measured");
@@ -500,13 +503,18 @@ const TAB = "data-[state=inactive]:hidden print:!block print:pt-10";
 export default function ReportScreen() {
   const { session, act, busy } = useTank();
   const m = reportModel(session);
+  // Phone app: the save and export buttons live in a bottom sheet, opened from the bottom bar.
+  const phone = usePhoneApp();
+  const [tab, setTab] = useState("plan");
+  const [exportOpen, setExportOpen] = useState(false);
+  usePhoneNav("screen", m?.crowned ? { next: { label: "Save & export", onClick: () => setExportOpen(true) }, hint: null } : null);
   return (
     <>
     {m && <ProjectPrint session={session} model={m} />}
     <div className="mx-auto max-w-[1200px] space-y-6 print:hidden">
       <StageHeader stage="report" title={m?.crowned ? "Save the plan" : "Choose your winner"} intro={m?.crowned ? "Your concept, launch plan and supporting evidence are ready to save." : "Choose the idea you want to develop before saving the final plan."}>
         {m?.crowned && (
-          <div className="flex flex-col items-stretch gap-3 print:hidden sm:items-end">
+          <div className="phone-app-hide flex flex-col items-stretch gap-3 print:hidden sm:items-end">
             <Button variant="primary" onClick={() => window.print()}>
               <Printer aria-hidden />
               Save project report as PDF
@@ -537,7 +545,7 @@ export default function ReportScreen() {
             </div>
           )}
           {/* The screen tabs stay mounted; the dedicated project report handles printing. */}
-          <Tabs defaultValue="plan">
+          <Tabs value={tab} onValueChange={setTab}>
             <TabsList aria-label="The plan and supporting evidence" className="print:hidden">
               <TabsTrigger value="plan">Plan</TabsTrigger>
               <TabsTrigger value="report">
@@ -546,7 +554,7 @@ export default function ReportScreen() {
               </TabsTrigger>
             </TabsList>
             <TabsContent value="plan" forceMount className={TAB}>
-              <PlanSummary session={session} m={m} />
+              <PlanSummary session={session} m={m} phoneActive={phone && tab === "plan"} />
             </TabsContent>
             <TabsContent value="report" forceMount className={`${TAB} max-w-[820px] space-y-8`}>
               <Concept m={m} challenge={session.brief?.challenge ?? null} />
@@ -569,6 +577,24 @@ export default function ReportScreen() {
         </>
       )}
       <StageNext from="report" />
+      {phone && m?.crowned && (
+        <Dialog open={exportOpen} onOpenChange={setExportOpen}>
+          <DialogContent>
+            <DialogTitle>Save &amp; export</DialogTitle>
+            <DialogDescription>Your concept, launch plan and evidence, ready to keep.</DialogDescription>
+            <div className="mt-5 space-y-5">
+              <Button variant="primary" className="w-full" onClick={() => { setExportOpen(false); requestAnimationFrame(() => window.print()); }}>
+                <Printer aria-hidden />
+                Save project report as PDF
+              </Button>
+              <div className="space-y-2">
+                <p className="dt-label">Business Model Canvas</p>
+                <div className="phone-export-buttons"><BmcExportButtons session={session} /></div>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div></>
   );
 }

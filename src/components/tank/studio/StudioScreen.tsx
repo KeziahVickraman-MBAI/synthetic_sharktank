@@ -30,6 +30,7 @@ import PartsList from "./PartsList";
 import { ReadinessSummary, ReworkStatus } from "./Readiness";
 import { PartCard, useParts, ViewToolbar } from "./ViewControls";
 import Workbench, { type WorkbenchTab } from "./Workbench";
+import { usePhoneApp } from "../LayoutPreference";
 
 /**
  * Is the Python engine up? Asks as soon as the page opens (the provider's check may be minutes old),
@@ -186,6 +187,9 @@ export default function StudioScreen() {
   const [dimsHost, setDimsHost] = useState<HTMLDivElement | null>(null);
   const [dirty, setDirty] = useState(false); // the sliders hold unsaved changes
   const [justReworked, setJustReworked] = useState<string | null>(null);
+  // Phone app: the design tools are a bottom sheet over the viewer.
+  const phone = usePhoneApp();
+  const [toolsOpen, setToolsOpen] = useState(false);
   // Arriving from another stage with ?idea=<id> selects that idea; a later pick here wins.
   const wanted = useSearchParams().get("idea");
 
@@ -243,6 +247,7 @@ export default function StudioScreen() {
     setScoresFor(id);
     setTab("scores");
     setReplay((n) => n + 1);
+    if (phone) return setToolsOpen(true);
     // On smaller screens the tools sit below the viewer: bring requested scores into view.
     const tools = document.getElementById("model-tools");
     if (tools && tools.getBoundingClientRect().top > window.innerHeight * 0.6) tools.scrollIntoView({ block: "start" });
@@ -255,7 +260,7 @@ export default function StudioScreen() {
 
       <div className="flex flex-wrap gap-3">
         <Button variant="primary" disabled={!selected?.model3d?.report} onClick={() => selected && showScores(selected.id)}>Review this design</Button>
-        <Button asChild variant="outline"><Link href={`/tank/${session.id}/sharks`}>Skip to Sharks</Link></Button>
+        <Button asChild variant="outline" className="phone-app-hide"><Link href={`/tank/${session.id}/sharks`}>Skip to Sharks</Link></Button>
       </div>
       {engine === false && (
         <Panel tone="solid" role="status" className="flex items-start gap-3 border-coral/50">
@@ -274,10 +279,10 @@ export default function StudioScreen() {
       )}
 
       {/* Keep scoring visible beside the viewer on desktop, below it on smaller screens. */}
-      <div className="workspace-studio grid gap-4 lg:grid-cols-[160px_minmax(0,1fr)_320px] lg:items-start lg:gap-x-5 lg:gap-y-6 xl:grid-cols-[190px_minmax(0,1fr)_350px] xl:gap-x-6">
+      <div data-tools-open={phone && toolsOpen ? "" : undefined} className="workspace-studio grid gap-4 lg:grid-cols-[160px_minmax(0,1fr)_320px] lg:items-start lg:gap-x-5 lg:gap-y-6 xl:grid-cols-[190px_minmax(0,1fr)_350px] xl:gap-x-6">
         {/* ---------- left: what can be prototyped (a select on narrow screens) ---------- */}
         <nav aria-label="Ideas to prototype" className="min-w-0 space-y-3 lg:row-span-2 lg:space-y-5">
-          <Link href={`/tank/${session.id}/generate`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-medium text-mist transition-colors hover:text-foam">
+          <Link href={`/tank/${session.id}/generate`} className="phone-app-hide inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-medium text-mist transition-colors hover:text-foam">
             <ArrowLeft className="size-4" aria-hidden />
             Back to the ideas
           </Link>
@@ -366,6 +371,11 @@ export default function StudioScreen() {
                     Click the model for its usability, practicality and aesthetics scores; adjust its size with the button in the corner. Drag to turn, scroll to zoom, right-drag to pan (arrow keys and + / - with the view in focus).{" "}
                     {showing === "print" ? "The grid is a 220 mm print bed; the file prints as this one piece." : "Shown as the finished product; the file you download prints as one piece."}
                   </p>
+                  {phone && model && (
+                    <Button variant="secondary" className="mt-3 w-full" aria-haspopup="dialog" aria-expanded={toolsOpen} aria-controls="model-tools" onClick={() => setToolsOpen(true)}>
+                      Design tools: review, parts, print, files
+                    </Button>
+                  )}
                 </>
               ) : (
                 <Panel tone="inset" className="mt-4 grid min-h-[320px] place-items-center text-center">
@@ -408,11 +418,13 @@ export default function StudioScreen() {
             dimsOpen={dimsOpen}
             onDimsOpen={setDimsOpen}
             onDirty={setDirty}
+            onPhoneClose={phone ? () => setToolsOpen(false) : undefined}
             scores={<DesignScores idea={selected} previewing={!!live} revealed={scoresFor === selected.id} onReveal={() => showScores(selected.id)} replay={replay} onReworked={setJustReworked} />}
             parts={<PartsList program={model.program} values={values} report={shown} active={activePart} onActive={(index) => setLit(index === null ? null : { key: modelKey, index })} />}
           />
         )}
       </div>
+      {phone && toolsOpen && <div className="fixed inset-0 z-40 bg-foam/30" aria-hidden onClick={() => setToolsOpen(false)} />}
       <StageNext from="studio" label="Continue to Sharks" note="The AI design review is optional. Your kept ideas are ready for the panel." />
     </div>
   );

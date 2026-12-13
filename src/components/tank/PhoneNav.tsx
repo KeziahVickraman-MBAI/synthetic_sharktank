@@ -4,8 +4,9 @@
 // (phone-app.css), so the desktop layout is untouched.
 //
 // What Back and Next do, most specific first:
-//   "step"  - a screen with steps of its own (the Brief questions) takes over the bar for those steps;
-//   "stage" - the stage's StageNext passes its label, note and lock reason;
+//   "step"   - a screen with steps of its own (the Brief questions) takes over the bar for those steps;
+//   "screen" - a screen's own main action (Save & export on the Plan);
+//   "stage"  - the stage's StageNext passes its label, note and lock reason;
 //   default - the previous and the next stage of the journey.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -35,7 +36,9 @@ export interface PhoneNavConfig {
   /** A short line above the buttons (what is still needed, what happens next). */
   hint?: string | null;
 }
-type Level = "stage" | "step";
+type Level = "stage" | "screen" | "step";
+/** Most specific first. */
+const LEVELS: Level[] = ["step", "screen", "stage"];
 
 interface Store {
   configs: React.RefObject<Partial<Record<Level, PhoneNavConfig | null>>>;
@@ -210,9 +213,10 @@ export function PhoneBottomBar() {
   // always runs the screen's latest handler (the bar only re-renders when a label changes).
   const resolve = () => {
     const configs = store?.configs.current ?? {};
-    return [configs.step ?? null, configs.stage ?? null] as const;
+    return LEVELS.map((l) => configs[l] ?? null);
   };
-  const [step, stage] = resolve();
+  const first = <K extends keyof PhoneNavConfig>(levels: (PhoneNavConfig | null)[], k: K): PhoneNavConfig[K] | undefined => levels.find((c) => c && c[k] !== undefined)?.[k];
+  const levels = resolve();
 
   const at = current ? STAGE_IDS.indexOf(current) : -1;
   const prev = at > 0 ? STAGE_IDS[at - 1] : null;
@@ -223,14 +227,16 @@ export function PhoneBottomBar() {
     next: after ? { label: stageInfo(after).title, href: stagePath(session.id, after), disabled: !!reason } : null,
     hint: reason ? `Next: ${stageInfo(after!).title}. ${reason}` : null,
   };
-  const pick = <K extends keyof PhoneNavConfig>(k: K): PhoneNavConfig[K] => (step && step[k] !== undefined ? step[k] : stage && stage[k] !== undefined ? stage[k] : fallback[k]);
+  const pick = <K extends keyof PhoneNavConfig>(k: K): PhoneNavConfig[K] => {
+    const v = first(levels, k);
+    return v !== undefined ? v : fallback[k];
+  };
   const live = (k: "back" | "next", a: PhoneNavAction | null | undefined) =>
     a?.onClick
       ? {
           ...a,
           onClick: () => {
-            const [st, sg] = resolve();
-            const now = st && st[k] !== undefined ? st[k] : sg && sg[k] !== undefined ? sg[k] : null;
+            const now = first(resolve(), k);
             (now?.onClick ?? a.onClick)?.();
           },
         }
