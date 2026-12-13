@@ -44,6 +44,58 @@ html[data-phone-app] .phone-bar-button { -webkit-tap-highlight-color: transparen
 html[data-phone-app] .workspace-heading { gap: 0.5rem; }
 html[data-phone-app] .workspace-heading h1 { font-size: 1.625rem; line-height: 1.2; margin-top: 0; }
 
+/* ---------- Bottom sheets instead of centred dialogs and side panels ---------- */
+/* Every Radix dialog (idea panel, Improve, Judge again, industry dialogs, the menu) slides up from
+   the bottom. Dialogs are portaled to <body>, so this keys on the html attribute, not the container.
+   In Phone mode on a wide window the sheet keeps the phone column's width. */
+html[data-phone-app] [data-slot="dialog-content"] {
+  top: auto !important;
+  bottom: 0 !important;
+  left: 50% !important;
+  right: auto !important;
+  translate: -50% 0 !important;
+  width: 100% !important;
+  max-width: 520px !important;
+  height: auto !important;
+  max-height: 92dvh !important;
+  border: 2px solid var(--color-foam) !important;
+  border-bottom: 0 !important;
+  border-radius: 22px 22px 0 0 !important;
+  padding: 1.75rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom)) !important;
+  overscroll-behavior: contain;
+  box-shadow: 0 -6px 0 rgb(30 51 72 / 0.08), 0 -16px 40px rgb(23 25 28 / 0.18) !important;
+  animation: phone-sheet-up 240ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+/* The grab handle. */
+html[data-phone-app] [data-slot="dialog-content"]::before {
+  content: "";
+  position: absolute;
+  top: 0.5rem;
+  left: 50%;
+  width: 2.75rem;
+  height: 0.3rem;
+  translate: -50% 0;
+  border-radius: 999px;
+  background: var(--color-line-strong);
+}
+html[data-phone-app] [data-slot="dialog-content"] > button[aria-label="Close"] { top: 0.75rem; right: 0.75rem; width: 3rem; height: 3rem; }
+@keyframes phone-sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-phone-app] [data-slot="dialog-content"] { animation: none; }
+}
+
+/* ---------- Larger tap targets, no zoom on focus ---------- */
+html[data-phone-app] :is(.tank-workspace, [data-slot="dialog-content"]) [data-slot="button"] { min-height: 3rem; }
+html[data-phone-app] :is(.tank-workspace, [data-slot="dialog-content"]) [data-slot="button"].min-h-9 { min-height: 2.75rem; }
+html[data-phone-app] :is(.tank-workspace, [data-slot="dialog-content"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { font-size: 16px; min-height: 3rem; }
+html[data-phone-app] :is(.tank-workspace, [data-slot="dialog-content"]) summary { min-height: 3rem; padding-block: 0.625rem; }
+/* Tabs share the width instead of scrolling sideways. */
+html[data-phone-app] .tank-workspace [role="tablist"] { overflow-x: visible; flex-wrap: nowrap; }
+html[data-phone-app] .tank-workspace [role="tablist"] > [role="tab"] { flex: 1 1 0; min-width: 0; min-height: 3rem; white-space: normal; text-align: center; justify-content: center; line-height: 1.2; padding-inline: 0.375rem; }
+
 @media print {
   html[data-phone-app] .phone-app-only { display: none !important; }
 }
