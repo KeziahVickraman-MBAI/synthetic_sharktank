@@ -6,6 +6,7 @@ import { ArrowRight, ChevronRight, Lock } from "lucide-react";
 import { lockReason, STAGE_IDS, stageAfter, stageInfo, stagePath, type StageId } from "@/lib/tank/flow";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { usePhoneNav } from "./PhoneNav";
 import { useTank } from "./TankProvider";
 
 export function StageHeader({ stage, title, intro, children, className }: { stage: StageId; title?: string; intro?: React.ReactNode; children?: React.ReactNode; className?: string }) {
@@ -18,7 +19,7 @@ export function StageHeader({ stage, title, intro, children, className }: { stag
     // own work (and its one main action) starts right after.
     <div className={cn("workspace-heading flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between", className)}>
       <div className="max-w-[820px]">
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <p className="phone-app-hide flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="dt-label">{step >= 0 ? `Step ${step + 1} of ${STAGE_IDS.length}` : "Earlier screen"}</span>
         </p>
         <h1 className="mt-1 text-2xl sm:text-3xl">{title ?? info.verb}</h1>
@@ -53,12 +54,21 @@ export function StageHeader({ stage, title, intro, children, className }: { stag
 export function StageNext({ from, label, note, pending, className }: { from: StageId; label?: string; note?: string; pending?: string | null; className?: string }) {
   const { session } = useTank();
   const next = stageAfter(from);
-  if (!next) return null;
-  const info = stageInfo(next);
-  const reason = lockReason(next, session);
+  const info = next ? stageInfo(next) : null;
+  const reason = next ? lockReason(next, session) : null;
+  // On a phone this block is hidden; the bottom bar shows the same way on (PhoneNav.tsx).
+  usePhoneNav(
+    "stage",
+    next && info
+      ? reason
+        ? { next: { label: info.title, disabled: true }, hint: `Next: ${info.title}. ${reason}` }
+        : { next: { label: label ?? `Continue to ${info.title}`, href: stagePath(session.id, next), quiet: !!pending }, hint: pending ?? note ?? null }
+      : null,
+  );
+  if (!next || !info) return null;
   if (reason)
     return (
-      <p className={cn("flex items-start gap-2 border-t border-line pt-4 text-sm text-mist print:hidden", className)}>
+      <p className={cn("phone-app-hide flex items-start gap-2 border-t border-line pt-4 text-sm text-mist print:hidden", className)}>
         <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
         <span>
           <span className="font-medium text-mist-hi">
@@ -69,7 +79,7 @@ export function StageNext({ from, label, note, pending, className }: { from: Sta
       </p>
     );
   return (
-    <div className={cn("workspace-next sticky bottom-0 z-30 -mx-6 flex flex-col items-start gap-2 border-t border-line bg-abyss/95 px-6 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between lg:-mx-8 lg:px-8 print:hidden", className)}>
+    <div className={cn("workspace-next phone-app-hide sticky bottom-0 z-30 -mx-6 flex flex-col items-start gap-2 border-t border-line bg-abyss/95 px-6 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between lg:-mx-8 lg:px-8 print:hidden", className)}>
       <p className="text-sm text-mist">{pending ?? note ?? `Next: stage ${info.n}, ${info.title.toLowerCase()}. ${info.verb}.`}</p>
       <Button asChild variant={pending ? "secondary" : "primary"}>
         <Link href={stagePath(session.id, next)}>

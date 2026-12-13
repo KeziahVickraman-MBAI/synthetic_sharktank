@@ -6,6 +6,44 @@
 html:not([data-phone-app]) .phone-app-only { display: none !important; }
 html[data-phone-app] .phone-app-hide { display: none !important; }
 
+/* ---------- The frame: top bar, one screen of content, bottom bar ---------- */
+/* The workspace fills the screen as a column, so the bottom bar sits at the foot of the screen
+   even when a screen is short. */
+html[data-phone-app] .tank-workspace {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+html[data-phone-app] .tank-workspace > .workspace-main {
+  flex: 1 0 auto;
+  max-width: 100%;
+  padding: 1rem 1rem 1.5rem;
+  overflow-x: clip;
+}
+/* Inside a tank, the site footer's link lives in the menu sheet instead. */
+html[data-phone-app] body:has(.tank-workspace) #resource-and-model-training { display: none; }
+
+html[data-phone-app] .phone-topbar {
+  padding-top: env(safe-area-inset-top);
+  background: var(--color-abyss);
+  border-bottom: 2px solid var(--color-foam);
+}
+html[data-phone-app] .phone-bottombar {
+  position: sticky;
+  bottom: 0;
+  z-index: 35;
+  display: block;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--color-abyss) 96%, transparent);
+  border-top: 2px solid var(--color-foam);
+  backdrop-filter: blur(6px);
+}
+html[data-phone-app] .phone-bar-button { -webkit-tap-highlight-color: transparent; }
+
+/* The stage title block: one compact heading (the step number is in the top bar). */
+html[data-phone-app] .workspace-heading { gap: 0.5rem; }
+html[data-phone-app] .workspace-heading h1 { font-size: 1.625rem; line-height: 1.2; margin-top: 0; }
+
 @media print {
   html[data-phone-app] .phone-app-only { display: none !important; }
 }
