@@ -6,6 +6,7 @@ import type { BriefAnswers } from "@/lib/tank/types";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import ExampleButton from "./ExampleButton";
+import { usePhoneNav } from "../PhoneNav";
 import { answered } from "./QuestionWalk";
 
 export default function AnswersReview({
@@ -38,6 +39,12 @@ export default function AnswersReview({
   onCancel: () => void;
 }) {
   const missing = BRIEF_QUESTIONS.filter((q) => !answered(draft[q.id])).length;
+  // On a phone the main way on sits in the bottom bar.
+  usePhoneNav("step", {
+    back: rebuilding ? { label: "My brief", onClick: onCancel } : undefined,
+    next: { label: "Follow-up questions", onClick: onProfile, disabled: busy || missing > 0 },
+    hint: missing > 0 ? `Answer every question first (${missing} left).` : null,
+  });
   return (
     <section aria-labelledby="review-title" className="space-y-4">
       {/* The heading on the left and every button at the top right, in view without scrolling past the five answers. */}
@@ -57,7 +64,7 @@ export default function AnswersReview({
               onExample={onExample}
             />
             {rebuilding && (
-              <Button variant="ghost" onClick={onCancel}>
+              <Button variant="ghost" className="phone-app-hide" onClick={onCancel}>
                 Back to my brief
               </Button>
             )}
@@ -74,6 +81,7 @@ export default function AnswersReview({
             </Button>
             <Button
               variant="primary"
+              className="phone-app-hide"
               disabled={busy || missing > 0}
               onClick={onProfile}
             >
@@ -85,7 +93,7 @@ export default function AnswersReview({
           </div>
         </div>
         {missing > 0 && (
-          <p className="text-right text-sm text-mist">
+          <p className="phone-app-hide text-right text-sm text-mist">
             Answer every question first ({missing} left).
           </p>
         )}

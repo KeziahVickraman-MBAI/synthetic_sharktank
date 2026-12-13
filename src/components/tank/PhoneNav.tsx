@@ -7,7 +7,7 @@
 //   "step"  - a screen with steps of its own (the Brief questions) takes over the bar for those steps;
 //   "stage" - the stage's StageNext passes its label, note and lock reason;
 //   default - the previous and the next stage of the journey.
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, ArrowRight, BookOpen, Check, Lock, Menu, ScrollText } from "lucide-react";
@@ -40,6 +40,8 @@ type Level = "stage" | "step";
 interface Store {
   configs: React.RefObject<Partial<Record<Level, PhoneNavConfig | null>>>;
   bump: () => void;
+  /** Changes on every bump, so the bar (a context consumer) re-renders. */
+  version: number;
 }
 const PhoneNavContext = createContext<Store | null>(null);
 
@@ -62,17 +64,20 @@ export function usePhoneNav(level: Level, config: PhoneNavConfig | null) {
       store.bump();
     }
   });
+  const configs = store?.configs;
+  const bump = store?.bump;
   useEffect(() => () => {
-    if (!store) return;
-    store.configs.current[level] = null;
-    store.bump();
-  }, [store, level]);
+    if (!configs || !bump) return;
+    configs.current[level] = null;
+    bump();
+  }, [configs, bump, level]);
 }
 
 export function PhoneNavProvider({ children }: { children: ReactNode }) {
   const configs = useRef<Partial<Record<Level, PhoneNavConfig | null>>>({});
-  const [, setVersion] = useState(0);
-  const store = useRef<Store>({ configs, bump: () => setVersion((v) => v + 1) }).current;
+  const [version, setVersion] = useState(0);
+  const bump = useCallback(() => setVersion((v) => v + 1), []);
+  const store = useMemo<Store>(() => ({ configs, bump, version }), [bump, version]);
   return <PhoneNavContext.Provider value={store}>{children}</PhoneNavContext.Provider>;
 }
 
@@ -201,9 +206,13 @@ export function PhoneBottomBar() {
   const store = useContext(PhoneNavContext);
   const { session } = useTank();
   const current = useCurrentStage();
-  const configs = store?.configs.current ?? {};
-  const step = configs.step ?? null;
-  const stage = configs.stage ?? null;
+  // Read the configs at render for the labels, and again at tap time for the callbacks, so a tap
+  // always runs the screen's latest handler (the bar only re-renders when a label changes).
+  const resolve = () => {
+    const configs = store?.configs.current ?? {};
+    return [configs.step ?? null, configs.stage ?? null] as const;
+  };
+  const [step, stage] = resolve();
 
   const at = current ? STAGE_IDS.indexOf(current) : -1;
   const prev = at > 0 ? STAGE_IDS[at - 1] : null;
@@ -215,8 +224,19 @@ export function PhoneBottomBar() {
     hint: reason ? `Next: ${stageInfo(after!).title}. ${reason}` : null,
   };
   const pick = <K extends keyof PhoneNavConfig>(k: K): PhoneNavConfig[K] => (step && step[k] !== undefined ? step[k] : stage && stage[k] !== undefined ? stage[k] : fallback[k]);
-  const back = pick("back");
-  const next = pick("next");
+  const live = (k: "back" | "next", a: PhoneNavAction | null | undefined) =>
+    a?.onClick
+      ? {
+          ...a,
+          onClick: () => {
+            const [st, sg] = resolve();
+            const now = st && st[k] !== undefined ? st[k] : sg && sg[k] !== undefined ? sg[k] : null;
+            (now?.onClick ?? a.onClick)?.();
+          },
+        }
+      : a;
+  const back = live("back", pick("back"));
+  const next = live("next", pick("next"));
   const hint = pick("hint");
   if (!back && !next) return null;
   return (

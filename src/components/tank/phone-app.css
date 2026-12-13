@@ -96,6 +96,15 @@ html[data-phone-app] :is(.tank-workspace, [data-slot="dialog-content"]) summary 
 html[data-phone-app] .tank-workspace [role="tablist"] { overflow-x: visible; flex-wrap: nowrap; }
 html[data-phone-app] .tank-workspace [role="tablist"] > [role="tab"] { flex: 1 1 0; min-width: 0; min-height: 3rem; white-space: normal; text-align: center; justify-content: center; line-height: 1.2; padding-inline: 0.375rem; }
 
+/* ---------- Play ---------- */
+/* The three-step strip: one row, only the current step keeps its words. */
+html[data-phone-app] .play-steps { flex-wrap: nowrap; gap: 0.375rem; }
+html[data-phone-app] .play-steps .play-step-arrow { display: none; }
+html[data-phone-app] .play-steps > li:not([aria-current]) .play-step-label {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+html[data-phone-app] .play-steps > li:not([aria-current]) > span { padding-right: 0.375rem; }
+
 @media print {
   html[data-phone-app] .phone-app-only { display: none !important; }
 }

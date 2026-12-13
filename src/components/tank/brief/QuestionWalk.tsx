@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { rise } from "@/components/ui/motion";
 import ExampleButton from "./ExampleButton";
+import { usePhoneNav } from "../PhoneNav";
 
 export interface SaveState {
   state: "idle" | "saving" | "saved" | "error";
@@ -56,6 +57,12 @@ export default function QuestionWalk({
     setNudge(false);
     onNext();
   };
+  // On a phone, Back and Next live in the bottom bar (the buttons below are hidden there).
+  usePhoneNav("step", {
+    back: step > 0 && !editingOne ? { label: "Back", onClick: () => onStep(step - 1) } : undefined,
+    next: { label: editingOne ? "Done" : step === total - 1 ? "Review answers" : "Next", onClick: next },
+    hint: null,
+  });
 
   return (
     <section aria-label="Questionnaire" className="space-y-6">
@@ -84,11 +91,11 @@ export default function QuestionWalk({
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {!editingOne && <ExampleButton hasTyped={hasTyped} busy={exampleBusy} label="Use the example brief" onExample={onExample} />}
-            <Button variant="ghost" disabled={step === 0 || editingOne} onClick={() => onStep(step - 1)}>
+            <Button variant="ghost" className="phone-app-hide" disabled={step === 0 || editingOne} onClick={() => onStep(step - 1)}>
               <ArrowLeft aria-hidden />
               Back
             </Button>
-            <Button variant="primary" onClick={next}>
+            <Button variant="primary" className="phone-app-hide" onClick={next}>
               {editingOne ? "Done" : step === total - 1 ? "Review my answers" : "Next"}
               <ArrowRight aria-hidden />
             </Button>
