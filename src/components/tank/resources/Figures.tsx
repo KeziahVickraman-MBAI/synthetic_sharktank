@@ -113,8 +113,8 @@ export function BoardDiagram() {
   const lanes: M[] = ["C", "G", "K"];
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
-        <div className="grid min-w-[520px] grid-cols-4 gap-2">
+      <div className="phone-fit overflow-x-auto">
+        <div className="phone-fit-grid grid min-w-[520px] grid-cols-4 gap-2">
           {[0, 1, 2, 3].map((p) => (
             <div key={p} className="space-y-1.5 rounded-lg p-2" style={{ background: C.soft }}>
               <p className="text-center text-xs font-semibold" style={{ color: C.mute }}>Industry {p + 1}</p>
@@ -314,7 +314,7 @@ export function SharkTotals({ examples }: { examples: TotalExample[] }) {
         <div key={e.name} className="space-y-2">
           <p className="font-semibold" style={{ color: C.ink }}>{e.name} <span className="text-xs font-normal" style={{ color: C.mute }}>{e.tag}</span></p>
           {e.scores && (
-            <div className="overflow-x-auto">
+            <div className="phone-fit overflow-x-auto">
               <table className="min-w-[420px] text-sm">
                 <thead><tr style={{ color: C.mute }}><th className="pr-6 text-left font-medium">Shark</th><th className="pr-6 text-left font-medium">Desirability</th><th className="pr-6 text-left font-medium">Viability</th><th className="text-left font-medium">Feasibility</th></tr></thead>
                 <tbody>
@@ -362,7 +362,7 @@ export function QuadrantGuide() {
 
 export function ModelMatrix({ rows, cols }: { cols: string[]; rows: { job: string; marks: (string | null)[] }[] }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="phone-fit overflow-x-auto">
       <table className="min-w-[600px] text-sm">
         <thead><tr><th className="py-2 pr-4 text-left font-medium" style={{ color: C.mute }}>Job</th>{cols.map((c) => <th key={c} className="px-2 py-2 text-center font-semibold" style={{ color: C.ink }}>{c}</th>)}</tr></thead>
         <tbody>

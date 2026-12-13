@@ -1,0 +1,194 @@
+/* The phone app layout. Every rule here is keyed on html[data-phone-app], which is set only when
+   the layout switch says Phone, or Auto on a screen under 768px (LayoutPreference.tsx). Without that
+   attribute nothing in this file applies, so the desktop/laptop layout is untouched. */
+
+/* Pieces that exist only in the phone app: hidden everywhere else. */
+html:not([data-phone-app]) .phone-app-only { display: none !important; }
+@media screen {
+  html[data-phone-app] .phone-app-hide { display: none !important; }
+}
+
+/* The phone layout is for the screen only: printing (Save as PDF) keeps the normal print layout. */
+@media screen {
+  /* ---------- The frame: top bar, one screen of content, bottom bar ---------- */
+  /* The workspace fills the screen as a column, so the bottom bar sits at the foot of the screen
+     even when a screen is short. */
+  html[data-phone-app] .tank-workspace {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+  html[data-phone-app] .tank-workspace > .workspace-main {
+    flex: 1 0 auto;
+    max-width: 100%;
+    padding: 1rem 1rem 1.5rem;
+    overflow-x: clip;
+  }
+  /* Inside a tank, the site footer's link lives in the menu sheet instead. */
+  html[data-phone-app] body:has(.tank-workspace) #resource-and-model-training { display: none; }
+
+  html[data-phone-app] .phone-topbar {
+    padding-top: env(safe-area-inset-top);
+    background: var(--color-abyss);
+    border-bottom: 2px solid var(--color-foam);
+  }
+  html[data-phone-app] .phone-bottombar {
+    position: sticky;
+    bottom: 0;
+    z-index: 35;
+    display: block;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--color-abyss) 96%, transparent);
+    border-top: 2px solid var(--color-foam);
+    backdrop-filter: blur(6px);
+  }
+  html[data-phone-app] .phone-bar-button { -webkit-tap-highlight-color: transparent; }
+
+  /* The stage title block: one compact heading (the step number is in the top bar). */
+  html[data-phone-app] .workspace-heading { gap: 0.5rem; }
+  html[data-phone-app] .workspace-heading h1 { font-size: 1.625rem; line-height: 1.2; margin-top: 0; }
+
+  /* ---------- Bottom sheets instead of centred dialogs and side panels ---------- */
+  /* Every Radix dialog (idea panel, Improve, Judge again, industry dialogs, the menu) slides up from
+     the bottom. Dialogs are portaled to <body>, so this keys on the html attribute, not the container.
+     In Phone mode on a wide window the sheet keeps the phone column's width. */
+  html[data-phone-app] [data-slot="dialog-content"] {
+    top: auto !important;
+    bottom: 0 !important;
+    left: 50% !important;
+    right: auto !important;
+    translate: -50% 0 !important;
+    width: 100% !important;
+    max-width: 520px !important;
+    height: auto !important;
+    max-height: 92dvh !important;
+    border: 2px solid var(--color-foam) !important;
+    border-bottom: 0 !important;
+    border-radius: 22px 22px 0 0 !important;
+    padding: 1.75rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom)) !important;
+    overscroll-behavior: contain;
+    box-shadow: 0 -6px 0 rgb(30 51 72 / 0.08), 0 -16px 40px rgb(23 25 28 / 0.18) !important;
+    animation: phone-sheet-up 240ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  /* The grab handle. */
+  html[data-phone-app] [data-slot="dialog-content"]::before {
+    content: "";
+    position: absolute;
+    top: 0.5rem;
+    left: 50%;
+    width: 2.75rem;
+    height: 0.3rem;
+    translate: -50% 0;
+    border-radius: 999px;
+    background: var(--color-line-strong);
+  }
+  html[data-phone-app] [data-slot="dialog-content"] > button[aria-label="Close"] { top: 0.75rem; right: 0.75rem; width: 3rem; height: 3rem; }
+  @keyframes phone-sheet-up {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-phone-app] [data-slot="dialog-content"] { animation: none; }
+  }
+
+  /* ---------- Larger tap targets, no zoom on focus ---------- */
+  html[data-phone-app] :is(.tank-workspace, [data-slot="dialog-content"]) button { min-height: 2.75rem; }
+  html[data-phone-app] :is(.tank-workspace, [data-slot="dialog-content"]) [data-slot="button"] { min-height: 3rem; }
+  html[data-phone-app] :is(.tank-workspace, [data-slot="dialog-content"]) [data-slot="button"].min-h-9 { min-height: 2.75rem; }
+  html[data-phone-app] :is(.tank-workspace, [data-slot="dialog-content"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { font-size: 16px; min-height: 3rem; }
+  html[data-phone-app] :is(.tank-workspace, [data-slot="dialog-content"]) summary { min-height: 3rem; padding-block: 0.625rem; }
+  /* Tabs share the width instead of scrolling sideways. */
+  html[data-phone-app] .tank-workspace [role="tablist"] { overflow-x: visible; flex-wrap: nowrap; }
+  html[data-phone-app] .tank-workspace [role="tablist"] > [role="tab"] { flex: 1 1 0; min-width: 0; min-height: 3rem; white-space: normal; text-align: center; justify-content: center; line-height: 1.2; padding-inline: 0.375rem; }
+
+  /* Breakpoint grids (sm:/md:/lg:/xl:) follow the browser window, not the phone column, so in Phone
+     mode on a wide window they would still split into columns: one column in the phone app. */
+  html[data-phone-app] .workspace-main :is([class*="sm:grid-cols-"], [class*="md:grid-cols-"], [class*="lg:grid-cols-"], [class*="xl:grid-cols-"]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-phone-app] .workspace-main :is([class*="sm:grid-cols-"], [class*="md:grid-cols-"], [class*="lg:grid-cols-"], [class*="xl:grid-cols-"]) > * {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  /* ---------- Play ---------- */
+  /* The three-step strip: one row, only the current step keeps its words. */
+  html[data-phone-app] .play-steps { flex-wrap: nowrap; gap: 0.375rem; }
+  html[data-phone-app] .play-steps .play-step-arrow { display: none; }
+  html[data-phone-app] .play-steps > li:not([aria-current]) .play-step-label {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  html[data-phone-app] .play-steps > li:not([aria-current]) > span { padding-right: 0.375rem; }
+
+  /* A footer that stays at the foot of a bottom sheet (Keep on the idea sheet). The negative bottom
+     offset cancels the sheet's own bottom padding so it sits flush with the screen edge. */
+  html[data-phone-app] .phone-sheet-footer {
+    position: sticky;
+    bottom: calc(-1 * (1.5rem + env(safe-area-inset-bottom)));
+    z-index: 2;
+    margin: 1.5rem -1.25rem calc(-1 * (1.5rem + env(safe-area-inset-bottom)));
+    padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+    background: var(--color-navy);
+    border-top: 2px solid var(--color-foam);
+  }
+
+  /* ---------- Ideas ---------- */
+  /* The novelty chart fits the screen instead of scrolling sideways; every value is listed under it. */
+  html[data-phone-app] .practicality-scroll { overflow-x: visible; }
+  html[data-phone-app] .practicality-scroll > div { min-width: 0; }
+
+  /* ---------- Prototype ---------- */
+  /* The design tools (review, parts, print check, files) are a bottom sheet that stays mounted, so
+     edits and previews survive opening and closing it. */
+  html[data-phone-app] .workspace-studio > #model-tools { display: none; }
+  html[data-phone-app] .workspace-studio[data-tools-open] > #model-tools {
+    display: block;
+    position: fixed;
+    left: 50%;
+    bottom: 0;
+    translate: -50% 0;
+    z-index: 50;
+    width: 100%;
+    max-width: 520px;
+    max-height: 88dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 1rem calc(1rem + env(safe-area-inset-bottom));
+    background: var(--color-navy);
+    border: 2px solid var(--color-foam);
+    border-bottom: 0;
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -16px 40px rgb(23 25 28 / 0.18);
+    animation: phone-sheet-up 240ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  html[data-phone-app] .phone-tools-head {
+    position: sticky; top: 0; z-index: 1;
+    display: flex; justify-content: flex-end; align-items: center;
+    margin-inline: -1rem; padding: 0.25rem 0.5rem 0;
+    background: var(--color-navy);
+  }
+  html[data-phone-app] .phone-tools-handle {
+    position: absolute; top: 0.5rem; left: 50%; translate: -50% 0;
+    width: 2.75rem; height: 0.3rem; border-radius: 999px; background: var(--color-line-strong);
+  }
+  html[data-phone-app] .workspace-studio[data-tools-open] > #model-tools > section { border: 0; padding-inline: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-phone-app] .workspace-studio[data-tools-open] > #model-tools { animation: none; }
+  }
+
+  /* ---------- Plan ---------- */
+  html[data-phone-app] .phone-export-buttons > div { display: grid; gap: 0.75rem; }
+  html[data-phone-app] .phone-export-buttons [data-slot="button"] { width: 100%; }
+
+  /* ---------- Pages outside a tank (the method report) ---------- */
+  /* Wide tables, formulas and figures fit the phone instead of scrolling sideways. */
+  html[data-phone-app] .phone-fit { overflow-x: visible; }
+  html[data-phone-app] .phone-fit > :is(table, div) { min-width: 0; }
+  html[data-phone-app] p.phone-fit { overflow-wrap: anywhere; }
+  html[data-phone-app] .phone-fit :is(th, td) { overflow-wrap: anywhere; hyphens: auto; padding-inline: 0.375rem; }
+  html[data-phone-app] .phone-fit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media print {
+  html[data-phone-app] .phone-app-only { display: none !important; }
+}

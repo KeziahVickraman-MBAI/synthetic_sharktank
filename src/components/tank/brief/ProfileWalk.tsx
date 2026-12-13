@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Textarea } from "@/components/ui/input";
 import { rise } from "@/components/ui/motion";
 import ExampleButton from "./ExampleButton";
+import { usePhoneNav } from "../PhoneNav";
 import type { SaveState } from "./QuestionWalk";
 
 export const profileCount = (p: ProfileAnswers) => PROFILE_QUESTIONS.filter((q) => p[q.id].trim().length >= 3).length;
@@ -49,6 +50,12 @@ export default function ProfileWalk({
   const sec = PROFILE_SECTIONS[section];
   const last = section === PROFILE_SECTIONS.length - 1;
   const [skipping, setSkipping] = useState(false);
+  // On a phone, Back and Next/Build live in the bottom bar.
+  usePhoneNav("step", {
+    back: { label: "Back", onClick: () => (section === 0 ? onBack() : onSection(section - 1)) },
+    next: last ? { label: busy ? "Building…" : rebuilding ? "Rebuild my brief" : "Build my brief", onClick: onBuild, disabled: busy } : { label: "Next", onClick: () => onSection(section + 1) },
+    hint: null,
+  });
   const done = (i: number) => PROFILE_SECTIONS[i].fields.some((f) => draft[f].trim().length >= 3);
 
   return (
@@ -71,7 +78,7 @@ export default function ProfileWalk({
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <ExampleButton hasTyped={profileCount(draft) > 0} busy={exampleBusy} onExample={onExample} />
-            <Button variant="ghost" onClick={() => (section === 0 ? onBack() : onSection(section - 1))}>
+            <Button variant="ghost" className="phone-app-hide" onClick={() => (section === 0 ? onBack() : onSection(section - 1))}>
               <ArrowLeft aria-hidden />
               Back
             </Button>
@@ -81,12 +88,12 @@ export default function ProfileWalk({
               </Button>
             )}
             {last ? (
-              <Button variant="primary" disabled={busy} onClick={onBuild}>
+              <Button variant="primary" className="phone-app-hide" disabled={busy} onClick={onBuild}>
                 {busy ? "Building…" : rebuilding ? "Rebuild my brief" : "Build my brief"}
                 <ArrowRight aria-hidden />
               </Button>
             ) : (
-              <Button variant="primary" onClick={() => onSection(section + 1)}>
+              <Button variant="primary" className="phone-app-hide" onClick={() => onSection(section + 1)}>
                 Next
                 <ArrowRight aria-hidden />
               </Button>

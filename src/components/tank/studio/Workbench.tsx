@@ -81,7 +81,10 @@ export default function Workbench({
   dimsOpen,
   onDimsOpen,
   onDirty,
+  onPhoneClose,
 }: {
+  /** Phone app only: the tools are a bottom sheet, and this closes it. */
+  onPhoneClose?: () => void;
   idea: Idea;
   model: Model3D;
   session: TankSession;
@@ -261,6 +264,14 @@ export default function Workbench({
     // The score action stays visible beside the viewer on desktop.
     <div id="model-tools" className="min-w-0 scroll-mt-28 lg:col-start-3 lg:row-start-1">
       {dims}
+      {onPhoneClose && (
+        <div className="phone-app-only phone-tools-head">
+          <span className="phone-tools-handle" aria-hidden />
+          <button type="button" onClick={onPhoneClose} aria-label="Close design tools" className="grid size-12 place-items-center rounded-lg text-mist hover:bg-ocean hover:text-foam">
+            <X className="size-5" aria-hidden />
+          </button>
+        </div>
+      )}
       <section aria-labelledby="design-review-title" className="rounded-xl border border-line bg-navy p-4">
         <h2 id="design-review-title" className="font-semibold text-foam">AI design review</h2>
       <Tabs className="mt-3" value={tab} onValueChange={(v) => onTab(v as WorkbenchTab)}>

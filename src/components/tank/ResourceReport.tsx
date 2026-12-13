@@ -26,10 +26,10 @@ function Ref({ href, children }: { href: string; children: ReactNode }) {
   return <a href={href} target="_blank" rel="noreferrer" className="dt-link break-words">{children}<span className="sr-only"> (opens in a new tab)</span></a>;
 }
 function Formula({ children }: { children: ReactNode }) {
-  return <p className="overflow-x-auto rounded-lg border border-line bg-navy px-4 py-3 font-mono text-sm text-foam">{children}</p>;
+  return <p className="phone-fit overflow-x-auto rounded-lg border border-line bg-navy px-4 py-3 font-mono text-sm text-foam">{children}</p>;
 }
 function Table({ headings, rows }: { headings: string[]; rows: ReactNode[][] }) {
-  return <div className="overflow-x-auto rounded-lg border border-line"><table className="w-full min-w-[540px] border-collapse text-left text-sm">
+  return <div className="phone-fit overflow-x-auto rounded-lg border border-line"><table className="w-full min-w-[540px] border-collapse text-left text-sm">
     <thead className="bg-ocean text-foam"><tr>{headings.map((h) => <th key={h} scope="col" className="px-4 py-3 font-semibold">{h}</th>)}</tr></thead>
     <tbody>{rows.map((row, i) => <tr key={i} className="border-t border-line">{row.map((cell, j) => <td key={j} className="px-4 py-3 align-top">{cell}</td>)}</tr>)}</tbody>
   </table></div>;

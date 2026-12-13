@@ -21,6 +21,8 @@ import DealDeck, { DEMO_DEAL_MS } from "@/components/tank/wait/DealDeck";
 import OwnRule from "./OwnRule";
 import RuleCard, { StaticRuleCard } from "./RuleCard";
 import { OpenComparePanel } from "../OpenModelPicker";
+import { usePhoneApp } from "../LayoutPreference";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import WildCard, { StaticPersonaCard } from "./WildCard";
 
 export default function PlayScreen() {
@@ -32,6 +34,8 @@ export default function PlayScreen() {
   const [error, setError] = useState<string | null>(null);
   // The example run deals instantly; hold the deal animation a little (about one and a half shuffles), so it can be seen.
   const [holding, setHolding] = useState(false);
+  // On a phone, the two optional extras open as bottom sheets instead of inline panels.
+  const phone = usePhoneApp();
   const brief = session.brief;
   const branch = async () => {
     setBranching(true);
@@ -147,16 +151,16 @@ export default function PlayScreen() {
 
         {session.exploration_parent && <p className="text-sm text-mist">Your original run is saved. <Link className="dt-link" href={`/tank/${session.exploration_parent}/generate`}>Return to original ideas</Link></p>}
 
-        <ol className="flex flex-wrap items-center gap-x-3 gap-y-2" aria-label="Progress in this step">
+        <ol className="play-steps flex flex-wrap items-center gap-x-3 gap-y-2" aria-label="Progress in this step">
           {steps.map((s, i) => (
             <li key={s.label} className="flex items-center gap-3" aria-current={i === current ? "step" : undefined}>
               <span className={cn("flex items-center gap-2 rounded-full border py-1.5 pr-4 pl-1.5 text-sm font-medium", s.done ? "border-foam bg-foam text-navy" : i === current ? "border-foam text-foam" : "border-line text-mist")}>
                 <span className={cn("grid size-6 place-items-center rounded-full text-xs", s.done ? "bg-navy text-foam" : i === current ? "bg-foam text-navy" : "bg-ocean")}>
                   {s.done ? <Check className="size-3.5" aria-hidden /> : i + 1}
                 </span>
-                {s.label}
+                <span className="play-step-label">{s.label}</span>
               </span>
-              {i < steps.length - 1 && <ArrowRight className="size-4 text-mist" aria-hidden />}
+              {i < steps.length - 1 && <ArrowRight className="play-step-arrow size-4 text-mist" aria-hidden />}
             </li>
           ))}
         </ol>
@@ -267,15 +271,26 @@ export default function PlayScreen() {
             })}
           </div>
 
-          {extra === "own" && (
+          {!phone && extra === "own" && (
             <div id="extra-own" className="max-w-xl">
               <OwnRule chosen={chosen} dimmed={!!chosen && chosen.source !== "user"} />
             </div>
           )}
-          {extra === "wild" && (
+          {!phone && extra === "wild" && (
             <div id="extra-wild">
               <WildCard />
             </div>
+          )}
+          {phone && (
+            <Dialog open={!!extra} onOpenChange={(open) => !open && setExtra(null)}>
+              <DialogContent>
+                <DialogTitle>{extras.find((x) => x.key === extra)?.title}</DialogTitle>
+                <DialogDescription>{extras.find((x) => x.key === extra)?.detail}</DialogDescription>
+                <div id={`extra-${extra}`} className="mt-4">
+                  {extra === "own" ? <OwnRule chosen={chosen} dimmed={!!chosen && chosen.source !== "user"} /> : extra === "wild" ? <WildCard /> : null}
+                </div>
+              </DialogContent>
+            </Dialog>
           )}
           {/* Model settings used to sit inside the industries panel; they stay reachable here. */}
           <details className="border-t border-line pt-2">

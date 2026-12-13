@@ -35,6 +35,8 @@ import AskPanel from "./AskPanel";
 import { askNeeding, estimateFor, moonshots } from "@/lib/tank/practicality";
 import { AddIndustryDialog, RemoveIndustryDialog } from "./IndustryDialogs";
 import { useStored } from "./useStored";
+import { usePhoneApp } from "../LayoutPreference";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 export default function IdeasScreen() {
   const { session, call, act, busy, busyKeys } = useTank();
@@ -74,6 +76,9 @@ export default function IdeasScreen() {
   const [choiceError, setChoiceError] = useState<string | null>(null);
   const [changing, setChanging] = useState(false); // the "Change industries" panel
   const [changeError, setChangeError] = useState<string | null>(null);
+  // Phone app: "Explore more directions" and "Change industries" live in one bottom sheet.
+  const phone = usePhoneApp();
+  const [exploring, setExploring] = useState(false);
 
   const industries = shownIndustries(session);
   const hidden = normaliseHidden(parseHidden(storedHidden), industries.map((x) => x.id));
@@ -187,6 +192,21 @@ export default function IdeasScreen() {
   // The Explore action comes directly here; generation begins without another decision.
   if (!industries.length && !earlier.length) return <FirstIdeas />;
 
+  // "Change industries": inline on desktop, inside the Explore sheet in the phone app.
+  const changeBody = (
+    <>
+      <p role="note" className="rounded-lg border border-line-strong bg-ocean px-4 py-3 text-sm text-foam">
+        {replaceGoes > 0
+          ? `Replacing industries makes new ideas for the board: ${replaceGoes === 1 ? "1 idea that is" : `${replaceGoes} ideas that are`} not kept will be regenerated.`
+          : "Replacing industries makes new ideas for the board: the ideas that are not kept will be regenerated."}{" "}
+        {replaceStays > 0 ? `${replaceStays === 1 ? "1 idea stays" : `${replaceStays} ideas stay`} as ${replaceStays === 1 ? "it is" : "they are"}: the ones you kept, and any that later steps rely on.` : "Ideas you have kept stay kept."}
+      </p>
+      <CustomIndustries onSubmit={changeIndustries} busy={busy("ideas:custom")} disabled={working} replacing />
+      {changeError && <p role="alert" className="text-sm text-coral">{changeError}</p>}
+      <Button variant="ghost" disabled={busy("ideas:custom")} onClick={() => setChanging(false)}>Cancel</Button>
+    </>
+  );
+
   // ---------- the board ----------
   return (
     <div className="space-y-8">
@@ -236,23 +256,33 @@ export default function IdeasScreen() {
 
 
       {/* Near the top, so you can change direction or go back to an earlier choice without scrolling. */}
+      {phone ? (
+        <Button variant="secondary" className="w-full" aria-haspopup="dialog" onClick={() => setExploring(true)}><Factory aria-hidden /> Explore more directions</Button>
+      ) : (
       <section aria-label="Explore more directions" className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-navy p-4">
         <span className="mr-1 text-[15px] font-semibold text-foam">Explore more directions</span>
         <Button variant="secondary" disabled={working || industries.length >= INDUSTRIES_MAX} onClick={() => setAdding(true)}><Plus aria-hidden /> Add industry</Button>
         <Button variant="secondary" disabled={working} onClick={shuffleIndustries}>{shufflingAll ? <Ping /> : <Shuffle aria-hidden />} Shuffle industries</Button>
         <Button variant="secondary" disabled={working} aria-expanded={changing} aria-controls="change-industries" onClick={() => { setChangeError(null); setChanging((on) => !on); }}><Factory aria-hidden /> Change industries</Button>
       </section>
-      {changing && (
+      )}
+      {phone && (
+        <Dialog open={exploring} onOpenChange={(open) => { setExploring(open); if (!open) setChanging(false); }}>
+          <DialogContent>
+            <DialogTitle>Explore more directions</DialogTitle>
+            <DialogDescription>Ideas you kept stay kept.</DialogDescription>
+            <div className="mt-4 grid gap-3">
+              <Button variant="secondary" disabled={working || industries.length >= INDUSTRIES_MAX} onClick={() => { setExploring(false); setAdding(true); }}><Plus aria-hidden /> Add industry</Button>
+              <Button variant="secondary" disabled={working} onClick={() => { setExploring(false); void shuffleIndustries(); }}>{shufflingAll ? <Ping /> : <Shuffle aria-hidden />} Shuffle industries</Button>
+              <Button variant="secondary" disabled={working} aria-expanded={changing} aria-controls="change-industries" onClick={() => { setChangeError(null); setChanging((on) => !on); }}><Factory aria-hidden /> Change industries</Button>
+            </div>
+            {changing && <div id="change-industries" className="mt-4 space-y-4">{changeBody}</div>}
+          </DialogContent>
+        </Dialog>
+      )}
+      {!phone && changing && (
         <Panel id="change-industries" className="space-y-4">
-          <p role="note" className="rounded-lg border border-line-strong bg-ocean px-4 py-3 text-sm text-foam">
-            {replaceGoes > 0
-              ? `Replacing industries makes new ideas for the board: ${replaceGoes === 1 ? "1 idea that is" : `${replaceGoes} ideas that are`} not kept will be regenerated.`
-              : "Replacing industries makes new ideas for the board: the ideas that are not kept will be regenerated."}{" "}
-            {replaceStays > 0 ? `${replaceStays === 1 ? "1 idea stays" : `${replaceStays} ideas stay`} as ${replaceStays === 1 ? "it is" : "they are"}: the ones you kept, and any that later steps rely on.` : "Ideas you have kept stay kept."}
-          </p>
-          <CustomIndustries onSubmit={changeIndustries} busy={busy("ideas:custom")} disabled={working} replacing />
-          {changeError && <p role="alert" className="text-sm text-coral">{changeError}</p>}
-          <Button variant="ghost" disabled={busy("ideas:custom")} onClick={() => setChanging(false)}>Cancel</Button>
+          {changeBody}
         </Panel>
       )}
       <ChoiceLog session={session} onRestore={restore} onRevert={revert} onOpen={select} onKeep={star} isBusy={busy} working={working} error={choiceError} />

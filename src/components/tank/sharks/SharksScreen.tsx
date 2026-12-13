@@ -29,6 +29,7 @@ import ImproveDialog, { RoundResult, StaleBanner } from "./Improve";
 import MeetThePanel, { PanelRecord } from "./MeetThePanel";
 import SnarksIntro, { metSnarks } from "./SnarksIntro";
 import { Callouts, Disagreements, RankedList, VerdictTabs } from "./Results";
+import { usePhoneNav } from "../PhoneNav";
 
 const RUN_KEY = "panel:run";
 
@@ -143,6 +144,15 @@ export default function SharksScreen() {
   };
   // The first time: Snarks introduces himself, and the judging starts from his dialog.
   const bringIn = () => (metSnarks(session.id) ? run(false) : setIntroOpen(true));
+  // Phone app: before the first verdicts, the bottom bar's main action brings the Sharks in.
+  usePhoneNav(
+    "screen",
+    opts && judging
+      ? { next: { label: "The Sharks are judging…", disabled: true }, hint: null }
+      : opts && !panel
+        ? { next: { label: "Bring in the Sharks", onClick: bringIn }, hint: `${opts.options.length} option${opts.options.length === 1 ? "" : "s"}, four Sharks, three lenses each.` }
+        : null,
+  );
   // The rework loop: judge the new version at once with the settings of the panel it improves on
   // (its model when still connected, and the same control), so a round is two clicks.
   const lastJudge: Judge = !panel || panel.demo || !panel.provider ? (panel ? "sample" : judge) : status?.providers.find((p) => p.id === panel.provider)?.live ? panel.provider : judge;
@@ -181,7 +191,7 @@ export default function SharksScreen() {
           <JudgePicker value={judge} onChange={setJudge} status={status} session={session} />
           {/* The decision comes before the background on the Sharks, which follows for anyone who wants it. */}
           <div className="flex flex-wrap items-center gap-4">
-            <Button variant="primary" size="lg" onClick={bringIn}>
+            <Button variant="primary" size="lg" className="phone-app-hide" onClick={bringIn}>
               Bring in the Sharks
             </Button>
             <SnarksIntro sessionId={session.id} open={introOpen} onOpenChange={setIntroOpen} onContinue={() => run(false)} />
