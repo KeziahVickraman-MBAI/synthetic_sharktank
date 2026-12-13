@@ -15,9 +15,13 @@ const hand = Caveat({ subsets: ["latin"], variable: "--font-caveat" });
 export const metadata: Metadata = {
   title: "Synthetic Shark Tank",
   description: "Product ideas that move away from the average: a playful what-if, ideas grouped by industry, 3D prototypes and a panel of Sharks.",
+  // Installable to the home screen (src/app/manifest.ts): the iOS title, status bar and icon.
+  appleWebApp: { capable: true, title: "Shark Tank", statusBarStyle: "default" },
+  icons: { apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
 };
 
-export const viewport: Viewport = { themeColor: "#faf5ea" };
+// viewportFit "cover" lets the phone layout pad its bars for the notch and home indicator.
+export const viewport: Viewport = { themeColor: "#faf5ea", viewportFit: "cover" };
 
 export default function TankRootLayout({ children }: { children: React.ReactNode }) {
   return (
