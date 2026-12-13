@@ -62,7 +62,7 @@ test('stages unlock in order and each lock has a plain reason', () => {
   assert.equal(st.brief, 'done');
   assert.equal(st.play, 'open');
   assert.equal(st.generate, 'locked');
-  assert.match(lockReason('generate', s), /what-if card in Explore/);
+  assert.match(lockReason('generate', s), /what-if card in Play/);
 
   applyAction(s, { action: 'choose_provocation', text: 'The pot must survive a fall from a bicycle.' });
   assert.equal(stageStates(s).play, 'done');

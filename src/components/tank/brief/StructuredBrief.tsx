@@ -217,7 +217,7 @@ export default function StructuredBrief({ brief, locked, onEditAnswers }: { brie
             {!locked && (
               <p className="mt-2">
                 <Link href={`/tank/${session.id}/play`} className="dt-link">
-                  {brief.provocation ? "Change them in Explore" : "You fill these in next, in Explore"}
+                  {brief.provocation ? "Change them in Play" : "You fill these in next, in Play"}
                 </Link>
               </p>
             )}

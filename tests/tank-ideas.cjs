@@ -275,7 +275,7 @@ test('the journey has six stages and each lock says what to do', () => {
   assert.equal(lockReason('play', s), 'Confirm your brief first.');
   applyAction(s, { action: 'load_example' });
   applyAction(s, { action: 'confirm_brief' });
-  assert.equal(lockReason('generate', s), 'Pick one what-if card in Explore first.');
+  assert.equal(lockReason('generate', s), 'Pick one what-if card in Play first.');
   assert.equal(nextStage(s), 'play');
   applyAction(s, { action: 'choose_provocation', text: 'What if it only ever reported good news?' });
   assert.equal(s.brief.provocation.title, 'Your own what-if');

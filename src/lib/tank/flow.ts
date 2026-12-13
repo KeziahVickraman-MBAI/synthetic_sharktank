@@ -100,7 +100,7 @@ export function lockReason(id: StageId, s: TankSession): string | null {
     case "play":
       return s.brief ? null : "Confirm your brief first.";
     case "generate":
-      return !s.brief ? "Confirm your brief first." : s.brief.provocation ? null : "Pick one what-if card in Explore first.";
+      return !s.brief ? "Confirm your brief first." : s.brief.provocation ? null : "Pick one what-if card in Play first.";
     case "studio":
     case "sharks":
       return shortlist(s).length > 0 ? null : KEEP_FIRST;
