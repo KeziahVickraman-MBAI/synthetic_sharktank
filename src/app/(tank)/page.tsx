@@ -53,7 +53,7 @@ export default function Landing() {
         {/* ---------- Hero ---------- */}
         <section className={`${WRAP} grid items-center gap-10 pt-10 pb-14 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:pt-20 lg:pb-20`}>
           <div>
-            <p className="dt-label">For business owners: AI-enabled hardware products</p>
+            <p className="dt-label">For product owners: the AI brain behind your next product build</p>
             <h1 className="mt-4 text-[2.5rem] leading-[1.05] sm:text-6xl">Get past the obvious idea.</h1>
             <p className="mt-6 max-w-[34rem] text-lg text-mist-hi">
               Turn a business problem into a distinctive AI hardware concept. Explore unexpected directions, compare ideas, and leave with a prototype and a plan to test your strongest option.
