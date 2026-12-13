@@ -41,7 +41,9 @@ type Level = "stage" | "screen" | "step";
 const LEVELS: Level[] = ["step", "screen", "stage"];
 
 interface Store {
-  configs: React.RefObject<Partial<Record<Level, PhoneNavConfig | null>>>;
+  /** The current config of every level (read at render for labels, at tap time for callbacks). */
+  get: () => Partial<Record<Level, PhoneNavConfig | null>>;
+  set: (level: Level, config: PhoneNavConfig | null) => void;
   bump: () => void;
   /** Changes on every bump, so the bar (a context consumer) re-renders. */
   version: number;
@@ -60,27 +62,31 @@ export function usePhoneNav(level: Level, config: PhoneNavConfig | null) {
   const last = useRef<string>("");
   useEffect(() => {
     if (!store) return;
-    store.configs.current[level] = config; // always the latest callbacks
+    store.set(level, config); // always the latest callbacks
     const s = shape(config);
     if (s !== last.current) {
       last.current = s;
       store.bump();
     }
   });
-  const configs = store?.configs;
+  const set = store?.set;
   const bump = store?.bump;
   useEffect(() => () => {
-    if (!configs || !bump) return;
-    configs.current[level] = null;
+    if (!set || !bump) return;
+    set(level, null);
     bump();
-  }, [configs, bump, level]);
+  }, [set, bump, level]);
 }
 
 export function PhoneNavProvider({ children }: { children: ReactNode }) {
   const configs = useRef<Partial<Record<Level, PhoneNavConfig | null>>>({});
   const [version, setVersion] = useState(0);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
-  const store = useMemo<Store>(() => ({ configs, bump, version }), [bump, version]);
+  const get = useCallback(() => configs.current, []);
+  const set = useCallback((level: Level, config: PhoneNavConfig | null) => {
+    configs.current[level] = config;
+  }, []);
+  const store = useMemo<Store>(() => ({ get, set, bump, version }), [get, set, bump, version]);
   return <PhoneNavContext.Provider value={store}>{children}</PhoneNavContext.Provider>;
 }
 
@@ -212,7 +218,7 @@ export function PhoneBottomBar() {
   // Read the configs at render for the labels, and again at tap time for the callbacks, so a tap
   // always runs the screen's latest handler (the bar only re-renders when a label changes).
   const resolve = () => {
-    const configs = store?.configs.current ?? {};
+    const configs = store?.get() ?? {};
     return LEVELS.map((l) => configs[l] ?? null);
   };
   const first = <K extends keyof PhoneNavConfig>(levels: (PhoneNavConfig | null)[], k: K): PhoneNavConfig[K] | undefined => levels.find((c) => c && c[k] !== undefined)?.[k];
