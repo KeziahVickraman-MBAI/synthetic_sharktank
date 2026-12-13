@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { Caveat, Fraunces, Geist, Geist_Mono } from "next/font/google";
 import "../globals.css";
 import ResourceGuide from "@/components/tank/ResourceGuide";
+import { PHONE_APP_SCRIPT, PhoneAppFlag } from "@/components/tank/LayoutPreference";
 
 const sans = Geist({ subsets: ["latin"], variable: "--font-geist" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
@@ -20,8 +21,13 @@ export const viewport: Viewport = { themeColor: "#faf5ea" };
 
 export default function TankRootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`tank ${sans.variable} ${mono.variable} ${deck.variable} ${hand.variable} h-full`}>
+    // suppressHydrationWarning: the head script may add data-phone-app before React hydrates.
+    <html lang="en" className={`tank ${sans.variable} ${mono.variable} ${deck.variable} ${hand.variable} h-full`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PHONE_APP_SCRIPT }} />
+      </head>
       <body className="min-h-full overflow-x-hidden">
+        <PhoneAppFlag />
         <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:border focus:border-line-strong focus:bg-navy focus:p-3">
           Skip to content
         </a>

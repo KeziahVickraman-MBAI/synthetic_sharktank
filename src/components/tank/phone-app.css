@@ -1,0 +1,11 @@
+/* The phone app layout. Every rule here is keyed on html[data-phone-app], which is set only when
+   the layout switch says Phone, or Auto on a screen under 768px (LayoutPreference.tsx). Without that
+   attribute nothing in this file applies, so the desktop/laptop layout is untouched. */
+
+/* Pieces that exist only in the phone app: hidden everywhere else. */
+html:not([data-phone-app]) .phone-app-only { display: none !important; }
+html[data-phone-app] .phone-app-hide { display: none !important; }
+
+@media print {
+  html[data-phone-app] .phone-app-only { display: none !important; }
+}
