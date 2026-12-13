@@ -96,7 +96,7 @@ export default function IdeaPanel({ session, idea, onClose, onKeep, onAugment, k
           <p className="mt-6 border-t border-line pt-6 text-[15px] text-mist-hi">This is the yardstick: the idea a model gives when it is simply asked. Novelty is measured as the distance from answers like this one.</p>
         ) : (
           <div className="mt-6 space-y-6 border-t border-line pt-6">
-            <Button variant={idea.shortlisted ? "outline" : "secondary"} aria-pressed={idea.shortlisted} disabled={keeping} onClick={() => onKeep(idea)}>
+            <Button variant={idea.shortlisted ? "outline" : "secondary"} className="phone-app-hide" aria-pressed={idea.shortlisted} disabled={keeping} onClick={() => onKeep(idea)}>
               <Star className={idea.shortlisted ? "fill-current" : undefined} aria-hidden />
               {idea.shortlisted ? "Kept" : "Keep"}
             </Button>
@@ -129,6 +129,15 @@ export default function IdeaPanel({ session, idea, onClose, onKeep, onAugment, k
           <p role="alert" className="mt-4 text-sm text-coral">
             {error}
           </p>
+        )}
+        {/* Phone app: Keep stays at the foot of the sheet while the idea scrolls. */}
+        {!obvious && (
+          <div className="phone-app-only phone-sheet-footer">
+            <Button variant={idea.shortlisted ? "secondary" : "primary"} className="w-full" aria-pressed={idea.shortlisted} disabled={keeping} onClick={() => onKeep(idea)}>
+              <Star className={idea.shortlisted ? "fill-current" : undefined} aria-hidden />
+              {idea.shortlisted ? "Kept: tap to remove" : "Keep this idea"}
+            </Button>
+          </div>
         )}
       </DialogContent>
     </Dialog>

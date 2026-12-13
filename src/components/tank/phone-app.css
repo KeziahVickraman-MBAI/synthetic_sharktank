@@ -105,6 +105,23 @@ html[data-phone-app] .play-steps > li:not([aria-current]) .play-step-label {
 }
 html[data-phone-app] .play-steps > li:not([aria-current]) > span { padding-right: 0.375rem; }
 
+/* A footer that stays at the foot of a bottom sheet (Keep on the idea sheet). The negative bottom
+   offset cancels the sheet's own bottom padding so it sits flush with the screen edge. */
+html[data-phone-app] .phone-sheet-footer {
+  position: sticky;
+  bottom: calc(-1 * (1.5rem + env(safe-area-inset-bottom)));
+  z-index: 2;
+  margin: 1.5rem -1.25rem calc(-1 * (1.5rem + env(safe-area-inset-bottom)));
+  padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--color-navy);
+  border-top: 2px solid var(--color-foam);
+}
+
+/* ---------- Ideas ---------- */
+/* The novelty chart fits the screen instead of scrolling sideways; every value is listed under it. */
+html[data-phone-app] .practicality-scroll { overflow-x: visible; }
+html[data-phone-app] .practicality-scroll > div { min-width: 0; }
+
 @media print {
   html[data-phone-app] .phone-app-only { display: none !important; }
 }

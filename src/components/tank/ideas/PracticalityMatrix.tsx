@@ -134,8 +134,8 @@ export default function PracticalityMatrix({ session, onSelect, onKeep, isKeepin
     <p className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm"><span className="font-semibold" style={{ color: IDEA_COLOR }}>● Our engine</span><span className="font-semibold" style={{ color: ASK_COLOR }}>◆ Plain AI, asked directly</span><span className="text-xs text-mist">Ringed and named: ideas you kept{litChat.length > 0 ? " and the chat answer you picked out" : ""}</span>{placedIdeas.some(r => r.shark !== null) && <span className="text-xs text-mist">○ AI estimate → ● Shark score</span>}</p>
     <ModelCredits session={session} />
     {waiting.length > 0 && <p role="status" className="text-sm" style={{ color: ASK_COLOR }}>Placing {waiting.length} direct AI chat answer{waiting.length === 1 ? "" : "s"} on the chart: the practicality estimate takes a few seconds.</p>}
-    <p className="workspace-chart-hint text-xs text-mist sm:hidden">Swipe the chart to see both sides, or read the positions below.</p>
-    <div className="overflow-x-auto print:overflow-visible"><div className="relative min-w-[600px] print:min-w-0">
+    <p className="workspace-chart-hint phone-app-hide text-xs text-mist sm:hidden">Swipe the chart to see both sides, or read the positions below.</p>
+    <div className="practicality-scroll overflow-x-auto print:overflow-visible"><div className="relative min-w-[600px] print:min-w-0">
     <svg viewBox={`0 0 ${W} ${H}`} role={interactive ? "group" : "img"} aria-labelledby={`${marker}-title ${marker}-desc`} className="w-full" onPointerDown={(e) => { if (e.target === e.currentTarget) setHover(null); }}>
       <desc id={`${marker}-desc`}>Novelty and practicality from 0 to 100. Boundaries at 50 are navigation guides, not validated pass marks. An arrow shows the change from the AI estimate to the Shark score. Blue dots are our engine’s ideas; purple diamonds are plain AI answers. Every value is also listed below.</desc>
       <defs><marker id={`${marker}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill={IDEA_COLOR} /></marker></defs>
