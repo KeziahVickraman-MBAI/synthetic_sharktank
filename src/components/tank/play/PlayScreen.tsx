@@ -17,14 +17,11 @@ import { Button } from "@/components/ui/button";
 import { rise, stagger } from "@/components/ui/motion";
 import { Panel } from "@/components/ui/panel";
 import { Ping } from "@/components/ui/sonar";
-import DealDeck from "@/components/tank/wait/DealDeck";
+import DealDeck, { DEMO_DEAL_MS } from "@/components/tank/wait/DealDeck";
 import OwnRule from "./OwnRule";
 import RuleCard, { StaticRuleCard } from "./RuleCard";
 import { OpenComparePanel } from "../OpenModelPicker";
 import WildCard, { StaticPersonaCard } from "./WildCard";
-
-/** How long the example run shows the deal animation (it has no model to wait for). */
-const DEMO_DEAL_MS = 5000;
 
 export default function PlayScreen() {
   const { session, status, call, act, busy } = useTank();

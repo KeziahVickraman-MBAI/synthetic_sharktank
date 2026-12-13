@@ -8,7 +8,8 @@ import type { Persona } from "@/lib/tank/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { rise, stagger } from "@/components/ui/motion";
-import { Ping, Sonar } from "@/components/ui/sonar";
+import { Ping } from "@/components/ui/sonar";
+import DealDeck, { DEMO_DEAL_MS } from "../wait/DealDeck";
 import { useTank } from "../TankProvider";
 
 function PersonaFace({ persona, chosen }: { persona: Persona; chosen: boolean }) {
@@ -30,6 +31,7 @@ function PersonaFace({ persona, chosen }: { persona: Persona; chosen: boolean })
   );
 }
 
+const WILD_LINES = ["Shuffling the strangers…", "Reading your brief…", "Looking for an unlikely point of view…", "Dealing three characters…"];
 const SHELL = "flex h-full w-full flex-col rounded-xl border bg-navy p-6 text-left";
 
 export function StaticPersonaCard({ persona }: { persona: Persona }) {
@@ -43,11 +45,13 @@ export function StaticPersonaCard({ persona }: { persona: Persona }) {
 export default function WildCard() {
   const { session, call, act, busy } = useTank();
   const [error, setError] = useState<string | null>(null);
+  // The example run answers instantly; hold the animation so it can be seen, as the what-if deal does.
+  const [holding, setHolding] = useState(false);
   const chosen = session.brief?.persona ?? null;
   const sets = hands(session.play.personas, WILDCARD_SIZE);
   const latest = sets.at(-1) ?? [];
   const earlier = sets.slice(0, -1).flat();
-  const drawing = busy("play:wildcard");
+  const drawing = busy("play:wildcard") || holding;
   const choosing = busy("choose_persona");
   const noneLeft = session.mode === "demo" && demoWildcardsLeft(session) === 0;
 
@@ -59,7 +63,16 @@ export default function WildCard() {
       setError((e as Error).message);
     }
   };
-  const draw = () => run(() => call("play", { action: "wildcard" }, { quiet: true }));
+  const draw = () =>
+    run(async () => {
+      if (session.mode !== "demo") return call("play", { action: "wildcard" }, { quiet: true });
+      setHolding(true);
+      try {
+        await Promise.all([call("play", { action: "wildcard" }, { quiet: true }), new Promise((r) => setTimeout(r, DEMO_DEAL_MS))]);
+      } finally {
+        setHolding(false);
+      }
+    });
   const pick = (persona: Persona | null) => run(() => act("choose_persona", { persona }, { quiet: true }));
 
   const card = (p: Persona) => (
@@ -88,15 +101,13 @@ export default function WildCard() {
         <p className="mt-1 text-mist-hi">Three unlikely characters each look at your brief their own way. Pick one and the models design as that character would.</p>
       </div>
 
-      {latest.length === 0 ? (
-        drawing ? (
-          <Sonar label="Finding three strangers" detail={session.mode === "live" ? "A model is inventing them for your brief. This can take a minute." : undefined} className="items-start text-left" />
-        ) : (
-          <Button variant="outline" size="lg" onClick={draw}>
-            <Drama aria-hidden />
-            Wild card
-          </Button>
-        )
+      {drawing ? (
+        <DealDeck label="Finding three strangers" lines={WILD_LINES} detail={session.mode === "live" ? "A model is inventing them for your brief. This can take a minute." : "Picking three strangers for your brief."} />
+      ) : latest.length === 0 ? (
+        <Button variant="outline" size="lg" onClick={draw}>
+          <Drama aria-hidden />
+          Wild card
+        </Button>
       ) : (
         <>
           <motion.ul key={sets.length} variants={stagger} initial="hidden" animate="show" className="workspace-stack grid gap-4 md:grid-cols-3">

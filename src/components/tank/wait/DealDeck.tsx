@@ -7,6 +7,8 @@ import { motion, useReducedMotion } from "motion/react";
 import { Fin, Mascot, Water } from "./Water";
 
 const LINES = ["Shuffling the deck…", "Reading your brief…", "Bending one rule of your brief…", "Writing a card for your brief…", "Dealing four cards…"];
+/** How long the example run shows the animation (it has no model to wait for). */
+export const DEMO_DEAL_MS = 5000;
 const FACES = ["What if…", "What if…", "What if…", "What if…"];
 // The deck's pastels, one per card back.
 const BACKS = ["bg-deck-mint", "bg-deck-sky", "bg-deck-lavender", "bg-deck-pink"];
@@ -34,15 +36,15 @@ const SPARKS = [0, 1, 2, 3, 4].map((k) => ({
 }));
 
 /** The changing line under the deck; its own state, so the deck does not re-render. */
-function DealLine() {
+function DealLine({ lines = LINES }: { lines?: string[] }) {
   const [line, setLine] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setLine((n) => (n + 1) % LINES.length), 1800);
+    const t = setInterval(() => setLine((n) => (n + 1) % lines.length), 1800);
     return () => clearInterval(t);
-  }, []);
+  }, [lines.length]);
   return (
     <motion.p key={line} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mt-1 font-hand text-xl text-deck-ink/80" aria-hidden>
-      {LINES[line]}
+      {lines[line]}
     </motion.p>
   );
 }
@@ -65,7 +67,7 @@ function CardFace({ text }: { text: string }) {
   );
 }
 
-export default function DealDeck({ label = "Dealing your cards", detail }: { label?: string; detail?: string }) {
+export default function DealDeck({ label = "Dealing your cards", detail, lines }: { label?: string; detail?: string; lines?: string[] }) {
   const reduce = useReducedMotion();
   return (
     <div role="status" aria-live="polite" className="relative flex w-full flex-col items-center gap-4 overflow-hidden rounded-2xl border-2 border-deck-ink bg-deck-cream px-4 pt-6 pb-16">
@@ -92,7 +94,7 @@ export default function DealDeck({ label = "Dealing your cards", detail }: { lab
       <Mascot who="parks" size={84} className="absolute bottom-9 left-3 z-10 hidden sm:block" />
       <div className="-mt-10 text-center sm:mt-0">
         <p className="font-deck text-2xl font-semibold text-deck-ink">{label}</p>
-        <DealLine />
+        <DealLine lines={lines} />
         {detail && <p className="mt-1 text-sm text-deck-ink/70">{detail}</p>}
       </div>
       <Water />
