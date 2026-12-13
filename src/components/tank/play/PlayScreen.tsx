@@ -1,13 +1,13 @@
 "use client";
-// Stage 2: Explore. A 3-step strip (deal, pick, generate), one main deal card, then three optional
-// tiles (write your own, wild card, industries) that each open their panel inline.
+// Stage 2: Explore. A 3-step strip (deal, pick, generate), one main deal card, then two optional
+// tiles (write your own, wild card) that each open their panel inline. Industries are changed on the Ideas step.
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { tankApi } from "@/lib/tank/clientSession";
 import type { TankSession } from "@/lib/tank/types";
 import { MotionConfig, motion } from "motion/react";
-import { ArrowRight, Check, ChevronDown, Drama, Factory, Layers, Lock, PenLine, RefreshCw } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Drama, Layers, Lock, PenLine, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { demoDealsLeft, hands, playLocked } from "@/lib/tank/playDeck";
 import type { Provocation } from "@/lib/tank/types";
@@ -20,7 +20,6 @@ import { Ping } from "@/components/ui/sonar";
 import DealDeck from "@/components/tank/wait/DealDeck";
 import OwnRule from "./OwnRule";
 import RuleCard, { StaticRuleCard } from "./RuleCard";
-import CustomIndustries from "../ideas/CustomIndustries";
 import { OpenComparePanel } from "../OpenModelPicker";
 import WildCard, { StaticPersonaCard } from "./WildCard";
 
@@ -32,7 +31,7 @@ export default function PlayScreen() {
   const router = useRouter();
   const [branching, setBranching] = useState(false);
   const [changeChoice, setChangeChoice] = useState(false);
-  const [extra, setExtra] = useState<"own" | "wild" | "industries" | null>(null);
+  const [extra, setExtra] = useState<"own" | "wild" | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The example run deals instantly; hold the deal animation a little (about one and a half shuffles), so it can be seen.
   const [holding, setHolding] = useState(false);
@@ -135,13 +134,6 @@ export default function PlayScreen() {
       title: "Add a wild card",
       detail: "Optional: an eccentric persona looks at your brief.",
       status: brief.persona ? brief.persona.name : null,
-    },
-    {
-      key: "industries" as const,
-      icon: Factory,
-      title: "Change industries",
-      detail: "Pick which industries the ideas borrow from.",
-      status: session.generation_industries?.length ? `${session.generation_industries.length} chosen` : "Suggested",
     },
   ];
   const steps = [
@@ -247,7 +239,7 @@ export default function PlayScreen() {
             <h2 id="extras-title" className="text-base font-semibold text-foam">More options</h2>
             <p className="text-sm text-mist">All optional. Skip these if the cards are enough.</p>
           </div>
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid gap-3 md:grid-cols-2">
             {extras.map(({ key, icon: Icon, title, detail, status: badge }) => {
               const open = extra === key;
               return (
@@ -288,18 +280,12 @@ export default function PlayScreen() {
               <WildCard />
             </div>
           )}
-          {extra === "industries" && (
-            <Panel id="extra-industries" className="space-y-5">
-              <p className="text-sm text-mist">{session.generation_industries?.length ? `Chosen: ${session.generation_industries.map(i => i.name).join(", ")}` : "Four industries will be suggested from your brief."}</p>
-              <CustomIndustries saving onSubmit={industries => run(() => act("generation_settings", { industries }))} busy={busy("generation_settings")} disabled={false} replacing={false} />
-              {!!session.generation_industries?.length && <Button variant="ghost" onClick={() => run(() => act("generation_settings", { industries: [] }))}>Use suggested industries</Button>}
-              <details className="border-t border-line pt-2">
-                <summary className="min-h-11 cursor-pointer py-2 text-sm">Model settings</summary>
-                <p className="my-3 text-sm text-mist">{session.mode === "demo" ? "Sample run: scripted answers, no model calls." : `${status?.live_count ?? 0} of 3 generation models connected. Available models are used automatically.`}</p>
-                <OpenComparePanel result={session.open_compare ?? null} onRun={() => run(() => call("ideas", { action: "compare_open" }))} running={busy("ideas:compare_open")} error={null} />
-              </details>
-            </Panel>
-          )}
+          {/* Model settings used to sit inside the industries panel; they stay reachable here. */}
+          <details className="border-t border-line pt-2">
+            <summary className="min-h-11 cursor-pointer py-2 text-sm">Model settings</summary>
+            <p className="my-3 text-sm text-mist">{session.mode === "demo" ? "Sample run: scripted answers, no model calls." : `${status?.live_count ?? 0} of 3 generation models connected. Available models are used automatically.`}</p>
+            <OpenComparePanel result={session.open_compare ?? null} onRun={() => run(() => call("ideas", { action: "compare_open" }))} running={busy("ideas:compare_open")} error={null} />
+          </details>
         </section>
 
         {(hand.length > 0 || chosen) && <StageNext from="play" label="Generate my ideas" note="Your what-if will guide the ideas. Generation starts when you continue." />}

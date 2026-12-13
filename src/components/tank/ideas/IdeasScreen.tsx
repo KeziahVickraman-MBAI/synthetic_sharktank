@@ -1,13 +1,13 @@
 "use client";
 // Stage 3: Ideas. Four industries around the brief, three ideas and one obvious answer in each.
-// Actions: Use your own industries, Add industry (plus), Remove industry (minus, after asking), Shuffle industries, Shuffle ideas (per industry), Augment with AI and
+// Actions: Change industries (type up to four of your own; the rest of the board is regenerated, kept ideas stay), Add industry (plus), Remove industry (minus, after asking), Shuffle industries, Shuffle ideas (per industry), Augment with AI and
 // Keep (per idea, in the side panel). Every action is written to the session log by the server.
 // "Your choices" (ChoiceLog) reads that log back: what was picked along the way, with Restore and Go back.
 // "Industries shown" filters the map in this browser only (presentation state); it never removes an
 // industry, changes the shortlist or sends anything to the server.
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUp, Sparkles, EyeOff, Lightbulb, Plus, Shuffle, Star } from "lucide-react";
+import { ArrowUp, Sparkles, EyeOff, Factory, Lightbulb, Plus, Shuffle, Star } from "lucide-react";
 import { INDUSTRIES_MAX, type Industry } from "../../../../config/tank/industries";
 import { MAX_SHORTLIST } from "@/lib/tank/actions";
 import { lockReason } from "@/lib/tank/flow";
@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { Ping } from "@/components/ui/sonar";
 import ChoiceLog, { restoreKey, revertKey } from "./ChoiceLog";
+import CustomIndustries from "./CustomIndustries";
 import EarlierIdeas from "./EarlierIdeas";
 import IdeaGraph from "./IdeaGraph";
 import IdeaCards from "./IdeaCards";
@@ -71,6 +72,8 @@ export default function IdeasScreen() {
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<Industry | null>(null);
   const [choiceError, setChoiceError] = useState<string | null>(null);
+  const [changing, setChanging] = useState(false); // the "Change industries" panel
+  const [changeError, setChangeError] = useState<string | null>(null);
 
   const industries = shownIndustries(session);
   const hidden = normaliseHidden(parseHidden(storedHidden), industries.map((x) => x.id));
@@ -111,6 +114,10 @@ export default function IdeasScreen() {
   const selected = session.ideas.find((i) => i.id === selectedId) ?? null;
   const working = busyKeys.some((k) => k.startsWith("ideas:"));
   const shufflingAll = busy("ideas:shuffle_industries") || busy("ideas:custom") || busy("ideas:add");
+  // What a change of industries would do to the board now: unkept ideas are made again, kept or judged ones stay.
+  const replaceEffect = industries.map((x) => removalEffect(session, x.id));
+  const replaceGoes = replaceEffect.reduce((n, e) => n + e.goes, 0);
+  const replaceStays = replaceEffect.reduce((n, e) => n + e.stays, 0);
   const shufflingOne = industries.find((x) => busy(`ideas:shuffle:${x.id}`))?.id ?? null;
 
   const run = async (key: string, body: Record<string, unknown>, onError: (m: string | null) => void) => {
@@ -127,6 +134,19 @@ export default function IdeasScreen() {
   const removeOne = (industry: Industry) => {
     setRemoving(null);
     return run(`ideas:remove:${industry.id}`, { action: "remove_industry", industry: industry.id }, setError);
+  };
+  // "Change industries": the owner's own industries take places on the board and the rest of it is made
+  // again (the same `custom_industries` path a first set of own industries takes). Ideas that are kept, or
+  // already judged by the Sharks, stay. The change is logged as "Brought in your own industries" (ChoiceLog).
+  // (The Play step's `generation_settings` refuses once ideas exist, so it cannot be used from here.)
+  const changeIndustries = async (rows: { name: string; description: string }[]) => {
+    setChangeError(null);
+    try {
+      await call("ideas", { action: "custom_industries", industries: rows }, { key: "ideas:custom", quiet: true });
+      setChanging(false);
+    } catch (e) {
+      setChangeError((e as Error).message);
+    }
   };
   const shuffleIdeas = (industry: Industry) => run(`ideas:shuffle:${industry.id}`, { action: "shuffle_ideas", industry: industry.id }, setError);
   const augment = (idea: Idea, instruction: string) => run(`ideas:augment:${idea.id}`, { action: "augment", ideaId: idea.id, instruction }, setPanelError);
@@ -220,7 +240,21 @@ export default function IdeasScreen() {
         <span className="mr-1 text-[15px] font-semibold text-foam">Explore more directions</span>
         <Button variant="secondary" disabled={working || industries.length >= INDUSTRIES_MAX} onClick={() => setAdding(true)}><Plus aria-hidden /> Add industry</Button>
         <Button variant="secondary" disabled={working} onClick={shuffleIndustries}>{shufflingAll ? <Ping /> : <Shuffle aria-hidden />} Shuffle industries</Button>
+        <Button variant="secondary" disabled={working} aria-expanded={changing} aria-controls="change-industries" onClick={() => { setChangeError(null); setChanging((on) => !on); }}><Factory aria-hidden /> Change industries</Button>
       </section>
+      {changing && (
+        <Panel id="change-industries" className="space-y-4">
+          <p role="note" className="rounded-lg border border-line-strong bg-ocean px-4 py-3 text-sm text-foam">
+            {replaceGoes > 0
+              ? `Replacing industries makes new ideas for the board: ${replaceGoes === 1 ? "1 idea that is" : `${replaceGoes} ideas that are`} not kept will be regenerated.`
+              : "Replacing industries makes new ideas for the board: the ideas that are not kept will be regenerated."}{" "}
+            {replaceStays > 0 ? `${replaceStays === 1 ? "1 idea stays" : `${replaceStays} ideas stay`} as ${replaceStays === 1 ? "it is" : "they are"}: the ones you kept, and any that later steps rely on.` : "Ideas you have kept stay kept."}
+          </p>
+          <CustomIndustries onSubmit={changeIndustries} busy={busy("ideas:custom")} disabled={working} replacing />
+          {changeError && <p role="alert" className="text-sm text-coral">{changeError}</p>}
+          <Button variant="ghost" disabled={busy("ideas:custom")} onClick={() => setChanging(false)}>Cancel</Button>
+        </Panel>
+      )}
       <ChoiceLog session={session} onRestore={restore} onRevert={revert} onOpen={select} onKeep={star} isBusy={busy} working={working} error={choiceError} />
       {industries.length > 0 && (
         <div ref={viewsRef} tabIndex={-1} aria-label="Idea map and card views" className="scroll-mt-[120px] flex flex-wrap items-end justify-between gap-4">
