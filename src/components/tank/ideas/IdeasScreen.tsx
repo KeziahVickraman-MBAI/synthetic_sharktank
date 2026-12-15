@@ -81,6 +81,13 @@ export default function IdeasScreen() {
   const [exploring, setExploring] = useState(false);
 
   const industries = shownIndustries(session);
+  // The sample run answers at once; when the board starts empty, keep the "Making your ideas" animation up long enough to be seen.
+  const [holding, setHolding] = useState(session.mode === "demo" && !industries.length && !(session.ideas_archive ?? []).length);
+  useEffect(() => {
+    if (!holding) return;
+    const t = setTimeout(() => setHolding(false), DEMO_IDEAS_MS);
+    return () => clearTimeout(t);
+  }, [holding]);
   const hidden = normaliseHidden(parseHidden(storedHidden), industries.map((x) => x.id));
   // An industry that left the board (removed or shuffled away) drops out of the stored filter too.
   const cleanHidden = serialiseHidden(hidden);
@@ -190,7 +197,7 @@ export default function IdeasScreen() {
   const revert = (ideaId: string, replacedAt: string) => run(revertKey(replacedAt), { action: "revert_idea", ideaId, replacedAt }, setChoiceError);
 
   // The Explore action comes directly here; generation begins without another decision.
-  if (!industries.length && !earlier.length) return <FirstIdeas />;
+  if ((!industries.length && !earlier.length) || holding) return <FirstIdeas />;
 
   // "Change industries": inline on desktop, inside the Explore sheet in the phone app.
   const changeBody = (
@@ -408,6 +415,9 @@ export default function IdeasScreen() {
     </div>
   );
 }
+
+/** How long the sample run shows the "Making your ideas" animation (it has no model to wait for). */
+const DEMO_IDEAS_MS = 8000;
 
 function FirstIdeas() {
   const { session, call } = useTank();
