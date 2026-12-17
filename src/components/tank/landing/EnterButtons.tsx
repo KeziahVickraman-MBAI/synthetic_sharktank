@@ -7,6 +7,7 @@ import { api } from "@/lib/client";
 import { rememberTank } from "@/lib/tank/clientSession";
 import type { TankSession, TankStatus } from "@/lib/tank/types";
 import { Button } from "@/components/ui/button";
+import AccessDialog, { hasAccess } from "./AccessDialog";
 
 let statusOnce: Promise<TankStatus> | null = null;
 export const getStatus = () => (statusOnce ??= api<TankStatus>("/api/tank/status"));
@@ -26,6 +27,15 @@ export default function EnterButtons({ showHint = true }: { showHint?: boolean }
   const status = useStatus();
   const [busy, setBusy] = useState<"own" | "example" | null>(null);
   const [error, setError] = useState("");
+  // Which button is waiting on the access code (null: the modal is closed).
+  const [gate, setGate] = useState<boolean | null>(null);
+
+  // Ask for the access code first, unless this browser already has a valid access cookie.
+  async function enter(example: boolean) {
+    setError("");
+    if (await hasAccess()) start(example);
+    else setGate(example);
+  }
 
   async function start(example: boolean) {
     setBusy(example ? "example" : "own");
@@ -44,13 +54,22 @@ export default function EnterButtons({ showHint = true }: { showHint?: boolean }
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="primary" size="lg" disabled={!!busy} onClick={() => start(false)}>
+        <Button variant="primary" size="lg" disabled={!!busy} onClick={() => enter(false)}>
           {busy === "own" ? "Starting…" : "Start with your idea"}
           <ArrowRight aria-hidden />
         </Button>
-        <Button variant="outline" size="lg" disabled={!!busy} onClick={() => start(true)}>
+        <Button variant="outline" size="lg" disabled={!!busy} onClick={() => enter(true)}>
           {busy === "example" ? "Opening the example…" : "See an example run"}
         </Button>
+        <AccessDialog
+          open={gate !== null}
+          onOpenChange={(open) => !open && setGate(null)}
+          onGranted={() => {
+            const example = gate === true;
+            setGate(null);
+            start(example);
+          }}
+        />
         <span className="font-hand text-lg text-mist-hi">← inspired by our in-house entrepreneur</span>
       </div>
       {error && (
